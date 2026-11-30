@@ -934,6 +934,29 @@ describe('the built site in a browser', { skip }, () => {
     assert.ok((await res.text()).includes('Page not found'));
   });
 
+  test('a moved address sends the browser on to its new page, in both skins', async () => {
+    // The build check (test/nav.test.ts) reads the refresh of every moved page in the output; this follows it in a
+    // browser, as a visitor does, and lands on a page that is not the 404.
+    const base = new URL(`${B}/`).pathname;
+    for (const [from, to] of [
+      ['stack/', 'nvim/stack/'],
+      ['tui/stack/', 'tui/nvim/stack/'],
+      ['p/pult/', 'apps/pult/'],
+      ['p/tasks-desktop/', 'apps/tasks-desktop/'],
+      ['p/appkit/', 'apps/appkit/'],
+      ['tui/p/streamtap/', 'tui/apps/streamtap/'],
+    ]) {
+      await p.goto(`${B}/${from}`);
+      await p.until(
+        `location.pathname === ${JSON.stringify(base + to)}`,
+        `${from} to send on to ${to}`,
+      );
+      await p.until(`document.querySelector('h1') !== null`, `${to} to show its page`);
+      const h1 = await p.eval(`document.querySelector('h1').textContent`);
+      assert.doesNotMatch(h1, /not found|E404/i, `${from} lands on a page, not the 404`);
+    }
+  });
+
   test('every page names a favicon.ico besides the svg, and the file is an icon', async () => {
     await p.goto(`${B}/`);
     assert.deepEqual(
