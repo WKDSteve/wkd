@@ -82,6 +82,14 @@ loader). `scripts/graph-images.mjs` (part of `pnpm build`, and run by the loader
 next to each, in the full width and one of 960 px where that saves a quarter or more; `GraphPicture.astro` offers them
 in a `<picture>` and keeps the PNG as the fallback and as the link to the full size. The variants are not committed.
 
+**Connections of a repository.** Its page shows them as cards, not as the picture: the loader reads the Connections
+block of the README (between `<!-- connections:begin` and `<!-- connections:end -->`, one line per neighbour, written
+by the app-icons tool of the workshop; `src/lib/connections.ts`) and `Connections.astro` draws what it uses on the
+left, what uses it on the right. A card leads to the neighbour's page here; its ⋯ button or a right click opens a menu
+with that page, the repository and, where the repository deploys one (a Pages workflow or a `gh-pages` branch), its
+GitHub Pages site. On a narrow screen the sides stack. Where the block cannot be read this way (lib.nvim lists every
+plugin on one line), the page shows the picture as before; otherwise the picture stays one link away.
+
 A README written in German (pult, takt) carries one paragraph `**English.** …`; where there is
 one, it is the pitch on this site, for every kind, and the status paragraph of that README is
 not shown (it is in German, this site is English).

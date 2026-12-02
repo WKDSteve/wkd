@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
+import Connections from '../../components/Connections.astro';
 import GraphPicture from '../../components/GraphPicture.astro';
 import RecentCommits from '../../components/RecentCommits.astro';
 import Shots from '../../components/Shots.astro';
@@ -73,7 +74,15 @@ const note = d.statusNote ? shortNote(d.statusNote) : null;
     {d.shots.length > 0 ? <Shots slug={d.id} name={d.name} shots={d.shots} skin="modern" priority /> : null}
 
 
-    {d.graph ? (
+    {d.connections ? (
+      <Connections
+        self={d}
+        uses={d.connections.uses}
+        usedBy={d.connections.usedBy}
+        items={items}
+        picture={d.graph ? `${BASE}${d.graph}` : null}
+      />
+    ) : d.graph ? (
       <section class="m-graph" data-pagefind-ignore>
         <h2 class="m-h2">Connections</h2>
         <GraphPicture src={`${BASE}${d.graph}`} alt={`${d.name}: what it uses and what uses it`} priority={d.shots.length === 0} />

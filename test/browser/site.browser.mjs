@@ -138,7 +138,7 @@ describe('the built site in a browser', { skip }, () => {
     );
   });
 
-  test('the pictures of the connections are served as PNGs: the overviews and the neighbourhood of a repo', async () => {
+  test('the pictures of the connections are served as PNGs: the overviews', async () => {
     const served = async (url, selector) => {
       await p.goto(`${B}${url}`);
       return JSON.parse(
@@ -156,13 +156,12 @@ describe('the built site in a browser', { skip }, () => {
         })).then((all) => JSON.stringify(all))`),
       );
     };
-    // The start page shows two: the matrix of the families and the map of everything.
+    // The start page shows two: the matrix of the families and the map of everything. The page of a repository shows
+    // its connections as cards (the test after the next), the picture only behind a link.
     const cases = [
       ['/', '.m-graph img', 2],
       ['/nvim/', '.m-graph img', 1],
       ['/apps/', '.m-graph img', 1],
-      ['/p/hover/', '.m-graph img', 1],
-      ['/apps/tasks-desktop/', '.m-graph img', 1],
     ];
     for (const [url, selector, count] of cases) {
       const found = await served(url, selector);
@@ -188,7 +187,7 @@ describe('the built site in a browser', { skip }, () => {
     // Served is not yet shown: the picture sits in a link and loads lazily, so check it is drawn at phone width.
     try {
       await p.viewport(375, 800, true);
-      for (const url of ['/nvim/', '/p/hover/']) {
+      for (const url of ['/nvim/', '/apps/']) {
         await p.goto(`${B}${url}`);
         await p.eval(`document.querySelector('.m-graph img').scrollIntoView({ block: 'center' })`);
         const width = await p.until(
@@ -760,15 +759,164 @@ describe('the built site in a browser', { skip }, () => {
       assert.equal(shot.priority, 'high', shot.src);
       assert.notEqual(shot.loading, 'lazy', shot.src);
     }
-    await p.goto(`${B}/apps/hub-desktop/`);
-    const graph = JSON.parse(await p.eval(lcp));
-    assert.equal(
-      graph.tag,
-      'IMG',
-      'the largest paint of /apps/hub-desktop/ is the picture of its connections',
+  });
+
+  /** The first of these pages that shows its connections as cards (they exist only where the checkouts do). */
+  async function connectionsPage() {
+    for (const url of [
+      '/apps/streamtap/',
+      '/apps/tasks-desktop/',
+      '/apps/hub-desktop/',
+      '/p/hover/',
+    ]) {
+      await p.goto(`${B}${url}`);
+      if (await p.eval(`!!${$('.m-conn')}`)) return url;
+    }
+    if (process.env.WKD_BROWSER_REQUIRED) assert.fail('no page with connection cards in the build');
+    return null;
+  }
+
+  test('a connection card leads to the page of its repository on this site, by a click anywhere on it', async () => {
+    const url = await connectionsPage();
+    if (!url) return;
+    const card = JSON.parse(
+      await p.eval(`(() => {
+        const c = ${$('.m-conn')};
+        c.scrollIntoView({ block: 'center' });
+        const r = c.getBoundingClientRect();
+        // a point in the card that is not the name: its sentence
+        const t = c.querySelector('.m-conn-text').getBoundingClientRect();
+        const hit = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2);
+        const link = c.querySelector('.m-conn-link');
+        return JSON.stringify({
+          href: link.getAttribute('href'),
+          hit: hit === link,
+          cursor: getComputedStyle(hit).cursor,
+          wide: r.width > 200,
+        });
+      })()`),
     );
-    assert.equal(graph.priority, 'high', graph.src);
-    assert.notEqual(graph.loading, 'lazy', graph.src);
+    assert.match(card.href, /\/(apps|p)\/[^/]+\/$/, `${url}: the card leads to a page of the site`);
+    assert.equal(card.hit, true, `${url}: a click on the sentence is a click on the card's link`);
+    assert.equal(card.cursor, 'pointer', `${url}: the pointer shows the card is a link`);
+    assert.ok(card.wide, `${url}: the card has room for its sentence`);
+  });
+
+  test('a right click on a connection card opens its menu at the pointer; Escape closes it', async () => {
+    const url = await connectionsPage();
+    if (!url) return;
+    const at = JSON.parse(
+      await p.eval(`(() => {
+        const c = ${$('.m-conn')};
+        c.scrollIntoView({ block: 'center' });
+        const t = c.querySelector('.m-conn-text').getBoundingClientRect();
+        return JSON.stringify({ x: Math.round(t.left + 10), y: Math.round(t.top + 5) });
+      })()`),
+    );
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await p.send('Input.dispatchMouseEvent', {
+        type,
+        x: at.x,
+        y: at.y,
+        button: 'right',
+        clickCount: 1,
+      });
+    }
+    const menu = JSON.parse(
+      await p.until(
+        `(() => {
+          const d = document.querySelector('.m-conn-menu[open]');
+          if (!d) return '';
+          const r = d.querySelector('ul').getBoundingClientRect();
+          return JSON.stringify({
+            at: d.dataset.at,
+            near: Math.abs(r.left - ${at.x}) < 2 && Math.abs(r.top - ${at.y}) < 2,
+            items: [...d.querySelectorAll('a')].map((a) => a.textContent.trim()),
+            focus: document.activeElement?.closest('.m-conn-menu') === d,
+          });
+        })()`,
+        'the menu of the card',
+      ),
+    );
+    assert.equal(menu.at, 'pointer');
+    assert.ok(menu.near, `${url}: the menu opens where the pointer is`);
+    assert.ok(menu.items.includes('Repository on GitHub'), menu.items.join(', '));
+    assert.equal(menu.items[0], 'Page on wkd');
+    assert.ok(menu.focus, 'the first entry of the menu has the focus');
+    await p.escape();
+    await p.until(`!document.querySelector('.m-conn-menu[open]')`, 'the menu closed by Escape');
+  });
+
+  test('a menu opened by its ⋯ button lies over the cards below it, their buttons included', async () => {
+    const url = await connectionsPage();
+    if (!url) return;
+    // The first card of a side with a card below it: its menu drops towards the next card, whose ⋯ button comes later
+    // in the page and so would be drawn over the menu at the same stacking level.
+    const found = JSON.parse(
+      await p.eval(`(() => {
+        const list = [...document.querySelectorAll('.m-conns-list')].find((l) => l.children.length > 1);
+        if (!list) return 'null';
+        const s = list.querySelector('.m-conn-menu summary');
+        s.scrollIntoView({ block: 'center' });
+        s.click();
+        const [open, next] = list.querySelectorAll('.m-conn-menu');
+        return JSON.stringify({
+          covered: [...open.querySelectorAll('a')].map((a) => {
+            const r = a.getBoundingClientRect();
+            return document.elementFromPoint(r.left + r.width - 4, r.top + r.height / 2) === a;
+          }),
+          open: Number(getComputedStyle(open).zIndex),
+          next: Number(getComputedStyle(next).zIndex),
+        });
+      })()`),
+    );
+    if (found === null) return;
+    assert.ok(found.covered.length > 0, `${url}: the menu opened`);
+    assert.ok(
+      found.covered.every(Boolean),
+      `${url}: every entry of the menu is on top: ${found.covered}`,
+    );
+    assert.ok(
+      found.open > found.next,
+      `${url}: the open menu is stacked above the next card's button (${found.open} > ${found.next})`,
+    );
+    await p.escape();
+  });
+
+  test('on a phone the connection cards stack across the column, each with its menu button', async () => {
+    try {
+      await p.viewport(375, 800, true);
+      const url = await connectionsPage();
+      if (!url) return;
+      const phone = JSON.parse(
+        await p.eval(`JSON.stringify({
+          hub: getComputedStyle(${$('.m-conns-hub')}).display,
+          widths: [...document.querySelectorAll('.m-conn')].map((c) => Math.round(c.getBoundingClientRect().width)),
+          button: Math.round(${$('.m-conn-menu summary')}.getBoundingClientRect().height),
+          // the target size of the page here (44px on a touch screen, 24px with a fine pointer)
+          target: (() => {
+            const probe = document.createElement('div');
+            probe.style.blockSize = 'var(--target-size)';
+            document.querySelector('.m-conns').append(probe);
+            const h = Math.round(probe.getBoundingClientRect().height);
+            probe.remove();
+            return h;
+          })(),
+        })`),
+      );
+      assert.equal(phone.hub, 'none', `${url}: no middle on a phone`);
+      assert.ok(
+        phone.widths.every((w) => w > 300),
+        `${url}: cards across the column: ${phone.widths}`,
+      );
+      assert.ok(phone.target >= 24, `${url}: the page has a target size (${phone.target}px)`);
+      assert.ok(
+        phone.button >= phone.target,
+        `${url}: the menu button is ${phone.button}px high, the target size ${phone.target}px`,
+      );
+    } finally {
+      await p.send('Emulation.clearDeviceMetricsOverride');
+    }
   });
 
   test('the pause box of the ticker is a visible native checkbox: focus ring, Space toggles, the band stops', async () => {

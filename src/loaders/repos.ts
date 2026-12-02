@@ -31,6 +31,7 @@ import {
   shownStatusNote,
   statusParagraph,
 } from '../lib/app-facts';
+import { pagesUrl, parseConnections } from '../lib/connections';
 import { copyGraph } from '../lib/graph-copy';
 import { collectRequires } from '../lib/lua-requires';
 import {
@@ -178,6 +179,15 @@ export const pluginSchema = z.object({
   icon: z.string().nullable(),
   /** the picture of how the repo builds on others and is built on, copied to public/ (site-relative path); null without one */
   graph: z.string().nullable(),
+  /** what it uses and what uses it, from the Connections block of the README; null where the page shows the picture */
+  connections: z
+    .object({
+      uses: z.array(z.object({ name: z.string(), text: z.string() })),
+      usedBy: z.array(z.object({ name: z.string(), text: z.string() })),
+    })
+    .nullable(),
+  /** address of the repository's GitHub Pages site; null without one */
+  pages: z.url().nullable(),
   /** what an app is built with ("Rust", "egui"), read from its build files */
   tech: z.array(z.string()),
   /** newest version tag `vX.Y.Z` of the repository */
@@ -667,6 +677,8 @@ async function scanOne(
       stage: entry.stage,
       icon,
       graph,
+      connections: parseConnections(readme),
+      pages: pagesUrl(dir, OWNER, entry.name),
       tech,
       release,
       rollingUrl,

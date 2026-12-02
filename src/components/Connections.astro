@@ -1,0 +1,123 @@
+---
+// The connections of a repository as links: what it uses on the left, what uses it on the right, the repository in
+// the middle. Each neighbour is a card that leads to its page on this site; its menu (the ⋯ button, or a right
+// click on the card, src/scripts/connections.ts) also offers the repository on GitHub and its GitHub Pages site.
+// On a narrow screen the two sides stack and the middle is left out. Where the README has no block this can read
+// (lib.nvim lists every plugin on one line), the page shows the picture instead (GraphPicture).
+import type { Connection } from '../lib/connections';
+import { textParts } from '../lib/connections';
+import { entryPage } from '../lib/nav';
+import { BASE, href } from '../lib/site';
+
+interface Entry {
+  name: string;
+  slug: string;
+  kind: 'plugin' | 'app' | 'web' | 'kit';
+  url: string;
+  icon: string | null;
+  pages: string | null;
+}
+interface Props {
+  self: Entry;
+  uses: Connection[];
+  usedBy: Connection[];
+  /** every entry of the site, to find a neighbour's page, icon and Pages site */
+  items: Entry[];
+  /** site-relative URL of the picture of the same connections, BASE included; null without one */
+  picture: string | null;
+}
+const { self, uses, usedBy, items, picture } = Astro.props;
+
+const OWNER_URL = self.url.replace(/\/[^/]+$/, '');
+const card = (c: Connection) => {
+  const item = items.find((i) => i.name === c.name);
+  const repo = item?.url ?? `${OWNER_URL}/${c.name}`;
+  return {
+    ...c,
+    // A neighbour without a page here (not on the site) leads to its repository.
+    page: item ? href(entryPage(item)) : null,
+    repo,
+    pages: item?.pages ?? null,
+    icon: item?.icon ? `${BASE}${item.icon}` : null,
+    parts: textParts(c.text),
+  };
+};
+const sides = [
+  { key: 'uses', title: 'Uses', list: uses.map(card) },
+  { key: 'used-by', title: 'Used by', list: usedBy.map(card) },
+];
+---
+
+<section class="m-graph m-conns" data-pagefind-ignore>
+  <h2 class="m-h2">Connections</h2>
+  <div class="m-conns-map">
+    {
+      sides.map((s) => (
+        <div class="m-conns-side" data-side={s.key} hidden={s.list.length === 0}>
+          <h3 class="m-conns-title">{s.title}</h3>
+          <ul class="m-conns-list">
+            {s.list.map((c) => (
+              <li>
+                <article class="m-conn" data-conn>
+                  {c.icon ? (
+                    <img class="m-conn-icon" src={c.icon} alt="" width="48" height="48" loading="lazy" />
+                  ) : (
+                    <span class="m-conn-icon m-app-noicon" aria-hidden="true">{c.name.charAt(0)}</span>
+                  )}
+                  <h4 class="m-conn-name" translate="no">
+                    <a class="m-conn-link" href={c.page ?? c.repo} rel={c.page ? undefined : 'noopener'}>
+                      {c.name}
+                    </a>
+                  </h4>
+                  <p class="m-conn-text">
+                    {c.parts.map((p) => (p.code ? <code translate="no">{p.text}</code> : p.text))}
+                  </p>
+                  <details class="m-conn-menu">
+                    <summary aria-label={`Links of ${c.name}`} title={`Links of ${c.name}`}>
+                      <span aria-hidden="true">⋯</span>
+                    </summary>
+                    <ul class="m-conn-menu-list">
+                      {c.page ? (
+                        <li>
+                          <a href={c.page}>Page on wkd</a>
+                        </li>
+                      ) : null}
+                      <li>
+                        <a href={c.repo} rel="noopener">
+                          Repository on GitHub
+                        </a>
+                      </li>
+                      {c.pages ? (
+                        <li>
+                          <a href={c.pages} rel="noopener">
+                            GitHub Pages
+                          </a>
+                        </li>
+                      ) : null}
+                    </ul>
+                  </details>
+                </article>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+    <div class="m-conns-hub" aria-hidden="true">
+      {
+        self.icon ? (
+          <img src={`${BASE}${self.icon}`} alt="" width="96" height="96" loading="lazy" />
+        ) : (
+          <span class="m-app-noicon">{self.name.charAt(0)}</span>
+        )
+      }
+    </div>
+  </div>
+  {
+    picture ? (
+      <p class="m-conns-picture">
+        <a href={picture}>The same connections as a picture</a>
+      </p>
+    ) : null
+  }
+</section>

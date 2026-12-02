@@ -7,5 +7,6 @@ import './hue';
 import './prefs';
 import './search';
 import './stats';
+import './connections';
 import './views';
 import './vim';

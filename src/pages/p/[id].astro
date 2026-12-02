@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
+import Connections from '../../components/Connections.astro';
 import Demo from '../../components/Demo.astro';
 import GraphPicture from '../../components/GraphPicture.astro';
 import Moved from '../../components/Moved.astro';
@@ -88,7 +89,15 @@ const nameOf = (slug: string): string => allPlugins.find((p) => p.id === slug)?.
     }
 
 
-    {d.graph ? (
+    {d.connections ? (
+      <Connections
+        self={d}
+        uses={d.connections.uses}
+        usedBy={d.connections.usedBy}
+        items={allPlugins.map((p) => p.data)}
+        picture={d.graph ? `${BASE}${d.graph}` : null}
+      />
+    ) : d.graph ? (
       <section class="m-graph" data-pagefind-ignore>
         <h2 class="m-h2">Connections</h2>
         <GraphPicture src={`${BASE}${d.graph}`} alt={`${d.name}: what it uses and what uses it`} />
