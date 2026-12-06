@@ -310,14 +310,6 @@
     display: none;
     padding-inline: var(--gutter);
   }
-  .home:has(#view-tree:checked) .home-tree,
-  .home:has(#view-orbit:checked) .home-orbit {
-    display: block;
-  }
-  .home:has(#view-tree:checked, #view-orbit:checked) .roster,
-  .home:has(#view-tree:checked, #view-orbit:checked) .m-filter {
-    display: none;
-  }
 
   /* T14: fade the incoming Tree/Orbit view in, instead of an instant pop.
      Deliberately fade-in-only, nothing fades out: an earlier version also
@@ -332,7 +324,7 @@
      out of Grid. It also left the outgoing panel's links clickable/focusable
      while invisible-but-still-in-flow. Fading in only sidesteps both: the
      outgoing panel still hides via the plain, un-animated display:none/block
-     swap above (instant, back to pre-T14 behaviour, so it's never briefly a
+     swap right below (instant, back to pre-T14 behaviour, so it's never briefly a
      phantom hit target and never overlaps the incoming panel in flow), and
      only the newly-shown one fades its opacity in from the @starting-style
      value below. No transition-behavior/allow-discrete needed either, since
@@ -349,8 +341,11 @@
   .home-orbit {
     transition: opacity var(--dur) var(--ease);
   }
+  /* The swap stays after the plain .home-tree/.home-orbit rules: the more
+     specific selector comes later (lint/style/noDescendingSpecificity). */
   .home:has(#view-tree:checked) .home-tree,
   .home:has(#view-orbit:checked) .home-orbit {
+    display: block;
     opacity: 1;
   }
   @starting-style {
@@ -786,6 +781,13 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
     border-bottom: var(--line);
+  }
+  /* Tree or Orbit view hides the grid and its filter (the swap in the home
+     view section above); placed after the plain .m-filter and .roster rules
+     so the more specific selector comes later. */
+  .home:has(#view-tree:checked, #view-orbit:checked) .roster,
+  .home:has(#view-tree:checked, #view-orbit:checked) .m-filter {
+    display: none;
   }
   .m-card {
     position: relative;
@@ -1742,6 +1744,7 @@
     stroke-width: 1.5;
     opacity: 0.55;
   }
+  /* biome-ignore lint/style/noDescendingSpecificity: a different SVG than .m-tree-node, no element is both */
   .m-orbit-spoke text {
     fill: var(--ink);
     font-family: var(--font-mono), monospace;
