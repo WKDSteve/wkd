@@ -39,7 +39,7 @@ export const SECTIONS: readonly SectionInfo[] = [
     stage: 'building',
     title: 'In the making',
     tui: 'building',
-    blurb: 'Early, and honest about it: look, but do not rely on them yet.',
+    blurb: 'Early versions to try out; not yet ready to rely on.',
   },
 ];
 
