@@ -2,7 +2,7 @@
 // which the modules that run under plain `node --test` cannot.
 
 /**
- * A count as a round, honest floor: "950+" rather than "972". Steps of 10 below
+ * A count as a round floor that never overstates: "950+" rather than "972". Steps of 10 below
  * a hundred, 50 below a thousand, 100 above -- the figure stays true as the
  * number grows and does not twitch with every commit.
  */
