@@ -15,7 +15,18 @@ import path from 'node:path';
 const PROTECTED = new Set(['main']);
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh']);
 // Words in front of a command that run the rest as the command: skipped with their options (and a duration/number).
-const WRAPPERS = new Set(['command', 'builtin', 'exec', 'nohup', 'sudo', 'time', 'nice', 'timeout', 'stdbuf', 'env']);
+const WRAPPERS = new Set([
+  'command',
+  'builtin',
+  'exec',
+  'nohup',
+  'sudo',
+  'time',
+  'nice',
+  'timeout',
+  'stdbuf',
+  'env',
+]);
 const MAX_DEPTH = 4;
 
 /**
@@ -101,7 +112,11 @@ function splitCommands(line) {
 /** Run git in `cwd` and return its trimmed output, or null when it fails. */
 function git(cwd, args) {
   try {
-    return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync('git', args, {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
   } catch {
     return null;
   }
@@ -220,7 +235,11 @@ function verdict(line, cwd, depth) {
         i++;
       } else if (WRAPPERS.has(w)) {
         i++;
-        while (i < words.length && (words[i].startsWith('-') || /^\d/.test(words[i]) || words[i].includes('='))) i++;
+        while (
+          i < words.length &&
+          (words[i].startsWith('-') || /^\d/.test(words[i]) || words[i].includes('='))
+        )
+          i++;
       } else {
         break;
       }
