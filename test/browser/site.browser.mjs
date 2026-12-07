@@ -761,6 +761,38 @@ describe('the built site in a browser', { skip }, () => {
     }
   });
 
+  test('on a phone an app page fetches the narrow variants of its screenshots, not the full files', async () => {
+    // The first screenshot is the largest paint; the lazy ones below it start at once on a phone and share the line
+    // with it, so in the simulated mobile run of Lighthouse their bytes count towards its time. The cache is off:
+    // Chrome would otherwise take a wider file an earlier test has already fetched.
+    await p.send('Network.enable');
+    await p.send('Network.setCacheDisabled', { cacheDisabled: true });
+    try {
+      await p.viewport(412, 823, true);
+      for (const skin of ['', '/tui']) {
+        const url = `${skin}/apps/tasks-desktop/`;
+        await p.goto(`${B}${url}`);
+        await p.until(
+          `document.querySelector('.shots img')?.complete`,
+          `the first screenshot on ${url}`,
+        );
+        const fetched = JSON.parse(
+          await p.eval(`JSON.stringify(performance.getEntriesByType('resource')
+            .map((e) => new URL(e.name).pathname).filter((n) => n.includes('/shots/')))`),
+        );
+        assert.ok(fetched.length > 0, `${url}: no screenshot fetched`);
+        assert.deepEqual(
+          fetched.filter((n) => !/-800\.webp$/.test(n)),
+          [],
+          `${url}: full-size screenshots on a phone`,
+        );
+      }
+    } finally {
+      await p.send('Emulation.clearDeviceMetricsOverride');
+      await p.send('Network.setCacheDisabled', { cacheDisabled: false });
+    }
+  });
+
   /** The first of these pages that shows its connections as cards (they exist only where the checkouts do). */
   async function connectionsPage() {
     for (const url of [

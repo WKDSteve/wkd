@@ -1,10 +1,16 @@
 ---
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { shotSrcset } from '../lib/shot-sources';
 import { BASE, type Skin } from '../lib/site';
 import type { Shot } from '../loaders/repos';
 
 // Screenshots from public/shots/<slug>/ (see the loader's readShots): the
 // features a recording cannot show. Lazy, sized up front, one figure each; with
-// `priority` the first one is the exception (the page's LCP).
+// `priority` the first one is the exception (the page's LCP). A phone takes the
+// narrow variant scripts/shot-images.mjs writes next to each one (a third of the
+// bytes): on a phone the first picture is the LCP, and the lazy ones below it
+// start loading at once and share the line with it.
 interface Props {
   slug: string;
   /** name of the plugin or app, for the alt text */
@@ -15,23 +21,33 @@ interface Props {
   priority?: boolean;
 }
 const { slug, name, shots, skin, priority = false } = Astro.props;
+// As wide as the column (both skins), which is never wider than 1100 px.
+const SIZES = '(min-width: 64rem) 1100px, 100vw';
+const url = (file: string): string => `${BASE}shots/${slug}/${encodeURIComponent(file)}`;
+const has = (file: string): boolean =>
+  existsSync(join(process.cwd(), 'public', 'shots', slug, file));
 ---
 
 <div class:list={['shots', skin === 'tui' ? 'tui-shots' : 'm-shots']}>
   {
-    shots.map((s, i) => (
-      <figure>
-        <img
-          src={`${BASE}shots/${slug}/${encodeURIComponent(s.file)}`}
-          width={s.width}
-          height={s.height}
-          loading={priority && i === 0 ? undefined : 'lazy'}
-          fetchpriority={priority && i === 0 ? 'high' : undefined}
-          decoding="async"
-          alt={`${name}: ${s.caption}`}
-        />
-        <figcaption>{s.caption}</figcaption>
-      </figure>
-    ))
+    shots.map((s, i) => {
+      const srcset = shotSrcset(s.file, s.width, url, has);
+      return (
+        <figure>
+          <img
+            src={url(s.file)}
+            srcset={srcset}
+            sizes={srcset ? SIZES : undefined}
+            width={s.width}
+            height={s.height}
+            loading={priority && i === 0 ? undefined : 'lazy'}
+            fetchpriority={priority && i === 0 ? 'high' : undefined}
+            decoding="async"
+            alt={`${name}: ${s.caption}`}
+          />
+          <figcaption>{s.caption}</figcaption>
+        </figure>
+      );
+    })
   }
 </div>

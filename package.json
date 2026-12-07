@@ -11,7 +11,7 @@
   "packageManager": "pnpm@10.29.2",
   "scripts": {
     "dev": "astro dev",
-    "build": "node scripts/graph-images.mjs && astro build",
+    "build": "node scripts/graph-images.mjs && node scripts/shot-images.mjs && astro build",
     "preview": "astro preview",
     "check": "astro check",
     "test": "node --test \"test/*.test.ts\"",

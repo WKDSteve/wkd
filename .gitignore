@@ -38,3 +38,6 @@ wasm/*/target/
 # AVIF and WebP variants of the graph pictures: made by scripts/graph-images.mjs on every build
 public/graphs/**/*.avif
 public/graphs/**/*.webp
+
+# the narrow variants of the screenshots: made by scripts/shot-images.mjs on every build
+public/shots/**/*-800.webp
