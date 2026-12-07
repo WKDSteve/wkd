@@ -402,6 +402,11 @@ fails the run, and the loader refuses to build an empty site under `CI`, so a de
 GitHub never replaces a good deployment with a partial one. Queued runs wait for the running
 one instead of cancelling it (a cancelled `deploy-pages` leaves the environment red).
 
+GitHub Pages serves the site through the CDN of Fastly, which the Green Web Foundation lists as a green host
+(Greencheck API v3 for GitHub Pages hosts such as `pages.github.com`: `green: true`, `hosted_by: Fastly`, evidence
+[Fastly 2025 Sustainability Report](https://investors.fastly.com/static-files/f978f9d2-b38f-49ef-9797-cc8a5174895d),
+checked 7 Dec 2026). There is no `carbon.txt`: it belongs at the root of a domain, and the site has no figures of its own.
+
 To rebuild the site on every plugin push, add this to each plugin repo's CI:
 
 ```yaml
