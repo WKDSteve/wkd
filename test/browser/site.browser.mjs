@@ -761,6 +761,40 @@ describe('the built site in a browser', { skip }, () => {
     }
   });
 
+  test('the demo at the top of a plugin page is not lazy and its poster is in the first HTML', async () => {
+    // The poster of the first recording is the largest paint of a plugin page with demos (Lighthouse, CI run
+    // 47923892381). It is found early as long as it stands in the HTML the server sends and the video is not lazy.
+    // A preload with fetchpriority=high was measured and made the simulated LCP worse (it went ahead of the
+    // stylesheet), so the page has none. The first <video> is checked, not the largest-paint entry: on a cold first
+    // visit that entry can still be text. The demos come from the demo-assets branch: a build without them has none.
+    for (const skin of ['', '/tui']) {
+      const url = `${skin}/p/hover/`;
+      await p.goto(`${B}${url}`);
+      if (!(await p.eval(`!!document.querySelector('video[poster]')`))) {
+        if (process.env.WKD_BROWSER_REQUIRED)
+          assert.fail(`${url}: no demo with a poster in the build`);
+        console.log(`n/a  ${url}: no demo recordings in this build (scripts/pull-demos.sh)`);
+        return;
+      }
+      const video = JSON.parse(
+        await p.eval(`(() => {
+          const v = document.querySelector('main video');
+          return JSON.stringify({ poster: v.getAttribute('poster') ?? '', loading: v.getAttribute('loading') ?? '' });
+        })()`),
+      );
+      assert.notEqual(video.loading, 'lazy', `${url}: the demo video is lazy`);
+      const sent = await p.eval(
+        `fetch(location.href, { cache: 'no-store' }).then((r) => r.text())`,
+      );
+      const first = sent.match(/<video\b[^>]*>/)?.[0] ?? '';
+      assert.ok(video.poster !== '', `${url}: the first video has no poster`);
+      assert.ok(
+        first.includes(`poster="${video.poster}"`),
+        `${url}: the poster ${video.poster} is not in the first <video> of the HTML`,
+      );
+    }
+  });
+
   test('on a phone an app page fetches the narrow variants of its screenshots, not the full files', async () => {
     // The first screenshot is the largest paint; the lazy ones below it start at once on a phone and share the line
     // with it, so in the simulated mobile run of Lighthouse their bytes count towards its time. The cache is off:
