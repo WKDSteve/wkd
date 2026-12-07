@@ -919,6 +919,38 @@ describe('the built site in a browser', { skip }, () => {
     }
   });
 
+  test('on a touch phone a tap on the sentence of a connection card opens the page of its repository', async () => {
+    try {
+      await p.viewport(375, 800, true);
+      await p.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      const url = await connectionsPage();
+      if (!url) return;
+      const card = JSON.parse(
+        await p.eval(`(() => {
+          const c = ${$('.m-conn')};
+          c.scrollIntoView({ block: 'center' });
+          const t = c.querySelector('.m-conn-text').getBoundingClientRect();
+          return JSON.stringify({
+            href: new URL(c.querySelector('.m-conn-link').getAttribute('href'), location.href).pathname,
+            x: Math.round(t.left + t.width / 2),
+            y: Math.round(t.top + t.height / 2),
+          });
+        })()`),
+      );
+      // a tap as a finger gives it: touchStart and touchEnd at one point, no mouse event of our own
+      const point = [{ x: card.x, y: card.y }];
+      await p.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point });
+      await p.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await p.until(
+        `location.pathname === ${JSON.stringify(card.href)}`,
+        `${url}: the tap opened ${card.href}`,
+      );
+    } finally {
+      await p.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await p.send('Emulation.clearDeviceMetricsOverride');
+    }
+  });
+
   test('the pause box of the ticker is a visible native checkbox: focus ring, Space toggles, the band stops', async () => {
     await p.goto(`${B}/`);
     const box = `${$('#ticker-pause')}`;
