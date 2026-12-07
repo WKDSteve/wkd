@@ -1157,6 +1157,43 @@ describe('the built site in a browser', { skip }, () => {
     assert.ok((await res.text()).includes('Page not found'));
   });
 
+  test('a missing address shows the TUI 404 to a visitor who chose the TUI skin, the modern one to everybody else', async () => {
+    const base = new URL(`${B}/`).pathname;
+    const missing = `${B}/there/is/no/such/page/`;
+    // The page a missing address gets (the test above); opened by its own address, so the browser logs no 404.
+    const page = `${B}/404.html`;
+    const h1 = `${$('h1')}?.textContent ?? ''`;
+    const stays = async (why) => {
+      await p.goto(page);
+      await p.until(`(${h1}).includes('Page not found')`, why);
+      await p.until('document.readyState === "complete"', 'the page loaded');
+      assert.equal(await p.eval('location.pathname'), `${base}404.html`, why);
+    };
+    try {
+      await stays('the modern 404 without a stored choice');
+      // A value written by another github.io project is not a choice.
+      await p.eval(`localStorage.setItem('wkd:skin', 'TUI')`);
+      await stays('the modern 404 for a foreign value');
+      // The TUI skin chosen: the page sends on to its TUI twin.
+      await p.eval(`localStorage.setItem('wkd:skin', 'tui')`);
+      await p.goto(page);
+      await p.until(`location.pathname === ${JSON.stringify(`${base}tui/404/`)}`, 'the TUI 404');
+      await p.until(`(${h1}).includes('E404')`, 'the TUI 404 heading');
+    } finally {
+      // Back to what a fresh visitor has, for the checks that follow.
+      await p.eval(`localStorage.removeItem('wkd:skin')`);
+    }
+    // Without script the switch does nothing: the served 404 is the modern page, and the switch is one inline
+    // script in its head.
+    const html = await (await fetch(missing)).text();
+    assert.ok(html.includes('Page not found'));
+    const head = html.slice(0, html.indexOf('</head>'));
+    assert.match(
+      head,
+      /<script>try\{if\(localStorage\.getItem\("wkd:skin"\)==="tui"\)location\.replace\(/,
+    );
+  });
+
   test('a moved address sends the browser on to its new page, in both skins', async () => {
     // The build check (test/nav.test.ts) reads the refresh of every moved page in the output; this follows it in a
     // browser, as a visitor does, and lands on a page that is not the 404.

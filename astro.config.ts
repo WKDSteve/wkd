@@ -5,7 +5,7 @@ import { defineConfig, fontProviders } from 'astro/config';
 import { headIntegration } from './src/integrations/head';
 import { pagefindIntegration } from './src/integrations/pagefind';
 import { routesIntegration } from './src/integrations/routes';
-import { BOOT } from './src/lib/boot';
+import { BOOT, notFoundSkinSwitch } from './src/lib/boot';
 import { fightPickCss } from './src/lib/fightCss';
 import { sitemapFilter } from './src/lib/sitemap';
 
@@ -71,7 +71,7 @@ export default defineConfig({
         // <style>/<script> template syntax; set:html content (the is:inline
         // bootstrap in Base.astro, the fighter-pick CSS in FightView.astro)
         // bypasses that and needs its hash listed here by hand.
-        hashes: [`sha256-${digest(BOOT)}`],
+        hashes: [`sha256-${digest(BOOT)}`, `sha256-${digest(notFoundSkinSwitch(`${BASE_PATH}/`))}`],
       },
       styleDirective: {
         hashes: [`sha256-${digest(fightPickCss(`${BASE_PATH}/`))}`],

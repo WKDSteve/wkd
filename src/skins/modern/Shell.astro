@@ -24,6 +24,7 @@ const areas = builtAreas(Object.keys(import.meta.glob('../../pages/**/*.astro'))
 ---
 
 <Base skin="modern" page={page} title={title} description={description} noindex={error}>
+  <slot name="head" slot="head" />
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="m-header">
     <a class="m-brand" href={href('')} data-nav="" data-astro-prefetch>wkd</a>

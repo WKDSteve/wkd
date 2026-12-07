@@ -23,3 +23,10 @@ export const BOOT =
   `var t=localStorage.getItem("wkd:theme");if(${themeTest})document.documentElement.dataset.theme=t;` +
   'var m=localStorage.getItem("wkd:mode");if(m==="light"||m==="dark")document.documentElement.dataset.mode=m' +
   '}catch(e){}';
+
+// GitHub Pages answers every missing address with the modern 404.html. A visitor who chose the TUI skin is sent on
+// to its twin before the page is drawn. Inline in <head> (not a module, which would run after the first paint),
+// hashed into the CSP by astro.config.ts with the same base. Only the exact value "tui" counts: github.io shares
+// localStorage across every Pages project of the account. Without script the modern page stays.
+export const notFoundSkinSwitch = (base: string): string =>
+  `try{if(localStorage.getItem("wkd:skin")==="tui")location.replace("${base}tui/404/")}catch(e){}`;

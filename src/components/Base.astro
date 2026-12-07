@@ -44,6 +44,8 @@ const canonical = new URL(href(page), Astro.site);
     }
     {skin === 'modern' ? <Font cssVariable="--font-display" preload /> : null}
     <Font cssVariable="--font-mono" preload />
+    {/* A page's own early script (the 404's skin switch); after the CSP, which src/integrations/head.ts hoists. */}
+    <slot name="head" />
   </head>
   <body data-other-skin={other}>
     {/* First child of <body>, after the CSP meta Astro injects into <head>, so the
