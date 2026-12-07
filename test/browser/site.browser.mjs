@@ -824,6 +824,7 @@ describe('the built site in a browser', { skip }, () => {
     } finally {
       await p.send('Emulation.clearDeviceMetricsOverride');
       await p.send('Network.setCacheDisabled', { cacheDisabled: false });
+      await p.send('Network.disable');
     }
   });
 
