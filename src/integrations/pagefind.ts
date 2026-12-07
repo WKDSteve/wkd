@@ -9,6 +9,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import * as pagefind from 'pagefind';
+import { assertPagefindEntry } from '../lib/pagefind-entry';
 
 const UNUSED_UI = [
   'pagefind-ui.js',
@@ -80,6 +81,7 @@ export function pagefindIntegration(): AstroIntegration {
         await Promise.all(UNUSED_UI.map((f) => rm(join(written.outputPath, f), { force: true })));
         const problems = [...added.errors, ...written.errors];
         if (problems.length) throw new Error(`pagefind: ${problems.join('; ')}`);
+        await assertPagefindEntry(written.outputPath);
         logger.info(`indexed ${added.page_count} pages -> ${written.outputPath}`);
       },
     },
