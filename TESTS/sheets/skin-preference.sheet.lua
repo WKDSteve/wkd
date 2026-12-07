@@ -1,6 +1,7 @@
 -- T15 of the live list: the remembered skin. With "tui" stored, a node of the tree and a spoke of the
 -- orbit on the modern page lead into the TUI skin (their links are SVG anchors, which once were not
--- rewritten). With "modern" stored, the TUI page shows its hint bar and keeps its layout.
+-- rewritten). With "modern" stored, the TUI page shows its hint bar and keeps its layout. With "tui" stored again,
+-- a missing address ends on the TUI 404.
 --   testing sheets step skin-preference --headed
 local q = "document.querySelector"
 local store = function(skin)
@@ -83,9 +84,25 @@ return {
     { click = "[data-skin-keep]", note = ":set skin=tui keeps this skin" },
     { wait = q .. "('[data-skin-hint]').hidden", note = "the hint is gone" },
     { expect = "localStorage.getItem('wkd:skin') === 'tui'", note = "and the choice is stored" },
+
+    {
+      open = "${link}/there/is/no/such/page/",
+      note = "a missing address, with the TUI skin chosen",
+    },
+    {
+      wait = "location.pathname === '/wkd/tui/404/'",
+      timeout = 8000,
+      note = "the modern 404 sends on to the TUI 404",
+    },
+    {
+      expect = q .. "('h1').textContent.includes('E404')",
+      note = "the error line of the TUI skin",
+    },
+    { shot = "404-after-tui-choice" },
   },
   judge = {
     "tree-with-hint: the hint bar of the modern skin reads well above the tree",
     "tui-with-hint: the yellow hint bar is one line, the sidebar and the footer are where they belong",
+    "404-after-tui-choice: the TUI 404 with its error line, no flash of the modern page before it",
   },
 }
