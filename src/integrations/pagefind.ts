@@ -9,7 +9,7 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import * as pagefind from 'pagefind';
-import { assertPagefindEntry } from '../lib/pagefind-entry';
+import { assertPagefindEntry } from '../lib/pagefind-entry.ts';
 
 const UNUSED_UI = [
   'pagefind-ui.js',
@@ -29,7 +29,10 @@ const TYPES: Record<string, string> = {
   '.css': 'text/css',
 };
 
-export function pagefindIntegration(): AstroIntegration {
+/** The part of the Pagefind node API the build uses; a test passes its own to reach the checks after writeFiles. */
+export type PagefindEngine = Pick<typeof pagefind, 'createIndex' | 'close'>;
+
+export function pagefindIntegration(engine: PagefindEngine = pagefind): AstroIntegration {
   let base = '/';
   let outDir = '';
 
@@ -71,11 +74,11 @@ export function pagefindIntegration(): AstroIntegration {
 
       'astro:build:done': async ({ dir, logger }) => {
         const site = fileURLToPath(dir);
-        const { index, errors } = await pagefind.createIndex({});
+        const { index, errors } = await engine.createIndex({});
         if (!index) throw new Error(`pagefind: ${errors.join('; ')}`);
         const added = await index.addDirectory({ path: site });
         const written = await index.writeFiles({ outputPath: join(site, 'pagefind') });
-        await pagefind.close();
+        await engine.close();
         // The site talks to the core API only; the prebuilt UI bundles are ~420 KB
         // of dead weight in every deploy artifact.
         await Promise.all(UNUSED_UI.map((f) => rm(join(written.outputPath, f), { force: true })));
