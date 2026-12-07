@@ -133,6 +133,9 @@ jobs:
         with:
           name: lighthouse-reports
           path: .lighthouseci/
+          # The folder starts with a dot: without this, upload-artifact (v4.4 and later) leaves it out and uploads
+          # nothing (test/deploy-workflow.test.ts).
+          include-hidden-files: true
           retention-days: 14
           if-no-files-found: ignore
 
