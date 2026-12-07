@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import sitemap from '@astrojs/sitemap';
 import { defineConfig, fontProviders } from 'astro/config';
 import { headIntegration } from './src/integrations/head';
 import { pagefindIntegration } from './src/integrations/pagefind';
 import { routesIntegration } from './src/integrations/routes';
 import { BOOT } from './src/lib/boot';
 import { fightPickCss } from './src/lib/fightCss';
+import { sitemapFilter } from './src/lib/sitemap';
 
 // The `sha256-…` prefix has to stay a literal template at each call site --
 // astro's CspHashEntry type is templated on it, so a helper returning the
@@ -33,7 +36,16 @@ export default defineConfig({
   // No markdown is rendered yet; Shiki's inline styles would break the hashed CSP.
   markdown: { syntaxHighlight: false },
   // routesIntegration fails a build that misses an address linked from outside.
-  integrations: [pagefindIntegration(), headIntegration(), routesIntegration()],
+  // The sitemap lists both skins and leaves out every page that says noindex (the 404s, moved addresses); the filter
+  // reads the built HTML in dist/ (Astro's default outDir).
+  integrations: [
+    pagefindIntegration(),
+    headIntegration(),
+    routesIntegration(),
+    sitemap({
+      filter: sitemapFilter(fileURLToPath(new URL('./dist/', import.meta.url)), BASE_PATH),
+    }),
+  ],
   security: {
     // Static output: Astro emits a hashed <meta http-equiv> CSP. GitHub Pages
     // cannot send headers, so this is the only CSP we can ship there.

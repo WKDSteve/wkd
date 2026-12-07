@@ -1087,13 +1087,56 @@ describe('the built site in a browser', { skip }, () => {
     if (process.env.WKD_BROWSER_REQUIRED) assert.ok(indexed > 0, 'indexed pages have commit lines');
   });
 
-  test('robots.txt allows every crawler and names no sitemap the site does not have', async () => {
+  test('robots.txt allows every crawler and names the sitemap, which lists both skins and no 404 or moved page', async () => {
     const res = await fetch(`${B}/robots.txt`);
     assert.equal(res.status, 200);
     const text = await res.text();
     assert.match(text, /^User-agent: \*$/m);
     assert.match(text, /^Allow: \/$/m);
-    assert.doesNotMatch(text, /^Sitemap:/im);
+    const named = text.match(/^Sitemap: (\S+)$/m)?.[1];
+    assert.ok(named, 'robots.txt names a sitemap');
+    // The sitemap names the published addresses; read them from the site under test.
+    const here = (url) => `${new URL(B).origin}${new URL(url).pathname}`;
+    const index = await fetch(here(named));
+    assert.equal(index.status, 200, `${named} is served`);
+    const parts = [...(await index.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    assert.ok(parts.length > 0, 'the sitemap index names a sitemap');
+    const locs = [];
+    for (const part of parts) {
+      const r = await fetch(here(part));
+      assert.equal(r.status, 200, `${part} is served`);
+      locs.push(...[...(await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
+    }
+    const base = new URL(`${B}/`).pathname;
+    const pages = locs.map((l) => new URL(l).pathname.slice(base.length));
+    for (const want of [
+      '',
+      'tui/',
+      'nvim/',
+      'tui/nvim/',
+      'apps/',
+      'tui/apps/',
+      'play/',
+      'tui/play/',
+    ]) {
+      assert.ok(pages.includes(want), `the sitemap lists /${want}`);
+    }
+    for (const never of ['404/', 'tui/404/', '404.html', 'stack/', 'tui/stack/']) {
+      assert.ok(!pages.includes(never), `the sitemap leaves out /${never}`);
+    }
+    for (const pg of pages) {
+      const html = await (await fetch(here(new URL(pg, `${B}/`).href))).text();
+      assert.doesNotMatch(
+        html,
+        /<meta name="robots" content="noindex">/,
+        `/${pg} in the sitemap is indexable`,
+      );
+      assert.doesNotMatch(
+        html,
+        /http-equiv="refresh"/,
+        `/${pg} in the sitemap is no moved address`,
+      );
+    }
   });
 
   test('a missing address gets the 404 page, in the modern and in the TUI skin, with a way back', async () => {
