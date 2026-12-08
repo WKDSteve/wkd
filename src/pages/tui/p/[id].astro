@@ -6,7 +6,9 @@ import Moved from '../../../components/Moved.astro';
 import RecentCommits from '../../../components/RecentCommits.astro';
 import Shots from '../../../components/Shots.astro';
 import Tiles from '../../../components/Tiles.astro';
+import TuiConnections from '../../../components/TuiConnections.astro';
 import { alsoAs, FORM_LABELS } from '../../../lib/apps';
+import { combosFor } from '../../../lib/combos';
 import { categoryLabel, lazySnippet } from '../../../lib/format';
 import { entryPage } from '../../../lib/nav';
 import {
@@ -17,7 +19,7 @@ import {
   showsHead,
   showsTuiBanner,
 } from '../../../lib/profile';
-import { href } from '../../../lib/site';
+import { BASE, href } from '../../../lib/site';
 import { pageTiles } from '../../../lib/tiles';
 import Shell from '../../../skins/tui/Shell.astro';
 
@@ -43,11 +45,15 @@ const movedTo = d.kind === 'plugin' ? null : entryPage({ kind: d.kind, slug: plu
 // (src/lib/profile.ts); the banner stays on top as the title art.
 const profile = d.profile;
 const docs = shownDocs(d.docs, profile);
+const combos = combosFor(plugin.id);
+const nameOf = (slug: string): string => allPlugins.find((p) => p.id === slug)?.data.name ?? slug;
 const present = new Set<Block>(['install', 'commits']);
 if (d.demos.length > 0) present.add('demo');
 if (d.shots.length > 0) present.add('shots');
+if (d.connections || d.graph) present.add('connections');
 if (also.length > 0) present.add('variants');
 if (docs.length > 0) present.add('docs');
+if (combos.length > 0) present.add('combos');
 const tiles = pageTiles(
   d,
   allPlugins.map((p) => p.data),
@@ -90,6 +96,19 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
       {b === 'shots' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>screenshots</h2> : null}
       {b === 'shots' ? <Shots slug={plugin.id} name={d.name} shots={d.shots} skin="tui" priority={d.demos.length === 0} /> : null}
 
+      {b === 'connections' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>connections</h2> : null}
+      {
+        b === 'connections' ? (
+          <TuiConnections
+            self={d}
+            uses={d.connections?.uses ?? []}
+            usedBy={d.connections?.usedBy ?? []}
+            items={allPlugins.map((p) => p.data)}
+            picture={d.graph ? `${BASE}${d.graph}` : null}
+          />
+        ) : null
+      }
+
       {b === 'install' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>install</h2> : null}
       {b === 'install' ? <pre class="tui-code" translate="no"><code translate="no">{lazySnippet(d.owner, d.name)}</code></pre> : null}
 
@@ -123,6 +142,26 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
 
       {b === 'commits' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>git log</h2> : null}
       {b === 'commits' ? <RecentCommits commits={commits} skin="tui" /> : null}
+
+      {b === 'combos' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>combos</h2> : null}
+      {
+        b === 'combos' ? (
+          <ul class="tui-lines tui-combos">
+            {combos.map((c) => (
+              <li data-combo={c.id}>
+                <b class="tui-combo">{c.name}</b> <span class="tui-dim">— {c.blurb}</span>
+                <br />
+                <span class="tui-dim">with:</span>{' '}
+                {c.members
+                  .filter((slug) => slug !== plugin.id)
+                  .map((slug, i, arr) => (
+                    <><a href={href(`p/${slug}`, 'tui')} data-nav={`p/${slug}`} translate="no">{nameOf(slug)}</a>{i < arr.length - 1 ? ', ' : ''}</>
+                  ))}
+              </li>
+            ))}
+          </ul>
+        ) : null
+      }
     </>
   ))}
 </Shell>

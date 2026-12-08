@@ -88,8 +88,18 @@ const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>
     app: ['shots', 'tiles', 'connections', 'install', 'variants', 'docs', 'commits'],
   },
   tui: {
-    plugin: ['tiles', 'demo', 'shots', 'install', 'variants', 'docs', 'commits'],
-    app: ['shots', 'tiles', 'install', 'variants', 'docs', 'commits'],
+    plugin: [
+      'tiles',
+      'demo',
+      'shots',
+      'connections',
+      'install',
+      'variants',
+      'docs',
+      'commits',
+      'combos',
+    ],
+    app: ['shots', 'tiles', 'connections', 'install', 'variants', 'docs', 'commits'],
   },
 };
 
@@ -467,8 +477,8 @@ export interface Segment {
  * Without a profile this is today's fixed order. With one: the blocks of
  * `order` first, in that order; then every other block in the skin's own
  * order; then the blocks of `end`; the hidden ones left out. Both skins follow
- * the profile; a block a skin does not have (the TUI skin has no connections
- * and no combos yet) is skipped there.
+ * the profile; a block a skin does not have (the banner of the TUI skin is its
+ * title art above the page, not a block) is skipped there.
  */
 export function pageBlocks(
   profile: Profile | null,

@@ -471,6 +471,59 @@ describe('the built site in a browser', { skip }, () => {
     }
   });
 
+  test('a TUI repository page shows its connections and combos, without script, narrow and wide', async () => {
+    const facts = `JSON.stringify({
+      heads: [...document.querySelectorAll('.tui-h2')].map((h) => h.textContent.trim()),
+      conns: [...document.querySelectorAll('[data-tui-conns] [data-conn] > a:first-child')].map((a) => [a.textContent.trim(), new URL(a.href).pathname]),
+      sides: [...document.querySelectorAll('[data-tui-conns] [data-side]')].map((s) => s.dataset.side),
+      combos: [...document.querySelectorAll('.tui-combos [data-combo]')].map((c) => c.querySelectorAll('a').length),
+      combosText: [...document.querySelectorAll('.tui-combos [data-combo]')].map((c) => c.textContent.replace(/\\s+/g, ' ')),
+      picture: document.querySelector('[data-tui-conns] p a')?.getAttribute('href') ?? null,
+      inside: [...document.querySelectorAll('[data-tui-conns] li, .tui-combos li')].every((l) => l.getBoundingClientRect().right <= innerWidth),
+      wide: document.documentElement.scrollWidth > innerWidth,
+    })`;
+    try {
+      await p.noScript(true);
+      for (const [width, mobile] of [
+        [375, true],
+        [1280, false],
+      ]) {
+        await p.viewport(width, 800, mobile);
+        await p.goto(`${B}/tui/p/ui/`);
+        const ui = JSON.parse(await p.eval(facts));
+        assert.ok(ui.heads.includes('connections'), `${width}px: ui has connections`);
+        assert.ok(ui.heads.includes('combos'), `${width}px: ui has combos`);
+        assert.ok(ui.conns.length > 0, 'the neighbours are listed');
+        for (const [name, path] of ui.conns) {
+          if (path.startsWith('/wkd/'))
+            assert.match(path, /^\/wkd\/tui\//, `${name} stays in the TUI skin`);
+        }
+        assert.ok(
+          ui.combos.length > 0 && ui.combos.every((n) => n > 0),
+          'each combo names its other members',
+        );
+        for (const t of ui.combosText) assert.doesNotMatch(t, / ,/, 'no space before a comma');
+        assert.equal(ui.inside, true, `${width}px: every line inside the screen`);
+        assert.equal(ui.wide, false, `${width}px: the page is no wider than the screen`);
+
+        await p.goto(`${B}/tui/apps/pult/`);
+        const app = JSON.parse(await p.eval(facts));
+        assert.ok(app.heads.includes('connections'), 'an app page has connections');
+        assert.ok(!app.heads.includes('combos'), 'an app page has no combos');
+        assert.equal(app.wide, false, `${width}px: the app page is no wider than the screen`);
+
+        // lib.nvim lists every plugin on one line: its page links the picture instead.
+        await p.goto(`${B}/tui/p/lib/`);
+        const lib = JSON.parse(await p.eval(facts));
+        assert.ok(lib.heads.includes('connections'));
+        assert.match(lib.picture ?? '', /\.(png|svg|webp)$/, 'lib.nvim links the picture');
+      }
+    } finally {
+      await p.noScript(false);
+      await p.send('Emulation.clearDeviceMetricsOverride');
+    }
+  });
+
   test('no page scrolls sideways on a phone or a tablet', async () => {
     const paths = [
       '/',

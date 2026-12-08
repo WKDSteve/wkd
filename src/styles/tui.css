@@ -583,6 +583,46 @@
       white-space: nowrap;
     }
   }
+  /* Lines that wrap instead of being cut (the connections and combos of a repository page): a bullet, and the
+     following lines of an entry indented under its text. */
+  .tui-lines {
+    margin-block: 0.25lh 0.5lh;
+  }
+  .tui-lines li {
+    padding-inline-start: 2ch;
+    text-indent: -2ch;
+    overflow-wrap: anywhere;
+  }
+  .tui-lines li::before {
+    content: "· " / "";
+    color: var(--fg-dim);
+  }
+  .tui-lines a:hover,
+  .tui-lines a:focus-visible {
+    background: var(--bg-hl);
+  }
+  .tui-lines a:focus-visible {
+    outline: 1px solid var(--yellow);
+    outline-offset: -1px;
+  }
+  .tui-lines code {
+    font: inherit;
+    color: var(--cyan);
+  }
+  .tui-combos li + li {
+    margin-top: 0.25lh;
+  }
+  .tui-combo {
+    color: var(--magenta);
+  }
+  .tui-h3 {
+    font: inherit;
+    color: var(--fg-dim);
+    margin-top: 0.5lh;
+  }
+  .tui-h3::after {
+    content: ":";
+  }
   .tui-list a:hover,
   .tui-list a:focus-visible {
     background: var(--bg-hl);

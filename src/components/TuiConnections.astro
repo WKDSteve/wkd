@@ -1,0 +1,91 @@
+---
+// The connections of a repository in the TUI skin: what it uses and what uses it, one line per neighbour with what it
+// does for this one. The neighbour's name leads to its page here (to its repository when it has none); `[repo]` and
+// `[pages]` stand on the line itself, where the modern skin has a menu (Connections.astro), so all of it works
+// without script. Where the README has no block this can read, the page links the picture of the same connections.
+import type { Connection } from '../lib/connections';
+import { textParts } from '../lib/connections';
+import { entryPage } from '../lib/nav';
+import { href } from '../lib/site';
+
+interface Entry {
+  name: string;
+  slug: string;
+  kind: 'plugin' | 'app' | 'web' | 'mobile' | 'kit';
+  url: string;
+  pages: string | null;
+}
+interface Props {
+  self: Entry;
+  uses: Connection[];
+  usedBy: Connection[];
+  /** every entry of the site, to find a neighbour's page and Pages site */
+  items: Entry[];
+  /** site-relative URL of the picture of the same connections, BASE included; null without one */
+  picture: string | null;
+}
+const { self, uses, usedBy, items, picture } = Astro.props;
+
+const OWNER_URL = self.url.replace(/\/[^/]+$/, '');
+const line = (c: Connection) => {
+  const item = items.find((i) => i.name === c.name);
+  return {
+    ...c,
+    page: item ? entryPage(item) : null,
+    repo: item?.url ?? `${OWNER_URL}/${c.name}`,
+    pages: item?.pages ?? null,
+    parts: textParts(c.text),
+  };
+};
+const sides = [
+  { key: 'uses', title: 'uses', list: uses.map(line) },
+  { key: 'used-by', title: 'used by', list: usedBy.map(line) },
+].filter((s) => s.list.length > 0);
+---
+
+<div class="tui-conns" data-tui-conns>
+  {
+    sides.map((s) => (
+      <section data-side={s.key}>
+        <h3 class="tui-h3">{s.title}</h3>
+        <ul class="tui-lines">
+          {s.list.map((c) => (
+            <li data-conn>
+              {c.page ? (
+                <a href={href(c.page, 'tui')} data-nav={c.page} translate="no">{c.name}</a>
+              ) : (
+                <a href={c.repo} rel="noopener" translate="no">{c.name}</a>
+              )}
+              {c.parts.length > 0 ? (
+                <span class="tui-dim">
+                  {' — '}
+                  {c.parts.map((p) => (p.code ? <code translate="no">{p.text}</code> : p.text))}
+                </span>
+              ) : null}{' '}
+              {c.page ? (
+                <a class="tui-tag" href={c.repo} rel="noopener">
+                  [repo]
+                </a>
+              ) : null}
+              {c.pages ? (
+                <>
+                  {' '}
+                  <a class="tui-tag" href={c.pages} rel="noopener">
+                    [pages]
+                  </a>
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+  {
+    picture ? (
+      <p class="tui-p">
+        <a href={picture}>the same connections as a picture</a>
+      </p>
+    ) : null
+  }
+</div>

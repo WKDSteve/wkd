@@ -65,16 +65,20 @@ test('without a profile every page keeps today’s order and rows', () => {
       rows(pageBlocks(null, 'app', 'modern', all('app'))),
     );
   }
+  // The TUI skin has the same blocks (the banner is its title art, no block), one under the other.
   assert.deepEqual(rows(pageBlocks(null, 'plugin', 'tui', all('plugin'))), [
     'demo',
     'shots',
+    'connections',
     'install',
     'variants',
     'docs',
     'commits',
+    'combos',
   ]);
   assert.deepEqual(rows(pageBlocks(null, 'app', 'tui', all('app'))), [
     'shots',
+    'connections',
     'install',
     'variants',
     'docs',
@@ -111,9 +115,11 @@ test('without a profile the tiles open a plugin page and follow the screenshots 
     'install',
     'demo',
     'shots',
+    'connections',
     'variants',
     'docs',
     'commits',
+    'combos',
     '!tiles',
   ]);
 });
@@ -163,11 +169,12 @@ test('a profile places blocks first and last, hides and highlights them, in both
     'connections',
     '[variants commits docs]',
   ]);
-  // The TUI skin follows the same profile; it has no connections and no combos.
+  // The TUI skin follows the same profile, block for block.
   assert.deepEqual(rows(pageBlocks(p, 'plugin', 'tui', all('plugin'))), [
     '!install',
     'demo',
     'shots',
+    'connections',
     'variants',
     'commits',
     'docs',
