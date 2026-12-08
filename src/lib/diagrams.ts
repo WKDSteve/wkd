@@ -43,7 +43,8 @@ export const DIAGRAM_MAX_BYTES = 16 * 1024;
 // cache holds the cleaned SVG.
 const CACHE_DIR = join(process.cwd(), 'node_modules', '.cache', 'wkd-diagrams');
 export const CLEANING = 3;
-const RENDERER = 'beautiful-mermaid@1.1.3';
+/** The renderer and its exact version (test/diagrams.test.ts holds it to package.json). */
+export const RENDERER = 'beautiful-mermaid@1.1.3';
 
 type Drawn = Pick<PageDiagram, 'svg' | 'text' | 'width' | 'height'>;
 

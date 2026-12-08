@@ -68,7 +68,11 @@ export const DIAGRAM_FILE_MAX = 200;
  * The caption and the text alternative of a diagram: one line of plain text, trimmed, without `<` (no markup) and
  * without control characters. They are the only text a profile brings to the page, and the page escapes them.
  */
-export const DIAGRAM_TEXT_RE = /^[^\s\p{Cc}<](?:[^\p{Cc}<]*[^\s\p{Cc}<])?$/u;
+// The control characters as ranges, not \p{Cc}: the schema publishes this pattern, and an editor that compiles it
+// without the u flag would read \p{Cc} as the letters p, C and c.
+export const DIAGRAM_TEXT_RE =
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: refusing control characters is the point
+  /^[^\s\x00-\x1f\x7f-\x9f<](?:[^\x00-\x1f\x7f-\x9f<]*[^\s\x00-\x1f\x7f-\x9f<])?$/;
 export const DIAGRAM_TITLE_MAX = 80;
 export const DIAGRAM_ALT_MAX = 400;
 

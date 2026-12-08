@@ -228,6 +228,41 @@ for (const raw of BUILD_ONLY) {
   });
 }
 
+test('the patterns of the schema mean the same with and without the u flag', () => {
+  // An editor may compile a pattern without it; \p{…} would then stand for the letters p, C, c and braces.
+  const patterns: string[] = [];
+  const collect = (s: unknown): void => {
+    if (typeof s !== 'object' || s === null) return;
+    for (const [k, v] of Object.entries(s)) {
+      if (k === 'pattern' && typeof v === 'string') patterns.push(v);
+      else collect(v);
+    }
+  };
+  collect(schema);
+  assert.ok(patterns.length >= 5, `patterns: ${patterns.length}`);
+  const samples = [
+    'Check a commit',
+    'pCc{}',
+    'a\tb',
+    ' x',
+    'x ',
+    '<b>',
+    'ok.mmd',
+    'docs/flow.mmd',
+    '\u0085x',
+    'ä ü',
+  ];
+  for (const p of patterns) {
+    for (const s of samples) {
+      assert.equal(
+        new RegExp(p).test(s),
+        new RegExp(p, 'u').test(s),
+        `${p} on ${JSON.stringify(s)}`,
+      );
+    }
+  }
+});
+
 test('the example profiles validate against the schema', () => {
   const dir = fileURLToPath(new URL('./fixtures/profile-repos/', import.meta.url));
   const files = readdirSync(dir).map((r) => join(dir, r, '.wkd.json'));

@@ -2,7 +2,7 @@
 // the page, the reading of the Mermaid file from the repository, and that a file that is missing or cannot be drawn
 // costs its diagram, not the build.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -15,6 +15,7 @@ const {
   DIAGRAM_MAX_BYTES,
   diagramId,
   loadDiagrams,
+  RENDERER,
   readDiagramSource,
   renderMermaid,
   tidyText,
@@ -105,6 +106,11 @@ test('the cache key changes with the cleaning and the prefix, not only with the 
     cacheKey('mermaid', 'v1', 'dg-a-1', 'src'),
     cacheKey('mermaid', 'v1', 'dg-a-1', 'src'),
   );
+});
+
+test('the cache names the renderer version package.json pins', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(RENDERER, `beautiful-mermaid@${pkg.devDependencies['beautiful-mermaid']}`);
 });
 
 test('diagramId is safe as a prefix of ids', () => {
