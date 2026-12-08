@@ -23,6 +23,7 @@ export const PROFILE_VERSION = 1;
 
 /** The blocks of a repository page below its head, in no particular order. */
 export const BLOCKS = [
+  'tiles',
   'demo',
   'shots',
   'connections',
@@ -59,18 +60,21 @@ export function pageKind(kind: Kind): PageKind {
 /** The blocks each kind of page has; a profile that names another one is wrong. */
 const PAGE_BLOCKS: Record<PageKind, readonly Block[]> = {
   plugin: BLOCKS,
-  app: ['shots', 'connections', 'install', 'docs', 'variants', 'commits'],
+  app: ['tiles', 'shots', 'connections', 'install', 'docs', 'variants', 'commits'],
 };
 
 /**
- * Today's order of the blocks, per skin and kind: what a page without a
- * profile shows, and the order of every block a profile does not place. The
- * banner of the TUI skin is no block there: it stands above the title as the
- * page's title art (a profile can only hide it).
+ * The order of the blocks, per skin and kind: what a page without a profile
+ * shows, and the order of every block a profile does not place. The tiles
+ * open a plugin page and follow the screenshots of an app; the rest is the
+ * order the pages had before there were profiles. The banner of the TUI skin
+ * is no block there: it stands above the title as the page's title art (a
+ * profile can only hide it).
  */
 const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>> = {
   modern: {
     plugin: [
+      'tiles',
       'demo',
       'shots',
       'connections',
@@ -81,12 +85,47 @@ const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>
       'combos',
       'banner',
     ],
-    app: ['shots', 'connections', 'install', 'variants', 'docs', 'commits'],
+    app: ['shots', 'tiles', 'connections', 'install', 'variants', 'docs', 'commits'],
   },
   tui: {
-    plugin: ['demo', 'shots', 'install', 'variants', 'docs', 'commits'],
-    app: ['shots', 'install', 'variants', 'docs', 'commits'],
+    plugin: ['tiles', 'demo', 'shots', 'install', 'variants', 'docs', 'commits'],
+    app: ['shots', 'tiles', 'install', 'variants', 'docs', 'commits'],
   },
+};
+
+/**
+ * The figures and facts the tiles block can show, each read from the
+ * repository (src/lib/tiles.ts says from where). A tile whose value is not
+ * there (no version tag, no tests) is left out rather than shown empty.
+ */
+export const TILES = [
+  'version',
+  'platforms',
+  'tech',
+  'features',
+  'tests',
+  'help',
+  'commits',
+  'updated',
+  'neovim',
+  'usedBy',
+] as const;
+export type Tile = (typeof TILES)[number];
+
+/** Tiles that only one kind of page has: an app has no :help and no Neovim version, a plugin no platforms. */
+const TILE_KINDS: Partial<Record<Tile, PageKind>> = {
+  platforms: 'app',
+  tech: 'app',
+  help: 'plugin',
+  neovim: 'plugin',
+};
+
+/** The tiles of a page whose profile does not choose them, per kind. */
+export const DEFAULT_TILES: Record<Kind, readonly Tile[]> = {
+  plugin: ['features', 'help', 'tests', 'usedBy', 'updated'],
+  app: ['version', 'platforms', 'tech', 'updated'],
+  web: ['updated', 'commits'],
+  kit: ['usedBy', 'updated'],
 };
 
 /** Blocks of the modern skin that sit side by side in the columns (`m-cols`); the others span the page. */
@@ -111,6 +150,8 @@ export interface Profile {
   hide: Block[];
   /** blocks made prominent: across the whole page in the modern skin, marked in both */
   highlight: Block[];
+  /** the tiles of the tiles block, in this order; null for the default of the kind */
+  tiles: Tile[] | null;
   head: {
     /** the status sentence of the README (shown when true, the default) */
     statusNote: boolean;
@@ -149,7 +190,17 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
   };
   if (!isObject(raw)) fail('(top)', 'a profile is a JSON object');
   const r = raw as Raw;
-  const known = ['version', 'order', 'end', 'hide', 'highlight', 'head', 'commits', 'docs'];
+  const known = [
+    'version',
+    'order',
+    'end',
+    'hide',
+    'highlight',
+    'tiles',
+    'head',
+    'commits',
+    'docs',
+  ];
   for (const key of Object.keys(r)) {
     if (!known.includes(key)) fail(key, `unknown field (known: ${known.join(', ')})`);
   }
@@ -199,6 +250,26 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
       if (list.includes(b))
         fail(field, `block "${b}" is hidden (hide); it cannot be placed or highlighted`);
     }
+  }
+
+  let tiles: Tile[] | null = null;
+  if (r.tiles !== undefined) {
+    if (!Array.isArray(r.tiles)) fail('tiles', 'a list of tile names');
+    tiles = [];
+    for (const name of r.tiles as unknown[]) {
+      if (typeof name !== 'string' || !(TILES as readonly string[]).includes(name)) {
+        fail('tiles', `unknown tile ${JSON.stringify(name)} (known: ${TILES.join(', ')})`);
+      }
+      const tile = name as Tile;
+      const only = TILE_KINDS[tile];
+      if (only && only !== page) {
+        fail('tiles', `the page of ${kind === 'app' ? 'an' : 'a'} ${kind} has no tile "${tile}"`);
+      }
+      if (tiles.includes(tile)) fail('tiles', `tile "${tile}" is listed twice`);
+      tiles.push(tile);
+    }
+    if (tiles.length === 0) fail('tiles', 'an empty list shows no tile; hide the block instead');
+    if (hide.includes('tiles')) fail('tiles', 'the block "tiles" is hidden (hide)');
   }
 
   const section = (field: string): Raw => {
@@ -275,6 +346,7 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
     end,
     hide,
     highlight,
+    tiles,
     head: {
       statusNote: bool('head.statusNote', head.statusNote),
       help: bool('head.help', head.help),

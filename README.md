@@ -25,8 +25,8 @@ the same page in the other skin; `src/scripts/prefs.ts` remembers the choice in
 | Start | `/wkd/` | the way into the workshop: figures over plugins and apps (`src/lib/start.ts`), the ticker over all repositories, a door to the plugins and one to the apps (a count and three examples each), the strip of the play area, the latest commits with the mark of their area |
 | Neovim plugins | `/wkd/nvim/` | the roster with its category filter, Tree and Orbit; a tile says when the plugin also exists as an app or a web file; the stack at `/wkd/nvim/stack/` |
 | Apps | `/wkd/apps/` | tiles with icon, status, platforms and tech, by `stage`: ready to show, companions of the plugins, in the making; the kits at the end; a category filter over all of them |
-| A plugin | `/wkd/p/<slug>/` | its page, with a block "Also as" when its family has an app or a web variant; its help at `/wkd/p/<slug>/help/` |
-| An app, a web variant or a kit | `/wkd/apps/<slug>/` | screenshots first, then how to get it (newest version tag, the rolling build `latest`, the install block of the README), the variants (native, web, plugin) and the latest commits; no `lazy.nvim` spec, no `:help` |
+| A plugin | `/wkd/p/<slug>/` | its page, opened by its tiles (figures read from the repository), with a block "Also as" when its family has an app or a web variant; its help at `/wkd/p/<slug>/help/` |
+| An app, a web variant or a kit | `/wkd/apps/<slug>/` | screenshots first, then its tiles, then how to get it (newest version tag, the rolling build `latest`, the install block of the README), the variants (native, web, plugin) and the latest commits; its page profile (`.wkd.json`, below) can reorder all of it; no `lazy.nvim` spec, no `:help` |
 | Play | `/wkd/play/` | experiments, as a list (`src/lib/play.ts`): today the fight. In the TUI skin the list links to the modern page |
 | Activity | `/wkd/activity/` | every recent commit, each line with the mark of its area; a filter All, Plugins, Apps in pure CSS (`src/components/AreaFilter.astro`). `/wkd/activity/#area-apps` opens it on one area, and so does `:log apps` in the TUI skin |
 
@@ -143,6 +143,7 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
   "end": ["commits"],
   "hide": ["banner"],
   "highlight": ["install"],
+  "tiles": ["version", "tests", "usedBy"],
   "head": { "statusNote": false, "help": true },
   "commits": { "limit": 5, "types": ["feat", "fix"] },
   "docs": { "exclude": ["BINDINGS.md", "CONTRIBUTING.md"], "first": ["quickstart.md"] }
@@ -156,6 +157,7 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
 | `end` | blocks moved to the end, in this order |
 | `hide` | blocks left out |
 | `highlight` | blocks made prominent: across the page with the accent on its edge (modern), a marked heading (TUI) |
+| `tiles` | the tiles of the block `tiles`, in this order (without it: the default of the kind, below) |
 | `head.statusNote` | `false` hides the status sentence of the README (the status word stays) |
 | `head.help` | `false` hides the `:help` link (plugins only) |
 | `commits.limit` | how many recent commits, 1 to 12 (without it: 8 in the modern skin, all read in the TUI skin) |
@@ -163,11 +165,30 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
 | `docs.exclude` | files of `docs/` not listed: names, `*` for any run of characters (`PHASE-*`) |
 | `docs.first` | files of `docs/` listed first, the way in; each must exist |
 
-The blocks: `demo`, `shots`, `connections`, `install` (the lazy.nvim spec of a plugin, "Get it" of an app), `docs`,
+The blocks: `tiles`, `demo`, `shots`, `connections`, `install` (the lazy.nvim spec of a plugin, "Get it" of an app), `docs`,
 `variants` ("Also as", "Variants"), `commits`, `combos` and `banner`. The page of an app, a web variant or a kit has
 no `demo`, `combos` and `banner`; naming one of them there fails. The TUI skin has no `connections` and no `combos`
 yet and keeps the banner above the title (`hide` hides it there too). Blocks that are planned (`core`, `highlight`,
 `diagram`, `related`, `commands`, `open`) are known by name and refused as "not built yet" until they are.
+
+**Tiles** open a plugin page and follow the screenshots of an app (`src/lib/tiles.ts`): a figure or a fact each, read
+from the repository like everything else, and left out where the repository has no value for it.
+
+| Tile | Shows | Read from |
+|---|---|---|
+| `version` | the newest version tag `vX.Y.Z` (plugins and apps) | `git tag` |
+| `platforms` | where an app runs (apps only) | `platforms` in the registry |
+| `tech` | what an app is built with (apps only) | its build files |
+| `features` | features | `docs/FEATURES/*.md` or `docs/FEATURES.md`, one per `##` |
+| `tests` | test files | `TESTS/**/*.lua` |
+| `help` | help topics (plugins only) | the `*tags*` of `doc/*.txt` |
+| `commits` | commits | `git rev-list --count HEAD` |
+| `updated` | the day of the last change | the newest commit |
+| `neovim` | the oldest Neovim it runs on (plugins only) | the Neovim badge of the README |
+| `usedBy` | how many repositories here build on it | their Lua `require`s and the Connections blocks |
+
+Without `tiles` in the profile a plugin shows `features`, `help`, `tests`, `usedBy`, `updated`; an app `version`,
+`platforms`, `tech`, `updated`; a web variant `updated`, `commits`; a kit `usedBy`, `updated`.
 
 `pnpm test:browser` builds the two example repositories in `test/fixtures/profile-repos` (a plugin and an app, each
 with a profile) into a folder of their own and checks both skins, wide, narrow and without script.

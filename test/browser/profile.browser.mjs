@@ -35,9 +35,9 @@ const modernBlocks = `JSON.stringify((() => {
   const names = { Install: 'install', 'Get it': 'install', Status: 'install', Documentation: 'docs',
     'Also as': 'variants', Variants: 'variants', 'Recent commits': 'commits', Combos: 'combos', Connections: 'connections' };
   const out = [];
-  for (const e of document.querySelectorAll('article.m-plugin h2, article.m-plugin .m-demo, article.m-plugin .m-shots, article.m-plugin .m-banner')) {
+  for (const e of document.querySelectorAll('article.m-plugin h2, article.m-plugin .m-demo, article.m-plugin .m-shots, article.m-plugin .m-banner, article.m-plugin .m-tiles')) {
     const name = e.matches('h2') ? names[e.textContent.trim()] ?? e.textContent.trim()
-      : e.matches('.m-demo') ? 'demo' : e.matches('.m-shots') ? 'shots' : 'banner';
+      : e.matches('.m-demo') ? 'demo' : e.matches('.m-shots') ? 'shots' : e.matches('.m-tiles') ? 'tiles' : 'banner';
     if (out.at(-1)?.name === name) continue;
     out.push({ name, highlight: !!e.closest('[data-highlight]') });
   }
@@ -45,8 +45,12 @@ const modernBlocks = `JSON.stringify((() => {
 })())`;
 
 /** The blocks of a TUI repository page in the order shown, by their headings. */
-const tuiBlocks = `JSON.stringify([...document.querySelectorAll('h2.tui-h2')].map((h) =>
-  (h.hasAttribute('data-highlight') ? '!' : '') + h.textContent.trim()))`;
+const tuiBlocks = `JSON.stringify([...document.querySelectorAll('h2.tui-h2, dl.tui-tiles')].map((h) =>
+  (h.hasAttribute('data-highlight') ? '!' : '') + (h.matches('dl') ? 'tiles' : h.textContent.trim())))`;
+
+/** The tiles of the page, as "label=value". */
+const tiles = `JSON.stringify([...document.querySelectorAll('[data-tile]')].map((t) =>
+  t.querySelector('dt').textContent.trim() + '=' + t.querySelector('dd').textContent.trim()))`;
 
 const text = `document.body.innerText`;
 const fits = `document.documentElement.scrollWidth <= window.innerWidth`;
@@ -101,7 +105,7 @@ describe('a page profile in the browser', { skip }, () => {
     // cascade is in a combo of src/data/combos.json: that block keeps its own place after the commits.
     assert.deepEqual(
       blocks.filter((b) => b !== 'demo'),
-      ['!install', 'docs', 'commits', 'combos'],
+      ['!install', 'docs', 'tiles', 'commits', 'combos'],
     );
     if (blocks.includes('demo')) assert.equal(blocks.at(-1), 'demo');
     assert.equal(await p.eval(`!!${$('.m-banner')}`), false, 'the banner is hidden');
@@ -125,7 +129,7 @@ describe('a page profile in the browser', { skip }, () => {
   test('the plugin page follows the same profile in the TUI skin', async () => {
     await p.goto(`${B}/tui/p/cascade/`);
     const blocks = JSON.parse(await p.eval(tuiBlocks)).filter((b) => b !== 'demo');
-    assert.deepEqual(blocks, ['!install', 'docs/', 'git log']);
+    assert.deepEqual(blocks, ['!install', 'docs/', 'tiles', 'git log']);
     assert.equal(await p.eval(`!!${$('pre.banner')}`), false, 'the banner is hidden');
     assert.equal(
       await p.eval(`!!${$('a[data-nav="p/cascade/help"]')}`),
@@ -144,7 +148,7 @@ describe('a page profile in the browser', { skip }, () => {
     await p.goto(`${B}/apps/pult/`);
     const modern = JSON.parse(await p.eval(modernBlocks));
     // pult has screenshots in this repository (public/shots/pult): the profile sends them to the end.
-    assert.deepEqual(modern, ['!docs', 'install', 'commits', 'shots']);
+    assert.deepEqual(modern, ['!docs', 'install', 'tiles', 'commits', 'shots']);
     assert.equal(
       await p.eval(`${text}.includes('PHASE-0')`),
       false,
@@ -155,9 +159,52 @@ describe('a page profile in the browser', { skip }, () => {
     assert.deepEqual(JSON.parse(await p.eval(tuiBlocks)), [
       '!docs/',
       'install',
+      'tiles',
       'git log',
       'screenshots',
     ]);
+  });
+
+  test('the tiles show what the profile chose, else the default of the kind, in both skins', async () => {
+    // cascade chooses features, help topics and "builds on it"; nothing in the fixture build uses it, so that one is
+    // left out. pult has no choice: the default of an app, of which only the platform has a value here.
+    for (const skin of ['', 'tui/']) {
+      await p.goto(`${B}/${skin}p/cascade/`);
+      assert.deepEqual(
+        JSON.parse(await p.eval(tiles)),
+        ['features=2', 'help topics=2'],
+        `${skin}p/cascade`,
+      );
+      await p.goto(`${B}/${skin}apps/pult/`);
+      assert.deepEqual(JSON.parse(await p.eval(tiles)), ['runs on=Windows'], `${skin}apps/pult`);
+    }
+  });
+
+  test('the tiles fold on a phone and need no script', async () => {
+    try {
+      await p.noScript(true);
+      await p.viewport(375, 800, true);
+      for (const url of ['/p/cascade/', '/tui/p/cascade/']) {
+        await p.goto(`${B}${url}`);
+        const box = JSON.parse(
+          await p.eval(`JSON.stringify([...document.querySelectorAll('[data-tile]')].map((t) => {
+            const r = t.getBoundingClientRect();
+            return { left: Math.round(r.left), right: Math.round(r.right), h: Math.round(r.height) };
+          }))`),
+        );
+        assert.equal(box.length, 2, `${url}: both tiles there without script`);
+        for (const b of box) {
+          assert.ok(
+            b.left >= 0 && b.right <= 375 && b.h > 0,
+            `${url}: a tile inside the screen: ${JSON.stringify(b)}`,
+          );
+        }
+        assert.equal(await p.eval(fits), true, `${url}: nothing sticks out sideways`);
+      }
+    } finally {
+      await p.noScript(false);
+      await p.viewport(1280, 900, false);
+    }
   });
 
   test('a highlighted block spans the page and is marked, also on a phone and without script', async () => {

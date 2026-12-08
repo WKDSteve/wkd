@@ -9,12 +9,14 @@ import RecentCommits from '../../components/RecentCommits.astro';
 import Segment from '../../components/Segment.astro';
 import ShotComposite from '../../components/ShotComposite.astro';
 import Shots from '../../components/Shots.astro';
+import Tiles from '../../components/Tiles.astro';
 import { alsoAs, FORM_LABELS } from '../../lib/apps';
 import { combosFor } from '../../lib/combos';
 import { categoryLabel, lazySnippet } from '../../lib/format';
 import { entryPage } from '../../lib/nav';
 import { type Block, pageBlocks, shownCommits, shownDocs, showsHead } from '../../lib/profile';
 import { BASE, href } from '../../lib/site';
+import { pageTiles } from '../../lib/tiles';
 import Shell from '../../skins/modern/Shell.astro';
 
 export async function getStaticPaths() {
@@ -54,6 +56,12 @@ if (d.connections || d.graph) present.add('connections');
 if (also.length > 0) present.add('variants');
 if (combos.length > 0) present.add('combos');
 if (d.banner) present.add('banner');
+const tiles = pageTiles(
+  d,
+  allPlugins.map((p) => p.data),
+  profile,
+);
+if (tiles.length > 0) present.add('tiles');
 const segments = pageBlocks(profile, d.kind, 'modern', present);
 const docs = shownDocs(d.docs, profile);
 const commits = shownCommits(d.recent, profile, 8);
@@ -94,6 +102,7 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
       <Segment cols={seg.cols} highlight={seg.highlight}>
         {seg.blocks.map((b) => (
           <>
+            {b === 'tiles' ? <Tiles tiles={tiles} skin="modern" /> : null}
             {b === 'demo' ? <Demo slug={plugin.id} demos={d.demos} skin="modern" /> : null}
             {
               /* T6: ui.nvim's right-click-menu/tabline/statusline shots as one

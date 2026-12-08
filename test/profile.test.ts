@@ -29,12 +29,14 @@ const fails = (
 ): void => {
   assert.throws(() => validateProfile(raw, kind, FILE), re);
 };
+/** Every block the page of a kind had before the tiles: what a page without tiles to show has. */
 const all = (kind: 'plugin' | 'app'): Set<Block> =>
   new Set(
     kind === 'plugin'
-      ? BLOCKS
+      ? BLOCKS.filter((b) => b !== 'tiles')
       : (['shots', 'connections', 'install', 'docs', 'variants', 'commits'] as const),
   );
+const withTiles = (kind: 'plugin' | 'app'): Set<Block> => new Set([...all(kind), 'tiles']);
 /** The page as a list of rows: a row of columns as "[a b]", a block across the page as its name, "!" for highlighted. */
 const rows = (segs: Segment[]): string[] =>
   segs.map(
@@ -77,6 +79,64 @@ test('without a profile every page keeps today’s order and rows', () => {
     'docs',
     'commits',
   ]);
+});
+
+test('without a profile the tiles open a plugin page and follow the screenshots of an app', () => {
+  assert.deepEqual(rows(pageBlocks(null, 'plugin', 'modern', withTiles('plugin'))), [
+    'tiles',
+    'demo',
+    'shots',
+    'connections',
+    '[install docs variants commits combos]',
+    'banner',
+  ]);
+  assert.deepEqual(rows(pageBlocks(null, 'app', 'modern', withTiles('app'))), [
+    'shots',
+    'tiles',
+    'connections',
+    '[install variants docs commits]',
+  ]);
+  assert.deepEqual(rows(pageBlocks(null, 'plugin', 'tui', withTiles('plugin'))).slice(0, 2), [
+    'tiles',
+    'demo',
+  ]);
+  assert.deepEqual(rows(pageBlocks(null, 'kit', 'tui', withTiles('app'))).slice(0, 2), [
+    'shots',
+    'tiles',
+  ]);
+  // A profile moves them like any block.
+  const p = ok({ version: 1, order: ['install'], end: ['tiles'], highlight: ['tiles'] });
+  assert.deepEqual(rows(pageBlocks(p, 'plugin', 'tui', withTiles('plugin'))), [
+    'install',
+    'demo',
+    'shots',
+    'variants',
+    'docs',
+    'commits',
+    '!tiles',
+  ]);
+});
+
+test('the tiles of a profile: known names, fit for the kind, once each', () => {
+  assert.deepEqual(ok({ version: 1, tiles: ['version', 'tests'] }).tiles, ['version', 'tests']);
+  assert.equal(ok({ version: 1 }).tiles, null);
+  assert.deepEqual(ok({ version: 1, tiles: ['platforms', 'tech'] }, 'app').tiles, [
+    'platforms',
+    'tech',
+  ]);
+  fails({ version: 1, tiles: 'version' }, /tiles: a list of tile names/);
+  fails({ version: 1, tiles: ['stars'] }, /tiles: unknown tile "stars" \(known: version, /);
+  fails({ version: 1, tiles: [1] }, /tiles: unknown tile 1/);
+  fails({ version: 1, tiles: ['tests', 'tests'] }, /tiles: tile "tests" is listed twice/);
+  fails({ version: 1, tiles: [] }, /tiles: an empty list shows no tile/);
+  fails({ version: 1, tiles: ['tests'], hide: ['tiles'] }, /tiles: the block "tiles" is hidden/);
+  fails(
+    { version: 1, tiles: ['platforms'] },
+    /tiles: the page of a plugin has no tile "platforms"/,
+  );
+  fails({ version: 1, tiles: ['tech'] }, /tiles: the page of a plugin has no tile "tech"/);
+  fails({ version: 1, tiles: ['help'] }, /tiles: the page of an app has no tile "help"/, 'app');
+  fails({ version: 1, tiles: ['neovim'] }, /tiles: the page of a kit has no tile "neovim"/, 'kit');
 });
 
 test('a block with nothing to show is left out and opens no empty row', () => {
@@ -206,7 +266,7 @@ test('the check names the file and the field of every problem', () => {
   fails({ version: 2 }, /version: must be 1, is 2/);
   fails({ version: 1, colour: 'red' }, /colour: unknown field/);
   fails({ version: 1, order: 'install' }, /order: a list of block names/);
-  fails({ version: 1, order: ['instal'] }, /order: unknown block "instal" \(known: demo, /);
+  fails({ version: 1, order: ['instal'] }, /order: unknown block "instal" \(known: tiles, demo, /);
   fails({ version: 1, hide: [3] }, /hide: 3 is no block name/);
   fails({ version: 1, end: ['docs', 'docs'] }, /end: block "docs" is listed twice/);
   fails({ version: 1, order: ['docs'], end: ['docs'] }, /end: block "docs" is in order too/);

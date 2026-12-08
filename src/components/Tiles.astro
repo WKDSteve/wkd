@@ -1,0 +1,31 @@
+---
+import type { Skin } from '../lib/site';
+import type { TileFact } from '../lib/tiles';
+
+// The tiles at the top of a repository page (src/lib/tiles.ts): a figure or a
+// fact each, label above value. Plain markup, no script: it reads the same
+// without one, and the grid of the modern skin folds to two columns and then
+// one on a narrow screen.
+interface Props {
+  tiles: TileFact[];
+  skin: Skin;
+  /** marked by the page profile (the modern skin marks the segment around it) */
+  highlight?: boolean;
+}
+const { tiles, skin, highlight = false } = Astro.props;
+---
+
+<dl
+  class={skin === 'tui' ? 'tui-tiles' : 'm-tiles'}
+  data-highlight={skin === 'tui' && highlight ? '' : undefined}
+  data-pagefind-ignore
+>
+  {
+    tiles.map((t) => (
+      <div data-tile={t.tile}>
+        <dt>{t.label}</dt>
+        <dd>{t.datetime ? <time datetime={t.datetime} data-pagefind-ignore>{t.value}</time> : t.value}</dd>
+      </div>
+    ))
+  }
+</dl>

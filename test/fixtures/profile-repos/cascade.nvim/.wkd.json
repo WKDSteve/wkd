@@ -4,7 +4,8 @@
   "end": ["demo"],
   "hide": ["banner"],
   "highlight": ["install"],
+  "tiles": ["features", "help", "usedBy"],
   "head": { "statusNote": false, "help": false },
   "commits": { "limit": 3, "types": ["feat", "fix"] },
-  "docs": { "exclude": ["BINDINGS.md", "CONTRIB*"], "first": ["quickstart.md"] }
+  "docs": { "exclude": ["BINDINGS.md", "CONTRIB*", "FEATURES.md"], "first": ["quickstart.md"] }
 }

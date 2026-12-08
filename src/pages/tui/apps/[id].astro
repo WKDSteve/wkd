@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
 import RecentCommits from '../../../components/RecentCommits.astro';
 import Shots from '../../../components/Shots.astro';
+import Tiles from '../../../components/Tiles.astro';
 import {
   appMeta,
   FORM_LABELS,
@@ -15,6 +16,7 @@ import { categoryLabel } from '../../../lib/format';
 import { entryPage } from '../../../lib/nav';
 import { type Block, pageBlocks, shownCommits, shownDocs, showsHead } from '../../../lib/profile';
 import { href } from '../../../lib/site';
+import { pageTiles } from '../../../lib/tiles';
 import Shell from '../../../skins/tui/Shell.astro';
 
 // The page of an app, a web variant or a kit in the TUI skin: the same facts
@@ -43,6 +45,8 @@ if (d.shots.length > 0) present.add('shots');
 if (d.install) present.add('install');
 if (variants.length > 0) present.add('variants');
 if (docs.length > 0) present.add('docs');
+const tiles = pageTiles(d, items, profile);
+if (tiles.length > 0) present.add('tiles');
 const blocks = pageBlocks(profile, d.kind, 'tui', present);
 ---
 
@@ -75,6 +79,8 @@ const blocks = pageBlocks(profile, d.kind, 'tui', present);
 
   {blocks.map(({ blocks: [b], highlight }) => (
     <>
+      {b === 'tiles' ? <Tiles tiles={tiles} skin="tui" highlight={highlight} /> : null}
+
       {b === 'shots' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>screenshots</h2> : null}
       {b === 'shots' ? <Shots slug={d.id} name={d.name} shots={d.shots} skin="tui" priority /> : null}
 

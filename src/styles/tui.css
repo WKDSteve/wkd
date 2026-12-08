@@ -509,6 +509,38 @@
   .tui-kv dd {
     overflow-wrap: anywhere;
   }
+  /* The tiles at the top of a repository page (Tiles.astro): one bracketed
+     cell per figure, wrapping like words. */
+  .tui-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 2ch;
+    margin-block: 0.5lh;
+  }
+  .tui-tiles > div {
+    display: flex;
+    gap: 1ch;
+  }
+  .tui-tiles > div::before {
+    content: "[" / "";
+    color: var(--fg-dim);
+  }
+  .tui-tiles > div::after {
+    content: "]" / "";
+    color: var(--fg-dim);
+    order: 2;
+  }
+  .tui-tiles dt {
+    color: var(--fg-dim);
+    order: 1;
+  }
+  .tui-tiles dd {
+    color: var(--green);
+    font-weight: 700;
+  }
+  .tui-tiles[data-highlight] dd {
+    color: var(--yellow);
+  }
   .tui-kv a {
     color: var(--cyan);
     text-decoration: underline;

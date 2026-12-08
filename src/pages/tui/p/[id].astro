@@ -5,6 +5,7 @@ import Demo from '../../../components/Demo.astro';
 import Moved from '../../../components/Moved.astro';
 import RecentCommits from '../../../components/RecentCommits.astro';
 import Shots from '../../../components/Shots.astro';
+import Tiles from '../../../components/Tiles.astro';
 import { alsoAs, FORM_LABELS } from '../../../lib/apps';
 import { categoryLabel, lazySnippet } from '../../../lib/format';
 import { entryPage } from '../../../lib/nav';
@@ -17,6 +18,7 @@ import {
   showsTuiBanner,
 } from '../../../lib/profile';
 import { href } from '../../../lib/site';
+import { pageTiles } from '../../../lib/tiles';
 import Shell from '../../../skins/tui/Shell.astro';
 
 export async function getStaticPaths() {
@@ -46,6 +48,12 @@ if (d.demos.length > 0) present.add('demo');
 if (d.shots.length > 0) present.add('shots');
 if (also.length > 0) present.add('variants');
 if (docs.length > 0) present.add('docs');
+const tiles = pageTiles(
+  d,
+  allPlugins.map((p) => p.data),
+  profile,
+);
+if (tiles.length > 0) present.add('tiles');
 const blocks = pageBlocks(profile, d.kind, 'tui', present);
 const commits = shownCommits(d.recent, profile, undefined);
 const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
@@ -74,6 +82,8 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
 
   {blocks.map(({ blocks: [b], highlight }) => (
     <>
+      {b === 'tiles' ? <Tiles tiles={tiles} skin="tui" highlight={highlight} /> : null}
+
       {b === 'demo' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>demo</h2> : null}
       {b === 'demo' ? <Demo slug={plugin.id} demos={d.demos} skin="tui" /> : null}
 

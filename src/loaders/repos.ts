@@ -40,6 +40,7 @@ import {
   PROFILE_FILE,
   PROFILE_MAX_BYTES,
   type Profile,
+  TILES,
   validateProfile,
 } from '../lib/profile';
 import {
@@ -175,6 +176,7 @@ const profileSchema = z.object({
   end: z.array(blockSchema),
   hide: z.array(blockSchema),
   highlight: z.array(blockSchema),
+  tiles: z.array(z.enum(TILES)).nullable(),
   head: z.object({ statusNote: z.boolean(), help: z.boolean() }),
   commits: z.object({
     limit: z.number().int().positive().nullable(),
@@ -213,7 +215,7 @@ export const pluginSchema = z.object({
   pages: z.url().nullable(),
   /** what an app is built with ("Rust", "egui"), read from its build files */
   tech: z.array(z.string()),
-  /** newest version tag `vX.Y.Z` of the repository */
+  /** newest version tag `vX.Y.Z` of an app or a plugin (the tile "version"; an app page links it under "Get it") */
   release: z.object({ tag: z.string(), url: z.url() }).nullable(),
   /** page of the rolling pre-release `latest`, when the README points at it */
   rollingUrl: z.url().nullable(),
@@ -703,7 +705,8 @@ async function scanOne(
     const [count, log, tags] = await Promise.all([
       git(dir, ['rev-list', '--count', 'HEAD']),
       git(dir, ['log', `-n${RECENT_PER_REPO}`, '--format=%H%x1f%cI%x1f%s']),
-      isApp ? git(dir, ['tag', '--list', 'v*']) : Promise.resolve(''),
+      // A web variant or a kit gets none: its page would offer it as a download under "Get it".
+      isApp || entry.kind === 'plugin' ? git(dir, ['tag', '--list', 'v*']) : Promise.resolve(''),
     ]);
     const tag = latestVersionTag(tags.split('\n'));
     if (tag) release = { tag, url: `${url}/releases/tag/${tag}` };

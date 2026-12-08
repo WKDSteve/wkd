@@ -1348,6 +1348,38 @@
   .m-highlight {
     border-inline-start: 0.5rem solid var(--acid);
   }
+  /* The tiles at the top of a repository page (Tiles.astro): hairline cells
+     that wrap, so each cell draws its own end and bottom edge. */
+  .m-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    border-block-start: var(--line);
+    border-inline-start: var(--line);
+  }
+  .m-tiles > div {
+    display: grid;
+    align-content: start;
+    gap: var(--s-1);
+    min-inline-size: 0;
+    padding: var(--s-3) var(--s-4);
+    border-inline-end: var(--line);
+    border-block-end: var(--line);
+  }
+  .m-tiles dt {
+    font-family: var(--font-mono), monospace;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .m-tiles dd {
+    font-size: clamp(1.25rem, 3vw, 2rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: break-word;
+  }
   .code {
     background: var(--ink);
     color: var(--paper);
