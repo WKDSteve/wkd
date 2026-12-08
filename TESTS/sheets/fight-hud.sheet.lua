@@ -140,7 +140,16 @@ append({
   { expect = ready, note = "Pistol is ready (marked) before it is used" },
   { focus = "[data-fight-canvas]", note = "the keys go to the match" },
   { press = "c", note = "C fires the special move" },
-  { wait = "!" .. ready, timeout = 2000, note = "it is no longer marked ready" },
+  {
+    -- A fighter that is being hit cannot fire: while the move is still ready, C goes in once more (the handler
+    -- takes a synthetic key like a real one), so a blow of the opponent at the wrong moment fails nothing.
+    wait = "(() => { if (!"
+      .. ready
+      .. ") return true; for (const type of ['keydown', 'keyup'])"
+      .. " window.dispatchEvent(new KeyboardEvent(type, { key: 'c' })); return false; })()",
+    timeout = 4000,
+    note = "it is no longer marked ready",
+  },
   {
     measure = "(async () => { while (!"
       .. ready
