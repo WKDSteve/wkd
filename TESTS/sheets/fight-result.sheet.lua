@@ -15,8 +15,13 @@ end
 local text = function(sel)
   return q .. ("(%q).textContent.trim()"):format(sel)
 end
+-- the health left in percent: the bar is drawn with `transform: scaleX(health / 100)` (no transform: full)
 local width = function(who)
-  return ("parseFloat(" .. q .. "('[data-fight-health=%q]').style.width || '100')"):format(who)
+  return (
+    "(100 * Number((("
+    .. q
+    .. "('[data-fight-health=%q]').style.transform.match(/scaleX\\(([^)]+)\\)/) || [])[1]) ?? 1))"
+  ):format(who)
 end
 local result = text("[data-fight-result-text]")
 local record = text("[data-fight-record]")
