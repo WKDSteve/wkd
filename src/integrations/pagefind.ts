@@ -4,8 +4,8 @@
 // without deploying; otherwise the client shows a hint.
 
 import { existsSync } from 'node:fs';
-import { readFile, rm } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import * as pagefind from 'pagefind';
@@ -77,15 +77,29 @@ export function pagefindIntegration(engine: PagefindEngine = pagefind): AstroInt
         const { index, errors } = await engine.createIndex({});
         if (!index) throw new Error(`pagefind: ${errors.join('; ')}`);
         const added = await index.addDirectory({ path: site });
-        const written = await index.writeFiles({ outputPath: join(site, 'pagefind') });
+        // The bundle comes back in memory and is written here, not by writeFiles: the
+        // Pagefind binary writes through tokio without flushing, so it answers while
+        // the last bytes are still on a background thread, and close() kills it right
+        // after. Under load that left files at 0 bytes (2 of 30 runs on a busy Windows
+        // machine), pagefind-entry.json among them.
+        const bundle = await index.getFiles();
         await engine.close();
+        const problems = [...added.errors, ...bundle.errors];
+        if (problems.length) throw new Error(`pagefind: ${problems.join('; ')}`);
+        const outputPath = join(site, 'pagefind');
+        await rm(outputPath, { recursive: true, force: true });
         // The site talks to the core API only; the prebuilt UI bundles are ~420 KB
         // of dead weight in every deploy artifact.
-        await Promise.all(UNUSED_UI.map((f) => rm(join(written.outputPath, f), { force: true })));
-        const problems = [...added.errors, ...written.errors];
-        if (problems.length) throw new Error(`pagefind: ${problems.join('; ')}`);
-        await assertPagefindEntry(written.outputPath);
-        logger.info(`indexed ${added.page_count} pages -> ${written.outputPath}`);
+        const files = bundle.files.filter((f) => !UNUSED_UI.includes(f.path));
+        await Promise.all(
+          files.map(async (f) => {
+            const file = join(outputPath, f.path);
+            await mkdir(dirname(file), { recursive: true });
+            await writeFile(file, f.content);
+          }),
+        );
+        await assertPagefindEntry(outputPath);
+        logger.info(`indexed ${added.page_count} pages -> ${outputPath}`);
       },
     },
   };

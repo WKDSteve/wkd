@@ -1,7 +1,9 @@
-// Guard for the search bundle. Pagefind writes pagefind-entry.json itself; one local
-// Windows build left it at 0 bytes while reporting success, and the search then
-// failed in the browser ("Unexpected end of JSON input"). The build checks the file
-// after writeFiles and fails instead of shipping an index the client cannot load.
+// Guard for the search bundle. Two local Windows builds left pagefind-entry.json at
+// 0 bytes while reporting success, and the search then failed in the browser
+// ("Unexpected end of JSON input"). The cause was Pagefind's writeFiles answering
+// before its unflushed writes landed, then close() killing it; the build now takes
+// the bundle with getFiles and writes it itself (src/integrations/pagefind.ts). The
+// check stays: the build fails instead of shipping an index the client cannot load.
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
