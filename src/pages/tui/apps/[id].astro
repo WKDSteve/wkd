@@ -13,6 +13,7 @@ import {
   shortNote,
   variantsOf,
 } from '../../../lib/apps';
+import { textParts } from '../../../lib/connections';
 import { categoryLabel } from '../../../lib/format';
 import { entryPage } from '../../../lib/nav';
 import { type Block, pageBlocks, shownCommits, shownDocs, showsHead } from '../../../lib/profile';
@@ -44,7 +45,7 @@ const commits = shownCommits(d.recent, profile, undefined);
 const present = new Set<Block>(['commits']);
 if (d.shots.length > 0) present.add('shots');
 if (d.connections || d.graph) present.add('connections');
-if (d.install) present.add('install');
+if (d.install || d.open) present.add('install');
 if (variants.length > 0) present.add('variants');
 if (docs.length > 0) present.add('docs');
 const tiles = pageTiles(d, items, profile);
@@ -60,7 +61,7 @@ const blocks = pageBlocks(profile, d.kind, 'tui', present);
     {d.kind !== 'app' ? <dt>kind</dt> : null}
     {d.kind !== 'app' ? <dd>{KIND_LABELS[d.kind].toLowerCase()}</dd> : null}
     <dt>status</dt>
-    <dd>{d.status === 'unknown' ? '-' : d.status}{note ? <span class="tui-dim"> — {note}</span> : null}</dd>
+    <dd>{d.status === 'unknown' ? (d.statusWord ?? '-') : d.status}{note ? <span class="tui-dim"> — {note}</span> : null}</dd>
     <dt>category</dt>
     <dd>{categoryLabel(d.category)}</dd>
     {meta ? <dt>runs on</dt> : null}
@@ -99,8 +100,10 @@ const blocks = pageBlocks(profile, d.kind, 'tui', present);
         ) : null
       }
 
-      {b === 'install' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>install</h2> : null}
-      {b === 'install' ? <pre class="tui-code" translate="no"><code translate="no">{d.install}</code></pre> : null}
+      {b === 'install' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>{d.kind === 'web' ? 'open' : d.kind === 'kit' ? 'use' : 'install'}</h2> : null}
+      {b === 'install' && d.open?.clone ? <pre class="tui-code" translate="no"><code translate="no">{d.open.clone}</code></pre> : null}
+      {b === 'install' && d.open ? <p class="tui-p" data-open-step>{textParts(d.open.step).map((p) => (p.code ? <code translate="no">{p.text}</code> : p.text))}</p> : null}
+      {b === 'install' && d.install ? <pre class="tui-code" translate="no"><code translate="no">{d.install}</code></pre> : null}
 
       {b === 'variants' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>variants</h2> : null}
       {

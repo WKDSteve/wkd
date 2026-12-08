@@ -114,7 +114,21 @@ export function statusParagraph(md: string): string | null {
   return text || null;
 }
 
+/**
+ * The status as the README says it in a word or two, lower case: what follows
+ * `Status:` (or `Status (date):`) up to the first full stop or comma, of at
+ * most three words. "Status: in use, no versioned release yet." gives "in
+ * use". It names a status the three stages (alpha, beta, stable) do not
+ * cover; a sentence there is no word and gives null. Takes the plain text.
+ */
+export function statusWord(statusText: string | null): string | null {
+  const m = statusText?.match(/^Status(?:\s*\([^)]*\))?\s*:\s*([^.,;:]+?)\s*[.,;:]/i);
+  const word = m?.[1]?.trim().toLowerCase() ?? '';
+  return word && word.split(/\s+/).length <= 3 ? word : null;
+}
+
 const INSTALL_HEADING = /^#{2,4}\s+(install\b|installation\b|installieren\b)/i;
+const USE_HEADING = /^#{2,4}\s+(using it\b|usage\b|use\b)/i;
 const INSTALL_MAX = 600;
 
 /**
@@ -124,6 +138,18 @@ const INSTALL_MAX = 600;
  * longer than a page should quote: then the README is the place to read it.
  */
 export function installSnippet(md: string): string | null {
+  return snippetUnder(md, INSTALL_HEADING);
+}
+
+/**
+ * How a kit is used, the same way: the first code block under "Using it",
+ * "Usage" or "Use" (a dependency line, say). A kit has nothing to install.
+ */
+export function useSnippet(md: string): string | null {
+  return snippetUnder(md, USE_HEADING);
+}
+
+function snippetUnder(md: string, heading: RegExp): string | null {
   const lines = md.split(/\r?\n/);
   let level = 0;
   let inFence = false;
@@ -133,7 +159,7 @@ export function installSnippet(md: string): string | null {
     if (level === 0) {
       // Headings inside a fence are text of an example, not structure.
       if (fence) inFence = !inFence;
-      else if (!inFence && INSTALL_HEADING.test(raw)) level = raw.match(/^#+/)?.[0].length ?? 2;
+      else if (!inFence && heading.test(raw)) level = raw.match(/^#+/)?.[0].length ?? 2;
       continue;
     }
     if (block) {
@@ -150,6 +176,74 @@ export function installSnippet(md: string): string | null {
     }
   }
   return null;
+}
+
+/** Inline markdown down to text, but code spans keep their backticks (the page shows them as code). */
+function plainKeepCode(s: string): string {
+  return s
+    .split('`')
+    .map((part, i) =>
+      i % 2 === 1
+        ? part
+        : part
+            .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+            .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+            .replace(/\*\*([^*]+)\*\*/g, '$1')
+            .replace(/\*([^*]+)\*/g, '$1'),
+    )
+    .join('`')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * How a web variant is opened, as its README says it: the `git clone` line of
+ * its first code block that has one, and the numbered step that opens its page
+ * from disk (`file://`). The page of the variant is `<family>.html`
+ * (tasks-web: `tasks.html`); a README whose steps do not open that file gives
+ * its first step that opens a local file. Null without such a step. The step
+ * keeps its code spans in backticks; links and emphasis come down to text.
+ */
+export function webOpen(md: string, name: string): { clone: string | null; step: string } | null {
+  const page = `/${name.replace(/-web$/, '')}.html`;
+  let clone: string | null = null;
+  const steps: string[] = [];
+  let inFence = false;
+  let fence: string[] = [];
+  let item: string[] | null = null;
+  const end = () => {
+    if (item) steps.push(plainKeepCode(item.join(' ')));
+    item = null;
+  };
+  for (const raw of md.split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(raw)) {
+      end();
+      if (inFence && clone === null) {
+        const lines = fence.map((l) => l.trim()).filter((l) => /^git clone\s/.test(l));
+        if (lines.length > 0) clone = lines.join('\n');
+      }
+      inFence = !inFence;
+      fence = [];
+      continue;
+    }
+    if (inFence) {
+      fence.push(raw);
+      continue;
+    }
+    const start = raw.match(/^\s{0,3}\d+\.\s+(.*)$/);
+    if (start) {
+      end();
+      item = [start[1] ?? ''];
+    } else if (item && /^\s+\S/.test(raw)) {
+      item.push(raw.trim());
+    } else {
+      end();
+    }
+  }
+  end();
+  const opening = steps.filter((s) => s.includes('file://'));
+  const step = opening.find((s) => s.includes(page)) ?? opening[0];
+  return step ? { clone, step } : null;
 }
 
 /** Whether a README points at the rolling pre-release (`.../releases/tag/latest`). */

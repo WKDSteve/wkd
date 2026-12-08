@@ -32,7 +32,7 @@ the same page in the other skin; `src/scripts/prefs.ts` remembers the choice in
 | Activity of a presence | `/wkd/<presence>/activity/` | the commits of the entries of one presence only |
 | Apps | `/wkd/apps/` | tiles with icon, status, platforms and tech, by `stage`: ready to show, companions of the plugins, in the making; the kits at the end; a category filter over all of them |
 | A plugin | `/wkd/p/<slug>/` | its page, opened by its tiles (figures read from the repository), with a block "Also as" when its family has an app or a web variant; its help at `/wkd/p/<slug>/help/` |
-| An app, a web variant or a kit | `/wkd/apps/<slug>/` | screenshots first, then its tiles, then how to get it (newest version tag, the rolling build `latest`, the install block of the README), the variants (native, web, plugin) and the latest commits; its page profile (`.wkd.json`, below) can reorder all of it; no `lazy.nvim` spec, no `:help` |
+| An app, a web variant or a kit | `/wkd/apps/<slug>/` | screenshots first, then its tiles, then how to get it (newest version tag, the rolling build `latest`, the install block of the README; a web variant how to open it, a kit how to depend on it), the variants (native, web, plugin) and the latest commits; its page profile (`.wkd.json`, below) can reorder all of it; no `lazy.nvim` spec, no `:help` |
 | Play | `/wkd/play/` | experiments, as a list (`src/lib/play.ts`): today the fight. In the TUI skin the list links to the modern page |
 | Activity | `/wkd/activity/` | every recent commit, each line with the mark of its area; a filter All, Plugins, Apps in pure CSS (`src/components/AreaFilter.astro`). `/wkd/activity/#area-apps` opens it on one area, and so does `:log apps` in the TUI skin |
 
@@ -98,8 +98,12 @@ An entry of kind `app` is read for a few things more, located by convention like
                 (a plugin has its icon too, from assets/icons/<name>-nvim/png/<name>-nvim-128.png:
                 the dot of .nvim is a dash in the id; web variants and kits show none)
   Cargo.toml, CMakeLists.txt, *.csproj, tauri.conf.json → what it is built with ("Rust · egui")
-  README.md   → status (the paragraph or quote that opens with **Status**),
-                install (first code block under an "Install" heading),
+  README.md   → status (the paragraph or quote that opens with **Status**; a status that is no
+                stage, "Status: in use, …", is shown in its own words),
+                install (first code block under an "Install" heading; of a kit, under
+                "Using it": how an app depends on it),
+                how to open a web variant (the `git clone` line and the numbered step that
+                opens its page, `file:///…/<family>.html`),
                 rolling build (a link to …/releases/tag/latest)
   .git        → newest version tag vX.Y.Z
 ```

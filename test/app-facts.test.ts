@@ -15,6 +15,9 @@ import {
   plainMarkdown,
   shownStatusNote,
   statusParagraph,
+  statusWord,
+  useSnippet,
+  webOpen,
 } from '../src/lib/app-facts.ts';
 
 const md = (...lines: string[]): string => lines.join('\n');
@@ -307,4 +310,71 @@ test('the picture of the connections is a PNG by its content, up to a megabyte, 
   assert.ok(!isPng(png(GRAPH_MAX_BYTES + 1), GRAPH_MAX_BYTES));
   assert.ok(!isPng(new TextEncoder().encode('<svg onload="x()"></svg>'), GRAPH_MAX_BYTES));
   assert.ok(!isPng(Uint8Array.from(PNG.slice(0, 7)), GRAPH_MAX_BYTES));
+});
+
+test('the status word is what the README says after Status, when it is a word or two', () => {
+  assert.equal(statusWord('Status: in use, no versioned release yet. The hub reads'), 'in use');
+  assert.equal(statusWord('Status: alpha.'), 'alpha');
+  assert.equal(statusWord('Status (2026-11-14): Alpha, Phase 0.'), 'alpha');
+  assert.equal(statusWord('Status: early development. No release yet.'), 'early development');
+  // A sentence is no status word; neither is a text without the marker.
+  assert.equal(statusWord('Status: the hub reads and writes the vault of this machine.'), null);
+  assert.equal(statusWord('Experimental, use with care.'), null);
+  assert.equal(statusWord(null), null);
+});
+
+test('a kit says how to use it in the first code block under Using it', () => {
+  const readme = md(
+    '# appkit',
+    '',
+    '## Using it',
+    '',
+    'There are no releases on crates.io. An app depends on a tag:',
+    '',
+    '```toml',
+    '[dependencies]',
+    'appkit-hub = { git = "https://github.com/x/appkit", tag = "v0.1.0" }',
+    '```',
+  );
+  assert.equal(
+    useSnippet(readme),
+    '[dependencies]\nappkit-hub = { git = "https://github.com/x/appkit", tag = "v0.1.0" }',
+  );
+  assert.equal(useSnippet(md('## Usage', '```', 'run', '```')), 'run');
+  assert.equal(useSnippet(md('## Install', '```', 'run', '```')), null);
+  assert.equal(useSnippet(md('## User data', '```', 'run', '```')), null);
+});
+
+test('a web variant says how to open it: the clone command and the step that opens its page', () => {
+  const readme = md(
+    '# tasks-web',
+    '',
+    '## Now: the probe',
+    '',
+    '```',
+    'git clone https://github.com/x/tasks-web.git',
+    '```',
+    '',
+    '1. Check the file: `Get-FileHash probe.html` must match.',
+    '2. Open `file:///C:/repos/tasks-web/probe.html` in Chrome (adjust the path).',
+    '',
+    '## Now: the page',
+    '',
+    '1. `git pull`, then check the file.',
+    '2. Open `file:///C:/repos/tasks-web/tasks.html` in Chrome (adjust the path)',
+    '   and **bookmark** it, see [the notes](NOTES.md).',
+    '3. Press "Choose folder".',
+  );
+  assert.deepEqual(webOpen(readme, 'tasks-web'), {
+    clone: 'git clone https://github.com/x/tasks-web.git',
+    step: 'Open `file:///C:/repos/tasks-web/tasks.html` in Chrome (adjust the path) and bookmark it, see the notes.',
+  });
+  // Without a step for the page of its own name, the first step that opens a local file.
+  assert.deepEqual(webOpen(readme, 'other-web'), {
+    clone: 'git clone https://github.com/x/tasks-web.git',
+    step: 'Open `file:///C:/repos/tasks-web/probe.html` in Chrome (adjust the path).',
+  });
+  // A step in a code fence is an example; no step at all is no way to open it.
+  assert.equal(webOpen(md('```', '1. Open `file:///x.html`', '```'), 'x-web'), null);
+  assert.equal(webOpen(md('# x', '', 'Some text.'), 'x-web'), null);
 });

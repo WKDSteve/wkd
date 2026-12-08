@@ -110,7 +110,7 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
       }
 
       {b === 'install' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>install</h2> : null}
-      {b === 'install' ? <pre class="tui-code" translate="no"><code translate="no">{lazySnippet(d.owner, d.name)}</code></pre> : null}
+      {b === 'install' ? <pre class="tui-code tui-code--lazy" translate="no"><code translate="no">{lazySnippet(d.owner, d.name)}</code></pre> : null}
 
       {b === 'variants' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>also as</h2> : null}
       {

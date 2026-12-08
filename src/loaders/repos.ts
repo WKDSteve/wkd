@@ -30,6 +30,9 @@ import {
   plainMarkdown as plain,
   shownStatusNote,
   statusParagraph,
+  statusWord,
+  useSnippet,
+  webOpen,
 } from '../lib/app-facts';
 import { pagesUrl, parseConnections } from '../lib/connections';
 import { copyGraph } from '../lib/graph-copy';
@@ -221,13 +224,17 @@ export const pluginSchema = z.object({
   release: z.object({ tag: z.string(), url: z.url() }).nullable(),
   /** page of the rolling pre-release `latest`, when the README points at it */
   rollingUrl: z.url().nullable(),
-  /** first code block under the README's "Install" heading */
+  /** first code block under the README's "Install" heading; of a kit, under "Using it" (how it is depended on) */
   install: z.string().nullable(),
+  /** how a web variant is opened, from its README: the clone command and the step that opens its page */
+  open: z.object({ clone: z.string().nullable(), step: z.string() }).nullable(),
   tagline: z.string(),
   description: z.string(),
   banner: z.string().nullable(),
   status: z.enum(['alpha', 'beta', 'stable', 'unknown']),
   statusNote: z.string().nullable(),
+  /** the status in the README's own word when it is none of the stages ("in use"); null otherwise */
+  statusWord: z.string().nullable(),
   nvimMin: z.string().nullable(),
   hasVimdoc: z.boolean(),
   docs: z.array(z.string()),
@@ -465,6 +472,7 @@ interface ReadmeFacts {
   banner: string | null;
   status: PluginData['status'];
   statusNote: string | null;
+  statusWord: string | null;
   nvimMin: string | null;
   description: string;
   tagline: string;
@@ -529,7 +537,17 @@ export function parseReadme(md: string): ReadmeFacts {
     else para.push(l);
   }
   const description = plain(englishParagraph(md) ?? para.join(' '));
-  return { banner, status, statusNote, nvimMin, description, tagline: firstSentence(description) };
+  // Only a word the page can show: English (statusNote is null for a German README), and no stage.
+  const word = status === 'unknown' && statusNote ? statusWord(statusRaw) : null;
+  return {
+    banner,
+    status,
+    statusNote,
+    statusWord: word,
+    nvimMin,
+    description,
+    tagline: firstSentence(description),
+  };
 }
 
 const CONVENTIONAL = /^(\w+)(?:\(([^)]*)\))?(!)?:\s*(.+)$/;
@@ -705,7 +723,8 @@ async function scanOne(
   const icon = isApp || entry.kind === 'plugin' ? copyIcon(repoDir, entry, logger) : null;
   const graph = own ? copyGraph(dir, entry, logger, resolve('public/graphs/repo')) : null;
   const tech = isApp ? detectTech(techInput(dir)) : [];
-  const install = isApp ? installSnippet(readme) : null;
+  const install = isApp ? installSnippet(readme) : entry.kind === 'kit' ? useSnippet(readme) : null;
+  const open = entry.kind === 'web' ? webOpen(readme, entry.name) : null;
   const rollingUrl = own && isApp && mentionsRolling(readme) ? `${url}/releases/tag/latest` : null;
   // git counts and lists only what touched the folder.
   const path = entry.dir === null ? [] : ['--', entry.dir];
@@ -757,11 +776,13 @@ async function scanOne(
       release,
       rollingUrl,
       install,
+      open,
       tagline: facts.tagline,
       description: facts.description,
       banner: facts.banner,
       status: facts.status,
       statusNote: facts.statusNote,
+      statusWord: facts.statusWord,
       nvimMin: facts.nvimMin,
       hasVimdoc,
       docs,

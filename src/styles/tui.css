@@ -560,7 +560,7 @@
     overflow-x: auto;
     color: var(--green);
   }
-  .tui-code::before {
+  .tui-code--lazy::before {
     content: "-- lazy.nvim" / "lazy.nvim spec";
     display: block;
     color: var(--fg-dim);
@@ -605,7 +605,8 @@
     outline: 1px solid var(--yellow);
     outline-offset: -1px;
   }
-  .tui-lines code {
+  .tui-lines code,
+  [data-open-step] code {
     font: inherit;
     color: var(--cyan);
   }

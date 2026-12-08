@@ -9,6 +9,7 @@ import Segment from '../../components/Segment.astro';
 import Shots from '../../components/Shots.astro';
 import Tiles from '../../components/Tiles.astro';
 import { appMeta, FORM_LABELS, getLinks, KIND_LABELS, shortNote, variantsOf } from '../../lib/apps';
+import { textParts } from '../../lib/connections';
 import { categoryLabel } from '../../lib/format';
 import { entryPage } from '../../lib/nav';
 import { type Block, pageBlocks, shownCommits, shownDocs, showsHead } from '../../lib/profile';
@@ -33,14 +34,19 @@ const page = entryPage(d);
 const meta = appMeta(d.platforms, d.tech);
 const links = getLinks(d);
 const variants = variantsOf(items, d);
-const hasGet = links.length > 0 || d.install !== null;
+const hasGet = links.length > 0 || d.install !== null || d.open !== null;
+// A web variant is opened, a kit is depended on; only an app is downloaded (or not yet).
+const getTitle =
+  d.kind === 'web' ? 'Open it' : d.kind === 'kit' ? 'Use it' : hasGet ? 'Get it' : 'Status';
+const downloads = d.kind === 'app' || d.kind === 'mobile';
 // The page profile of the repository (.wkd.json) orders, hides and highlights
 // the blocks below the head; without one this is the page as it always was.
 const profile = d.profile;
 const note = d.statusNote && showsHead(profile, 'statusNote') ? shortNote(d.statusNote) : null;
 const docs = shownDocs(d.docs, profile);
 const commits = shownCommits(d.recent, profile, 8);
-const present = new Set<Block>(['install', 'commits']);
+const present = new Set<Block>(['commits']);
+if (hasGet || note || downloads) present.add('install');
 if (d.shots.length > 0) present.add('shots');
 if (d.connections || d.graph) present.add('connections');
 if (variants.length > 0) present.add('variants');
@@ -67,6 +73,11 @@ const segments = pageBlocks(profile, d.kind, 'modern', present);
             <>
               {' · '}
               <span class="m-status" data-status={d.status} data-pagefind-filter="status">{d.status}</span>
+            </>
+          ) : d.statusWord ? (
+            <>
+              {' · '}
+              <span class="m-status" data-status={d.status}>{d.statusWord}</span>
             </>
           ) : null
         }
@@ -117,7 +128,7 @@ const segments = pageBlocks(profile, d.kind, 'modern', present);
             {
               b === 'install' ? (
                 <section data-pagefind-ignore>
-                  <h2 class="m-h2">{hasGet ? 'Get it' : 'Status'}</h2>
+                  <h2 class="m-h2">{getTitle}</h2>
                   {
                     links.length > 0 ? (
                       <ul class="m-list">
@@ -129,9 +140,11 @@ const segments = pageBlocks(profile, d.kind, 'modern', present);
                       </ul>
                     ) : null
                   }
+                  {d.open?.clone ? <pre class="code" translate="no"><code translate="no">{d.open.clone}</code></pre> : null}
+                  {d.open ? <p data-open-step>{textParts(d.open.step).map((p) => (p.code ? <code translate="no">{p.text}</code> : p.text))}</p> : null}
                   {d.install ? <pre class="code" translate="no"><code translate="no">{d.install}</code></pre> : null}
                   {note ? <p class="m-status-note">{note}</p> : null}
-                  {!hasGet && !note ? <p class="m-kicker">No build to download yet; the README says how to build it.</p> : null}
+                  {!hasGet && !note && downloads ? <p class="m-kicker">No build to download yet; the README says how to build it.</p> : null}
                 </section>
               ) : null
             }

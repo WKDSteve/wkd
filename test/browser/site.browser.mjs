@@ -471,6 +471,50 @@ describe('the built site in a browser', { skip }, () => {
     }
   });
 
+  test('a web variant says how to open it, a kit how to use it, and neither offers a download', async () => {
+    const text = `document.querySelector('main').textContent.replace(/\\s+/g, ' ')`;
+    for (const skin of ['', 'tui/']) {
+      for (const [slug, says] of [
+        ['tasks-web', /Open file:\/\/\/\S+\/tasks\.html in Chrome/],
+        ['testing-web', /Open file:\/\/\/\S+\/testing\.html in Chrome/],
+        ['appkit', /appkit-hub = \{ git = "https:\/\/github\.com\/WKDSteve\/appkit", tag = /],
+      ]) {
+        await p.goto(`${B}/${skin}apps/${slug}/`);
+        const t = await p.eval(text);
+        assert.doesNotMatch(t, /No build to download/, `${skin}${slug}: no download promised`);
+        assert.match(t, says, `${skin}${slug}: says how, from its README`);
+        if (slug.endsWith('-web'))
+          assert.match(
+            t,
+            new RegExp(`git clone https://github.com/WKDSteve/${slug}`),
+            `${skin}${slug}: clone`,
+          );
+      }
+      // The code boxes of an app page carry no lazy.nvim label: that is the plugin page's.
+      await p.goto(`${B}/${skin}apps/pult/`);
+      assert.equal(
+        await p.eval(
+          `[...document.querySelectorAll('pre')].some((e) => getComputedStyle(e, '::before').content.includes('lazy'))`,
+        ),
+        false,
+        `${skin}pult: no lazy.nvim label`,
+      );
+    }
+    // tasks-desktop says "Status: in use": the kicker (modern) and the status line (TUI) show it.
+    await p.goto(`${B}/apps/tasks-desktop/`);
+    assert.equal(
+      await p.eval(`document.querySelector('.m-kicker .m-status')?.textContent`),
+      'in use',
+    );
+    await p.goto(`${B}/tui/apps/tasks-desktop/`);
+    assert.match(
+      await p.eval(
+        `[...document.querySelectorAll('.tui-kv dt')].find((d) => d.textContent === 'status')?.nextElementSibling.textContent`,
+      ),
+      /^in use/,
+    );
+  });
+
   test('a TUI repository page shows its connections and combos, without script, narrow and wide', async () => {
     const facts = `JSON.stringify({
       heads: [...document.querySelectorAll('.tui-h2')].map((h) => h.textContent.trim()),
