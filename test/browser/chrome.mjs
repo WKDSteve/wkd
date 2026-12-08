@@ -202,6 +202,16 @@ export async function launch({ width = 1280, height = 900 } = {}) {
   await send('Runtime.enable');
   await send('Log.enable');
   await send('Page.enable');
+  // Every document notes when its view transition is over. A navigation a test starts from inside the page (a click, a
+  // tap, Enter on a link) animates the new page in; a viewport change before the end makes Chrome abort it and report
+  // the rejected promise as an uncaught error. `finished` settles on an abort too and never rejects, so listening to
+  // it hides no error from the console check.
+  await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `addEventListener('pagereveal', (e) => {
+      const done = () => { window.__wkdRevealed = true; };
+      if (e.viewTransition) e.viewTransition.finished.then(done); else done();
+    }, { once: true });`,
+  });
 
   const page = {
     logs,
@@ -225,6 +235,8 @@ export async function launch({ width = 1280, height = 900 } = {}) {
       }
       return r.result.result.value;
     },
+    /** Waits until the page has been revealed and its view transition, if any, is over. */
+    revealed: () => page.until('window.__wkdRevealed === true', 'the end of the view transition'),
     /** Waits until the expression is truthy and returns its value; throws with `what` after the timeout. */
     async until(expression, what = expression, timeout = 8000) {
       const end = Date.now() + timeout;

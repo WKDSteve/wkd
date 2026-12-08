@@ -1012,6 +1012,9 @@ describe('the built site in a browser', { skip }, () => {
         `location.pathname === ${JSON.stringify(card.href)}`,
         `${url}: the tap opened ${card.href}`,
       );
+      // The tap is a navigation from inside the page, so the new page comes in with a view transition; the viewport
+      // reset below would abort it while it captures (an uncaught InvalidStateError, "Viewport size changed").
+      await p.revealed();
     } finally {
       await p.send('Emulation.setTouchEmulationEnabled', { enabled: false });
       await p.send('Emulation.clearDeviceMetricsOverride');
