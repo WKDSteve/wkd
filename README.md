@@ -139,7 +139,7 @@ pnpm test:browser # the built site in a headless Chrome (test/browser/), after p
 pnpm build:wasm # rebuild src/lib/fight-engine/fight-sim.wasm from wasm/fight-sim (Rust)
 ```
 
-Requires Node ≥ 22.18 and pnpm ≥ 10 (`pnpm test` runs the TypeScript sources directly).
+Requires Node ≥ 22.22.1 and pnpm ≥ 10 (`pnpm test` runs the TypeScript sources directly; the sitemap needs 22.22.1).
 `pnpm build:wasm` additionally needs Rust with the `wasm32-unknown-unknown` target; the
 built binary is committed, so nothing else depends on it.
 
