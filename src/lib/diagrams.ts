@@ -42,7 +42,7 @@ export const DIAGRAM_MAX_BYTES = 16 * 1024;
 // source or a changed cleaning draws again. Raise CLEANING whenever cleanSvg or the post-processing changes: the
 // cache holds the cleaned SVG.
 const CACHE_DIR = join(process.cwd(), 'node_modules', '.cache', 'wkd-diagrams');
-export const CLEANING = 3;
+export const CLEANING = 4;
 /** The renderer and its exact version (test/diagrams.test.ts holds it to package.json). */
 export const RENDERER = 'beautiful-mermaid@1.1.3';
 
@@ -112,9 +112,12 @@ export function cleanSvg(
       /\s(xlink:)?href="#([^"]+)"/g,
       (_m, x: string | undefined, id: string) => ` ${x ?? ''}href="#${prefix}-${id}"`,
     );
-  const box = /viewBox="([\d.\s-]+)"/.exec(svg)?.[1]?.trim().split(/\s+/).map(Number) ?? [
-    0, 0, 0, 0,
-  ];
+  // SVG allows commas between the numbers as well as blanks.
+  const box = /viewBox="([\d.\s,eE+-]+)"/
+    .exec(svg)?.[1]
+    ?.trim()
+    .split(/[\s,]+/)
+    .map(Number) ?? [0, 0, 0, 0];
   const width = Math.ceil(box[2] ?? 0);
   const height = Math.ceil(box[3] ?? 0);
   // The page gives the size: the attributes stay (they keep the room before layout), rounded.
@@ -137,12 +140,18 @@ export function tidyText(ascii: string): string {
 
 /**
  * What a cleaned SVG must not have, as a word for the warning, or null: the last guard before the page, for
- * whatever the cleaning above did not expect (an unclosed <script>, a handler in another spelling).
+ * whatever the cleaning above did not expect (an unclosed <script>, a handler in another spelling). It reads the
+ * markup only: the text of a label is escaped by the renderer, and a label that says `onclick=` is just words. The
+ * opening tag is read attribute by attribute, so a `>` inside a quoted value cannot end it early.
  */
 export function unsafePart(svg: string): string | null {
+  const markup = svg.replace(
+    /(<(?:text|tspan|title|desc)\b(?:[^>"']|"[^"]*"|'[^']*')*>)[^<]*/gi,
+    '$1',
+  );
   const m =
     /<(script|style|foreignobject|iframe|object|embed)\b|\s(on\w+|style)\s*=|javascript:/i.exec(
-      svg,
+      markup,
     );
   return m ? m[0].trim() : null;
 }

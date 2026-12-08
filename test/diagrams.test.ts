@@ -64,6 +64,43 @@ test('cleanSvg reads the size from the viewBox and rounds the attributes up', ()
   assert.match(svg, /<svg[^>]* width="121" height="81"/);
 });
 
+test('cleanSvg reads a viewBox written with commas too', () => {
+  const { svg, width, height } = cleanSvg(
+    '<svg viewBox="0,0,100.2,50" width="100.2" height="50"></svg>',
+    'dg',
+  );
+  assert.deepEqual([width, height], [101, 50]);
+  assert.match(svg, /<svg[^>]* width="101" height="50"/);
+});
+
+test('cleanSvg drops style in any case and quoting', () => {
+  const { svg } = cleanSvg(
+    `<svg viewBox="0 0 1 1"><g STYLE="a:b"/><g style='c:d'/><Style>x</Style><SCRIPT>y</SCRIPT></svg>`,
+    'dg',
+  );
+  assert.doesNotMatch(svg, /style|script/i);
+});
+
+test('a label that carries markup is drawn as text, never as markup', async () => {
+  const drawn = await renderMermaid(
+    'flowchart TD\n  A["<img src=x onerror=alert(1)>"] --> B["<script>alert(2)</script>"]\n',
+    'dg-evil',
+    () => {},
+  );
+  // The renderer escapes the label: the diagram is drawn, the markup is only text in it.
+  assert.ok(drawn, 'a label that only looks like markup costs no diagram');
+  assert.equal(unsafePart(drawn.svg), null);
+  assert.doesNotMatch(drawn.svg, /<img|<script/i);
+  assert.match(drawn.svg, /&lt;img src=x onerror=alert\(1\)&gt;/);
+});
+
+test('unsafePart reads the markup, not the text of a label', () => {
+  assert.equal(unsafePart('<svg><text>style= onclick= javascript:</text></svg>'), null);
+  assert.notEqual(unsafePart('<svg><a xlink:href="javascript:x">t</a></svg>'), null);
+  // A quoted > does not end the tag: the handler after it is still seen.
+  assert.notEqual(unsafePart('<svg><text title="a>b" onload=x>t</text></svg>'), null);
+});
+
 test("cleanSvg points the renderer's --bg and --fg at the diagram's own variables", () => {
   const { svg } = cleanSvg(
     '<svg viewBox="0 0 1 1"><rect fill="var(--bg)"/><text fill="var(--fg)"/><g fill="var(--bg-alt)"/></svg>',
