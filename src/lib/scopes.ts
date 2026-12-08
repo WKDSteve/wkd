@@ -174,8 +174,8 @@ export interface ScopeLink {
 }
 
 /**
- * The navigation of a presence: its start page, and the pages that belong to
- * it alone (the stack of the plugins). Everything else of the site is one
+ * The navigation of a presence: its start page, the pages that belong to it
+ * alone (the stack of the plugins) and its activity. Everything else of the site is one
  * button away ("All projects"), never a link of this list.
  */
 export function scopeLinks(scope: Scope): ScopeLink[] {
@@ -183,6 +183,7 @@ export function scopeLinks(scope: Scope): ScopeLink[] {
     { page: scope.id, label: scope.kind === 'art' ? scope.title : 'Overview' },
   ];
   if (scope.id === 'nvim') links.push({ page: 'nvim/stack', label: 'Stack' });
+  links.push({ page: `${scope.id}/activity`, label: 'Activity' });
   return links;
 }
 

@@ -100,5 +100,7 @@ const banner = [
   <ol class="tui-list">
     {activity.map((c) => <CommitLine commit={c.data} skin="tui" />)}
   </ol>
-  <p class="tui-log"><b>:activity</b> for the full stream</p>
+  <p class="tui-log">
+    <a href={href('nvim/activity', 'tui')} data-nav="nvim/activity">nvim/activity.log</a> for the full stream
+  </p>
 </Shell>

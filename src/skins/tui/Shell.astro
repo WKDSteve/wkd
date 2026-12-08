@@ -129,7 +129,11 @@ const file = page ? `~/wkd/${page}` : '~/wkd';
             extra.map((l) => (
               <a class="grp-h" href={href(l.page, 'tui')} data-nav={l.page} aria-current={page === l.page ? 'page' : undefined}>
                 <span aria-hidden="true">▸ </span>
-                {l.page === 'nvim/stack' ? 'stack.txt' : `${l.label.toLowerCase()}`}
+                {l.page === 'nvim/stack'
+                  ? 'stack.txt'
+                  : l.page.endsWith('/activity')
+                    ? 'activity.log'
+                    : l.label.toLowerCase()}
               </a>
             ))
           ) : (

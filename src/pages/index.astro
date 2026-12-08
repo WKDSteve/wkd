@@ -4,6 +4,7 @@ import CommitLine from '../components/CommitLine.astro';
 import GraphPicture from '../components/GraphPicture.astro';
 import Ticker from '../components/Ticker.astro';
 import registry from '../data/registry.json';
+import { distinctEntries } from '../lib/entries';
 import { byDateDesc } from '../lib/format';
 import { entryPage } from '../lib/nav';
 import { PLAY } from '../lib/play';
@@ -16,7 +17,7 @@ import Shell from '../skins/modern/Shell.astro';
 const items = (await getCollection('plugins')).map((e) => e.data);
 const plugins = items.filter((i) => i.kind === 'plugin');
 const apps = items.filter((i) => i.kind === 'app');
-const activity = (await getCollection('activity')).sort(byDateDesc).slice(0, 10);
+const activity = distinctEntries((await getCollection('activity')).sort(byDateDesc)).slice(0, 10);
 const statsPool = workshopStats(items, PLAY.length);
 const doors = [
   {

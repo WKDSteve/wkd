@@ -1,0 +1,17 @@
+---
+import { getEntry } from 'astro:content';
+import { buildScopes } from '../lib/scope-build';
+import { scopesOf } from '../lib/scopes';
+
+// The presences an entry belongs to, as values of the search filter `scope`:
+// the search of a presence (src/scripts/search.ts) finds only the pages that
+// carry its id. Empty elements; Pagefind reads the attribute, nobody sees them.
+interface Props {
+  /** slug of the entry whose page (or help page) this is */
+  slug: string;
+}
+const entry = await getEntry('plugins', Astro.props.slug);
+const ids = entry ? scopesOf(entry.data, await buildScopes()) : [];
+---
+
+{ids.map((id) => <span hidden data-pagefind-filter={`scope:${id}`} />)}

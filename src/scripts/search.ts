@@ -7,6 +7,9 @@
 // twice); result URLs are mapped back onto the skin the visitor is in. A hit
 // says whether it is a plugin or an app, and `app:` or `plugin:` in front of
 // the query keeps the search in one area (the `kind` filter of the index).
+// On the pages of a presence (/wkd/native/ …) the form names it in
+// `data-scope`, and the search finds only the pages of its entries (the
+// `scope` filter, written by src/components/ScopeFilters.astro).
 
 import { AREA_KINDS, type EntryArea, hitLabel, parseSearch } from '../lib/areas';
 import { BASE, href, pageOf, readPref, SKIN_KEY, SKINS, type Skin } from '../lib/site';
@@ -36,6 +39,17 @@ const UNAVAILABLE = import.meta.env.DEV
   ? 'no search index yet -- run `pnpm build` once'
   : 'search is unavailable right now';
 
+/** The filters of a search: the kinds of an area the query names, the presence the page belongs to. */
+function searchFilters(
+  area: EntryArea | null,
+  scope: string | null,
+): Record<string, { any: readonly string[] }> {
+  const filters: Record<string, { any: readonly string[] }> = {};
+  if (area) filters.kind = { any: AREA_KINDS[area] };
+  if (scope) filters.scope = { any: [scope] };
+  return filters;
+}
+
 const form = document.querySelector<HTMLFormElement>('form[data-search]');
 if (form) init(form);
 
@@ -47,6 +61,7 @@ function init(form: HTMLFormElement): void {
   if (!input || !panel || !list || !status) return;
 
   const currentSkin = document.documentElement.dataset.skin as Skin;
+  const scope = form.dataset.scope ?? null;
   // Results follow the same skin the nav links point to (prefs.ts rewrites
   // those to a stored preference; "stay here" stores the current skin).
   const targetSkin = (): Skin => readPref(SKIN_KEY, SKINS) ?? currentSkin;
@@ -88,7 +103,7 @@ function init(form: HTMLFormElement): void {
   };
 
   const render = (items: PagefindData[], query: string, area: EntryArea | null): void => {
-    const where = area ? ` in the ${area}` : '';
+    const where = [area ? ` in the ${area}` : '', scope ? ` in ${scope}` : ''].join('');
     const skin = targetSkin();
     list.replaceChildren(...items.map((d) => resultItem(d, skin)));
     status.textContent = items.length
@@ -160,10 +175,7 @@ function init(form: HTMLFormElement): void {
       open();
       return;
     }
-    const { results } = await pf.search(
-      query,
-      area ? { filters: { kind: { any: AREA_KINDS[area] } } } : undefined,
-    );
+    const { results } = await pf.search(query, { filters: searchFilters(area, scope) });
     if (stale()) return;
     const items = await Promise.all(results.slice(0, MAX_RESULTS).map((r) => r.data()));
     if (stale()) return;

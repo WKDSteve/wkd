@@ -1,0 +1,48 @@
+---
+import { getCollection } from 'astro:content';
+import type { InferGetStaticPropsType } from 'astro';
+import CommitLine from '../../components/CommitLine.astro';
+import Empty from '../../components/Empty.astro';
+import { isoDay } from '../../lib/format';
+import { formatCount, formatDay } from '../../lib/intl';
+import { buildScopes, scopeActivity } from '../../lib/scope-build';
+import Shell from '../../skins/modern/Shell.astro';
+
+// The activity of a presence: every recent commit of its entries, newest
+// first, and nothing of the rest of the workshop.
+export async function getStaticPaths() {
+  return (await buildScopes()).map((scope) => ({ params: { scope: scope.id }, props: { scope } }));
+}
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { scope } = Astro.props as Props;
+const items = (await getCollection('plugins')).map((e) => e.data);
+const activity = await scopeActivity(items, scope);
+const days = new Map<string, typeof activity>();
+for (const c of activity) {
+  const day = isoDay(c.data.date);
+  days.set(day, [...(days.get(day) ?? []), c]);
+}
+const name = scope.kind === 'art' ? scope.title : `the ${scope.title} family`;
+---
+
+<Shell page={`${scope.id}/activity`} title={`Activity of ${name} — wkd`} description={`Every recent commit of ${name}, newest first.`} scope={scope}>
+  <section class="m-hero">
+    <p class="m-kicker"><b>{formatCount(activity.length)} commits</b> · newest first · {name}</p>
+    <h1 class="display" data-kinetic>Activity</h1>
+  </section>
+  <div class="home">
+    {activity.length === 0 ? <Empty what="commits" skin="modern" /> : null}
+    {
+      [...days.entries()].map(([day, list]) => (
+        <section class="m-day">
+          <h2><time datetime={day}>{formatDay(day)}</time></h2>
+          <ol class="m-list">
+            {list.map((c) => (
+              <CommitLine commit={c.data} skin="modern" />
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+</Shell>

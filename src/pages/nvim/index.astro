@@ -37,6 +37,7 @@ const orbit = orbitLayout(
   CATEGORIES,
 );
 const activity = (await getCollection('activity'))
+  // lib.nvim too: it is the foundation of this presence.
   .filter((c) => pluginIds.has(c.data.plugin))
   .sort(byDateDesc)
   .slice(0, 10);
@@ -258,6 +259,6 @@ const statsPool = [
     <ol class="m-list">
       {activity.map((c) => <CommitLine commit={c.data} skin="modern" />)}
     </ol>
-    <p><a class="m-btn" href={href('activity')} data-nav="activity" data-astro-prefetch>Full stream</a></p>
+    <p><a class="m-btn" href={href('nvim/activity')} data-nav="nvim/activity" data-astro-prefetch>Full stream</a></p>
   </section>
 </Shell>

@@ -103,11 +103,14 @@ test('every entry belongs to exactly one art, and the web variant only to web', 
   assert.deepEqual(scopesOf(item('appkit', 'kit'), ARTS), ['native', 'desktop']);
 });
 
-test('the navigation of a presence is its own start page, and the stack for nvim', () => {
-  assert.deepEqual(scopeLinks(art('desktop')), [{ page: 'desktop', label: 'Desktop apps' }]);
+test('the navigation of a presence is its own start page, the stack for nvim, and its activity', () => {
+  assert.deepEqual(scopeLinks(art('desktop')), [
+    { page: 'desktop', label: 'Desktop apps' },
+    { page: 'desktop/activity', label: 'Activity' },
+  ]);
   assert.deepEqual(
     scopeLinks(art('nvim')).map((l) => l.page),
-    ['nvim', 'nvim/stack'],
+    ['nvim', 'nvim/stack', 'nvim/activity'],
   );
 });
 

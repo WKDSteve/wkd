@@ -46,6 +46,12 @@ its own domain later is a question of the deploy only. The rules are in `src/lib
 `test/scopes.test.ts`). A presence whose name would cover an address the site already has (`apps`, `p`, `play`, a
 folder of `public/` …) fails the build with the name and the address.
 
+Inside a presence the search finds only its entries (each page of an entry carries a Pagefind filter `scope` per
+presence it belongs to, `src/components/ScopeFilters.astro`; the form of the presence names its scope), and its
+activity (`/wkd/<art>/activity/`), its ticker and its recent commits show only the commits of its entries. A presence
+page is a list and not in the search index, so no entry is found twice; it names itself as canonical (the TUI page
+the modern one) and is in the sitemap once per skin.
+
 Every page exists in both skins (`test/nav.test.ts` holds each modern page to a twin under
 `src/pages/tui/`). The areas are listed in `src/lib/nav.ts` (`AREAS`); the header of the modern
 skin and the sidebar of the TUI skin show the ones that have a page file, so a planned area

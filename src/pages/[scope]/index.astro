@@ -1,10 +1,13 @@
 ---
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
+import CommitLine from '../../components/CommitLine.astro';
 import Empty from '../../components/Empty.astro';
 import EntryCard from '../../components/EntryCard.astro';
-import { buildScopes } from '../../lib/scope-build';
+import Ticker from '../../components/Ticker.astro';
+import { buildScopes, scopeActivity } from '../../lib/scope-build';
 import { inScope, OWN_PAGE, scopeSections } from '../../lib/scopes';
+import { href } from '../../lib/site';
 import Shell from '../../skins/modern/Shell.astro';
 
 // The start page of a presence (/wkd/native/, /wkd/web/ …): only its entries,
@@ -23,6 +26,10 @@ const items = (await getCollection('plugins')).map((e) => e.data);
 const members = inScope(items, scope);
 const sections = scopeSections(items, scope);
 const family = scope.kind === 'family';
+// The ticker and the recent commits: of the entries of this presence only.
+const activity = (await scopeActivity(items, scope)).slice(0, 10);
+// A presence that mixes plugins and apps (a family) marks the area of each commit.
+const mixed = new Set(members.map((m) => (m.kind === 'plugin' ? 'p' : 'a'))).size > 1;
 const description = `${scope.title}: ${members.length} ${members.length === 1 ? 'repository' : 'repositories'} of one workshop, read from the source.`;
 ---
 
@@ -34,6 +41,12 @@ const description = `${scope.title}: ${members.length} ${members.length === 1 ? 
     <h1 class="display" data-kinetic>{scope.title}</h1>
     <p class="m-lede">{scope.lede}</p>
   </section>
+
+  {
+    activity.length > 0 ? (
+      <Ticker commits={activity.map((c) => c.data)} label={`Latest commits of ${scope.title}`} marks={mixed} />
+    ) : null
+  }
 
   <div class="scope-sections">
     {members.length === 0 ? <Empty what="repositories" skin="modern" /> : null}
@@ -50,4 +63,20 @@ const description = `${scope.title}: ${members.length} ${members.length === 1 ? 
       ))
     }
   </div>
+
+  {
+    activity.length > 0 ? (
+      <section class="m-plugin" aria-labelledby="sec-activity">
+        <h2 class="m-h2" id="sec-activity">Recent activity</h2>
+        <ol class="m-list">
+          {activity.map((c) => <CommitLine commit={c.data} skin="modern" />)}
+        </ol>
+        <p>
+          <a class="m-btn" href={href(`${scope.id}/activity`)} data-nav={`${scope.id}/activity`} data-astro-prefetch>
+            Full stream
+          </a>
+        </p>
+      </section>
+    ) : null
+  }
 </Shell>

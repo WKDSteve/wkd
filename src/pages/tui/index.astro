@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import CommitLine from '../../components/CommitLine.astro';
+import { distinctEntries } from '../../lib/entries';
 import { byDateDesc } from '../../lib/format';
 import { PLAY } from '../../lib/play';
 import { href } from '../../lib/site';
@@ -12,7 +13,7 @@ import Shell from '../../skins/tui/Shell.astro';
 const items = (await getCollection('plugins')).map((e) => e.data);
 const plugins = items.filter((i) => i.kind === 'plugin');
 const apps = items.filter((i) => i.kind === 'app');
-const activity = (await getCollection('activity')).sort(byDateDesc).slice(0, 8);
+const activity = distinctEntries((await getCollection('activity')).sort(byDateDesc)).slice(0, 8);
 const names = (kind: 'plugin' | 'app'): string =>
   doorExamples(items, kind)
     .map((e) => e.name)

@@ -236,7 +236,10 @@ describe('the built site in a browser', { skip }, () => {
         const entries = links.filter((h) => /\/apps\/[^/]+\/$/.test(h));
         assert.ok(entries.length > 0, `${skin}/${art}/ lists its entries`);
         assert.deepEqual(
-          links.filter((h) => /\/(p|nvim|activity|play)\//.test(h) || /\/wkd\/(tui\/)?$/.test(h)),
+          // its own activity (/<art>/activity/) is part of it; the one of the workshop is not
+          links.filter(
+            (h) => /\/wkd\/(tui\/)?(p|nvim|activity|play)\//.test(h) || /\/wkd\/(tui\/)?$/.test(h),
+          ),
           [],
           `${skin}/${art}/ links to nothing of the rest but by its button`,
         );
@@ -306,6 +309,98 @@ describe('the built site in a browser', { skip }, () => {
       assert.ok(box.result.model.height >= 24, 'and has a size');
     } finally {
       await p.noScript(false);
+    }
+  });
+
+  // The addresses the hits of the last search lead to.
+  const hitPaths = `JSON.stringify([...document.querySelectorAll('[data-results] li a')]
+    .map((a) => new URL(a.getAttribute('href'), location.href).pathname))`;
+
+  test('the search of a presence finds only its repositories', async () => {
+    // the whole workshop: plugins and apps
+    await p.goto(`${B}/`);
+    await search('tasks');
+    const all = JSON.parse(await p.eval(hitPaths));
+    assert.ok(
+      all.some((h) => /\/p\//.test(h)) && all.some((h) => /\/apps\//.test(h)),
+      all.join(' '),
+    );
+    // no presence page is a hit: the lists are no second copy of the repositories
+    assert.deepEqual(
+      all.filter((h) => /\/wkd\/(tui\/)?(native|desktop|mobile|web)\//.test(h)),
+      [],
+    );
+    await p.escape();
+    await p.goto(`${B}/desktop/`);
+    const r = await search('tasks');
+    const desktop = JSON.parse(await p.eval(hitPaths));
+    assert.ok(desktop.length > 0, r.status);
+    assert.match(r.status, /in desktop/);
+    for (const h of desktop)
+      assert.match(h, /\/apps\/(?![^/]*-(web|mobile)\/)/, `/desktop/ finds ${h}`);
+    await p.escape();
+    await p.goto(`${B}/nvim/`);
+    await search('tasks');
+    const nvim = JSON.parse(await p.eval(hitPaths));
+    assert.ok(nvim.length > 0);
+    for (const h of nvim) assert.match(h, /\/p\//, `/nvim/ finds ${h}`);
+    await p.escape();
+    // the TUI skin runs the same search, with the same scope on its form
+    for (const art of ['desktop', 'nvim']) {
+      await p.goto(`${B}/tui/${art}/`);
+      assert.equal(await p.eval(`${$('form[data-search]')}.dataset.scope`), art);
+    }
+  });
+
+  test('the activity and the ticker of a presence show only the commits of its repositories', async () => {
+    const repoLinks = (sel) =>
+      `JSON.stringify([...document.querySelectorAll(${JSON.stringify(sel)})]
+        .map((a) => new URL(a.getAttribute('href'), location.href).pathname))`;
+    await p.goto(`${B}/activity/`);
+    const whole = JSON.parse(await p.eval(repoLinks('a.cplug')));
+    assert.ok(whole.some((h) => /\/p\//.test(h)) && whole.some((h) => /\/apps\//.test(h)));
+    for (const skin of ['', '/tui']) {
+      await p.goto(`${B}${skin}/desktop/activity/`);
+      const desktop = JSON.parse(await p.eval(repoLinks('a.cplug')));
+      assert.ok(desktop.length > 0, `${skin}/desktop/activity/ has commits`);
+      for (const h of desktop) assert.match(h, /\/apps\/(?![^/]*-(web|mobile)\/)/, h);
+      await p.goto(`${B}${skin}/nvim/activity/`);
+      const nvim = JSON.parse(await p.eval(repoLinks('a.cplug')));
+      assert.ok(nvim.length > 0, `${skin}/nvim/activity/ has commits`);
+      for (const h of nvim) assert.match(h, /\/p\//, h);
+    }
+    // the ticker and the recent commits on the start page of a presence
+    await p.goto(`${B}/desktop/`);
+    const ticker = JSON.parse(await p.eval(repoLinks('.ticker a')));
+    assert.ok(ticker.length > 0, 'the desktop has a ticker');
+    for (const h of [...ticker, ...JSON.parse(await p.eval(repoLinks('a.cplug')))])
+      assert.match(h, /\/apps\/(?![^/]*-(web|mobile)\/)/, h);
+  });
+
+  test('every page of a presence is in the sitemap once, and names the modern page as canonical', async () => {
+    const here = (url) => `${new URL(B).origin}${new URL(url).pathname}`;
+    const index = await (await fetch(`${B}/sitemap-index.xml`)).text();
+    const locs = [];
+    for (const [, part] of index.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+      const text = await (await fetch(here(part))).text();
+      locs.push(...[...text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname));
+    }
+    assert.equal(new Set(locs).size, locs.length, 'no address twice in the sitemap');
+    for (const art of ['native', 'desktop', 'mobile', 'web', 'nvim']) {
+      for (const page of [`${art}/`, `${art}/activity/`]) {
+        for (const skin of ['', 'tui/']) {
+          const path = `/wkd/${skin}${page}`;
+          assert.equal(locs.filter((l) => l === path).length, 1, `${path} once in the sitemap`);
+          const html = await (await fetch(here(`${B}/${skin}${page}`))).text();
+          const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+          assert.equal(canonical && new URL(canonical).pathname, `/wkd/${page}`, path);
+          assert.doesNotMatch(
+            html,
+            /data-pagefind-body/,
+            `${path} is no second copy in the search`,
+          );
+        }
+      }
     }
   });
 

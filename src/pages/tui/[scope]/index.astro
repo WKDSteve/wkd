@@ -1,11 +1,12 @@
 ---
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
+import CommitLine from '../../../components/CommitLine.astro';
 import Empty from '../../../components/Empty.astro';
 import { appMeta, KIND_LABELS } from '../../../lib/apps';
 import { categoryLabel } from '../../../lib/format';
 import { entryPage } from '../../../lib/nav';
-import { buildScopes } from '../../../lib/scope-build';
+import { buildScopes, scopeActivity } from '../../../lib/scope-build';
 import { inScope, OWN_PAGE, scopeSections } from '../../../lib/scopes';
 import { href } from '../../../lib/site';
 import Shell from '../../../skins/tui/Shell.astro';
@@ -24,6 +25,7 @@ const items = (await getCollection('plugins')).map((e) => e.data);
 const members = inScope(items, scope);
 const sections = scopeSections(items, scope);
 const family = scope.kind === 'family';
+const activity = (await scopeActivity(items, scope)).slice(0, 8);
 ---
 
 <Shell page={scope.id} title={`${scope.kind === 'art' ? scope.title : `${scope.title} family`} — wkd`} description={`${scope.title} of one workshop.`} cmd={scope.id} scope={scope}>
@@ -54,5 +56,19 @@ const family = scope.kind === 'family';
         </div>
       </section>
     ))
+  }
+
+  {
+    activity.length > 0 ? (
+      <>
+        <h2 class="tui-h2">git log --oneline</h2>
+        <ol class="tui-list">
+          {activity.map((c) => <CommitLine commit={c.data} skin="tui" />)}
+        </ol>
+        <p class="tui-log">
+          <a href={href(`${scope.id}/activity`, 'tui')} data-nav={`${scope.id}/activity`}>{scope.id}/activity.log</a> for the full stream
+        </p>
+      </>
+    ) : null
   }
 </Shell>

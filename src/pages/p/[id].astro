@@ -6,6 +6,7 @@ import Demo from '../../components/Demo.astro';
 import GraphPicture from '../../components/GraphPicture.astro';
 import Moved from '../../components/Moved.astro';
 import RecentCommits from '../../components/RecentCommits.astro';
+import ScopeFilters from '../../components/ScopeFilters.astro';
 import Segment from '../../components/Segment.astro';
 import ShotComposite from '../../components/ShotComposite.astro';
 import Shots from '../../components/Shots.astro';
@@ -77,6 +78,7 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
     data-pagefind-meta={`title:${d.name}`}
     data-pagefind-filter="kind:plugin"
   >
+    <ScopeFilters slug={plugin.id} />
     <header class="m-plugin-head">
       <p class="m-kicker">
         <b data-pagefind-filter="category">{categoryLabel(d.category)}</b> ·
