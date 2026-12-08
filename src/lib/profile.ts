@@ -357,6 +357,21 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
 }
 
 /**
+ * Reads the text of a profile file and checks it. A byte order mark is no
+ * part of the JSON (Windows PowerShell 5 writes one with `-Encoding UTF8`),
+ * so it is dropped; text that is no JSON fails with the file named.
+ */
+export function parseProfile(text: string, kind: Kind, file: string): Profile {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch (e) {
+    throw new Error(`${file}: not valid JSON (${(e as Error).message})`);
+  }
+  return validateProfile(raw, kind, file);
+}
+
+/**
  * The checks that need what the loader read from the repository: a file the
  * profile lists first must be one of its docs/, or the profile points at
  * nothing.

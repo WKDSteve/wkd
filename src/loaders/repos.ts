@@ -40,8 +40,8 @@ import {
   PROFILE_FILE,
   PROFILE_MAX_BYTES,
   type Profile,
+  parseProfile,
   TILES,
-  validateProfile,
 } from '../lib/profile';
 import {
   type Entry,
@@ -306,13 +306,7 @@ function readProfile(dir: string, entry: Entry, docs: readonly string[]): Profil
   if (stat.size > PROFILE_MAX_BYTES) {
     throw new Error(`${file}: ${stat.size} bytes, a profile has at most ${PROFILE_MAX_BYTES}`);
   }
-  let raw: unknown;
-  try {
-    raw = JSON.parse(readFileSync(path, 'utf8'));
-  } catch (e) {
-    throw new Error(`${file}: not valid JSON (${(e as Error).message})`);
-  }
-  const profile = validateProfile(raw, entry.kind, file);
+  const profile = parseProfile(readFileSync(path, 'utf8'), entry.kind, file);
   checkProfileAgainst(profile, { docs }, file);
   return profile;
 }

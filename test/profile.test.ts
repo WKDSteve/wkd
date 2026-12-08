@@ -11,6 +11,7 @@ import {
   PLANNED_BLOCKS,
   type Profile,
   pageBlocks,
+  parseProfile,
   type Segment,
   shownCommits,
   shownDocs,
@@ -253,6 +254,16 @@ test('docs patterns match whole names, * for any run, and nothing else is specia
   assert.equal(matchName('*AB*', 'xxABxx'), true);
   assert.equal(matchName('a*b*c', 'abbbc'), true);
   assert.equal(matchName('a*b*c', 'acb'), false);
+});
+
+test('a profile file is read with or without a byte order mark, and bad JSON names the file', () => {
+  const text = '{ "version": 1, "hide": ["banner"] }';
+  assert.deepEqual(parseProfile(text, 'plugin', FILE).hide, ['banner']);
+  assert.deepEqual(parseProfile(`\uFEFF${text}`, 'plugin', FILE).hide, ['banner']);
+  assert.throws(
+    () => parseProfile('{ version: 1 }', 'plugin', FILE),
+    /x\.nvim\/\.wkd\.json: not valid JSON/,
+  );
 });
 
 test('a pattern of many stars does not stall the build', () => {
