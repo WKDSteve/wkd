@@ -34,7 +34,12 @@ jobs:
       # The content loader reads plugin checkouts from disk. Treeless clones
       # (tree:0) keep full commit history -- for counts and the activity
       # stream -- and fetch only HEAD's tree and blobs on checkout; nothing
-      # reads historical trees. Clones run in parallel; a private or missing
+      # reads historical trees -- except in a repository that holds the folder
+      # of another entry ("in" in the registry): the loader counts and lists the
+      # commits of that folder (git log -- <dir>), which reads the tree of every
+      # commit, and a treeless clone fetches each one on its own (minutes for a
+      # few hundred commits). Such a repository is cloned blobless (blob:none):
+      # all trees, the blobs of HEAD only. Clones run in parallel; a private or missing
       # repo is skipped with a warning (documented in the README), anything
       # else -- 5xx, timeout, RPC failure -- fails the run after one retry so
       # a partial site never replaces a good one.
@@ -42,9 +47,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/repos"
           clone() {
-            local name="$1" err
+            local name="$1" filter="$2" err
             for try in 1 2; do
-              if err=$(git clone --quiet --filter=tree:0 "https://github.com/$OWNER/$name.git" "$RUNNER_TEMP/repos/$name" 2>&1); then
+              if err=$(git clone --quiet "--filter=$filter" "https://github.com/$OWNER/$name.git" "$RUNNER_TEMP/repos/$name" 2>&1); then
                 return 0
               fi
               if grep -qiE 'not found|authentication failed|could not read username' <<<"$err"; then
@@ -59,8 +64,11 @@ jobs:
           }
           export -f clone
           export OWNER="$(jq -r .owner src/data/registry.json)" RUNNER_TEMP
-          # An entry that lives in a folder of another repository ("in") has no repository to clone.
-          jq -r '.plugins[] | select(.in == null) | .name' src/data/registry.json | xargs -P 6 -I{} bash -c 'clone "$1"' _ {}
+          # An entry that lives in a folder of another repository ("in") has no repository to clone;
+          # the repository it lives in is cloned blobless (see above). One line per clone: name, filter.
+          jq -r '[.plugins[].in // empty] as $hosts | .plugins[] | select(.in == null)
+            | "\(.name) \(if (.name | IN($hosts[])) then "blob:none" else "tree:0" end)"' src/data/registry.json \
+            | xargs -P 6 -L 1 bash -c 'clone "$1" "$2"' _
           echo "PLUGINS_DIR=$RUNNER_TEMP/repos" >> "$GITHUB_ENV"
 
       # Demo videos live on the orphan branch demo-assets (written by demos.yml);
