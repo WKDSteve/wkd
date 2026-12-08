@@ -19,12 +19,7 @@
 
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-
-const tapePath = process.argv[2];
-if (!tapePath) {
-  console.error('usage: tape-chapters.mjs <tape>');
-  process.exit(2);
-}
+import { fileURLToPath } from 'node:url';
 
 /** @param {string} v a VHS duration; milliseconds */
 const ms = (v) => {
@@ -72,49 +67,65 @@ function lines(file) {
 const KEY =
   /^(?:Enter|Escape|Tab|Backspace|Delete|Insert|Space|Up|Down|Left|Right|PageUp|PageDown|Home|End)(?:@(\S+))?(?:\s+(\d+))?(?:\s|$)/;
 
-let typing = 50; // VHS default TypingSpeed
-let titles = [];
-let titleIndex = 0;
-let visible = false;
-let clock = 0; // ms of recorded video so far
-let pending = []; // titles set while hidden, waiting for the next Show
-const chapters = [];
+/**
+ * The chapters of a tape: one jump mark per feature, in the order they start.
+ * @param {string} tapePath the tape (`Source` is read relative to its folder's parent)
+ * @returns {{ t: number, title: string }[]} `t` in seconds of the video, to a tenth
+ */
+export function tapeChapters(tapePath) {
+  let typing = 50; // VHS default TypingSpeed
+  let titles = [];
+  let titleIndex = 0;
+  let visible = false;
+  let clock = 0; // ms of recorded video so far
+  let pending = []; // titles set while hidden, waiting for the next Show
+  const chapters = [];
 
-const startChapter = (title) => {
-  if (visible) chapters.push({ t: Math.round(clock / 100) / 10, title });
-  else pending.push(title);
-};
+  const startChapter = (title) => {
+    if (visible) chapters.push({ t: Math.round(clock / 100) / 10, title });
+    else pending.push(title);
+  };
 
-for (const line of lines(tapePath)) {
-  const speed = /^Set\s+TypingSpeed\s+(\S+)/.exec(line);
-  const env = /^Env\s+DEMO_TITLES\s+(.*)$/.exec(line);
-  const sleep = /^Sleep\s+(\S+)/.exec(line);
-  const typed = /^Type(?:@(\S+))?\s+(.*)$/.exec(line);
-  const key = KEY.exec(line);
-  if (speed) {
-    typing = ms(speed[1]);
-  } else if (env) {
-    titles = (strings(env[1])[0] ?? '').split('|').filter(Boolean);
-  } else if (/^Hide\b/.test(line)) {
-    visible = false;
-  } else if (/^Show\b/.test(line)) {
-    visible = true;
-    for (const title of pending) chapters.push({ t: Math.round(clock / 100) / 10, title });
-    pending = [];
-  } else if (sleep) {
-    if (visible) clock += ms(sleep[1]);
-  } else if (typed) {
-    // VHS joins several string arguments with one space and types runes.
-    const text = strings(typed[2]).join(' ');
-    const demo = /^:Demo\s+(.+)$/.exec(text);
-    if (demo && demo[1] !== 'off' && demo[1] !== 'end') startChapter(demo[1]);
-    if (visible) clock += Array.from(text).length * (typed[1] ? ms(typed[1]) : typing);
-  } else if (/^Ctrl\+[Tt]\b/.test(line)) {
-    const title = titles[titleIndex++];
-    if (title) startChapter(title);
-  } else if (key) {
-    if (visible) clock += (key[2] ? Number(key[2]) : 1) * (key[1] ? ms(key[1]) : typing);
+  for (const line of lines(tapePath)) {
+    const speed = /^Set\s+TypingSpeed\s+(\S+)/.exec(line);
+    const env = /^Env\s+DEMO_TITLES\s+(.*)$/.exec(line);
+    const sleep = /^Sleep\s+(\S+)/.exec(line);
+    const typed = /^Type(?:@(\S+))?\s+(.*)$/.exec(line);
+    const key = KEY.exec(line);
+    if (speed) {
+      typing = ms(speed[1]);
+    } else if (env) {
+      titles = (strings(env[1])[0] ?? '').split('|').filter(Boolean);
+    } else if (/^Hide\b/.test(line)) {
+      visible = false;
+    } else if (/^Show\b/.test(line)) {
+      visible = true;
+      for (const title of pending) chapters.push({ t: Math.round(clock / 100) / 10, title });
+      pending = [];
+    } else if (sleep) {
+      if (visible) clock += ms(sleep[1]);
+    } else if (typed) {
+      // VHS joins several string arguments with one space and types runes.
+      const text = strings(typed[2]).join(' ');
+      const demo = /^:Demo\s+(.+)$/.exec(text);
+      if (demo && demo[1] !== 'off' && demo[1] !== 'end') startChapter(demo[1]);
+      if (visible) clock += Array.from(text).length * (typed[1] ? ms(typed[1]) : typing);
+    } else if (/^Ctrl\+[Tt]\b/.test(line)) {
+      const title = titles[titleIndex++];
+      if (title) startChapter(title);
+    } else if (key) {
+      if (visible) clock += (key[2] ? Number(key[2]) : 1) * (key[1] ? ms(key[1]) : typing);
+    }
   }
+
+  return chapters;
 }
 
-process.stdout.write(`${JSON.stringify(chapters)}\n`);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const tapePath = process.argv[2];
+  if (!tapePath) {
+    console.error('usage: tape-chapters.mjs <tape>');
+    process.exit(2);
+  }
+  process.stdout.write(`${JSON.stringify(tapeChapters(tapePath))}\n`);
+}
