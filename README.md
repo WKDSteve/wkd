@@ -172,6 +172,7 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
 
 ```json
 {
+  "$schema": "https://wkdsteve.github.io/wkd/schema/wkd-profile.v1.json",
   "version": 1,
   "order": ["install", "docs"],
   "end": ["commits"],
@@ -186,6 +187,7 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
 
 | Field | Meaning |
 |---|---|
+| `$schema` | optional: the JSON Schema the site publishes, so an editor suggests fields, blocks and tiles and marks a typo while you write; only this address is accepted. The schema comes from the same rules as the build's check (`src/lib/profile-schema.ts`) but does not know the kind of the repository: a block or tile only the other kind has is caught by the build |
 | `version` | required, `1`: the format this build reads |
 | `order` | blocks placed first, in this order; every other block follows in its usual order |
 | `end` | blocks moved to the end, in this order |

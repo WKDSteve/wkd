@@ -20,6 +20,35 @@ export const PROFILE_FILE = '.wkd.json';
 export const PROFILE_MAX_BYTES = 16 * 1024;
 /** The version of the format this build reads; a profile states it, so a later change can be told apart. */
 export const PROFILE_VERSION = 1;
+/**
+ * Where the site publishes the JSON Schema of this version (src/lib/profile-schema.ts writes it, the
+ * endpoint src/pages/schema/wkd-profile.v1.json.ts serves it and fails the build if the site's address
+ * moved). A profile may point at it with `"$schema"` so an editor suggests fields, blocks and tiles.
+ */
+export const PROFILE_SCHEMA_PATH = 'schema/wkd-profile.v1.json';
+export const PROFILE_SCHEMA_URL = `https://wkdsteve.github.io/wkd/${PROFILE_SCHEMA_PATH}`;
+
+/** The top-level fields of a profile; `$schema` is for the editor and ignored here. */
+export const PROFILE_FIELDS = [
+  '$schema',
+  'version',
+  'order',
+  'end',
+  'hide',
+  'highlight',
+  'tiles',
+  'head',
+  'commits',
+  'docs',
+] as const;
+/** The fields of the sections of a profile. */
+export const HEAD_FIELDS = ['statusNote', 'help'] as const;
+export const COMMITS_FIELDS = ['limit', 'types'] as const;
+export const DOCS_FIELDS = ['exclude', 'first'] as const;
+/** What a commit type, a pattern of docs.exclude and a name of docs.first may look like. */
+export const COMMIT_TYPE_RE = /^[a-z]{1,20}$/;
+export const DOCS_EXCLUDE_RE = /^[\w.*-]{1,100}$/;
+export const DOCS_FIRST_RE = /^[\w.-]{1,100}\.md$/;
 
 /** The blocks of a repository page below its head, in no particular order. */
 export const BLOCKS = [
@@ -58,7 +87,7 @@ export function pageKind(kind: Kind): PageKind {
 }
 
 /** The blocks each kind of page has; a profile that names another one is wrong. */
-const PAGE_BLOCKS: Record<PageKind, readonly Block[]> = {
+export const PAGE_BLOCKS: Record<PageKind, readonly Block[]> = {
   plugin: BLOCKS,
   app: ['tiles', 'shots', 'connections', 'install', 'docs', 'variants', 'commits'],
 };
@@ -123,7 +152,7 @@ export const TILES = [
 export type Tile = (typeof TILES)[number];
 
 /** Tiles that only one kind of page has: an app has no :help and no Neovim version, a plugin no platforms. */
-const TILE_KINDS: Partial<Record<Tile, PageKind>> = {
+export const TILE_KINDS: Partial<Record<Tile, PageKind>> = {
   platforms: 'app',
   tech: 'app',
   help: 'plugin',
@@ -201,19 +230,14 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
   };
   if (!isObject(raw)) fail('(top)', 'a profile is a JSON object');
   const r = raw as Raw;
-  const known = [
-    'version',
-    'order',
-    'end',
-    'hide',
-    'highlight',
-    'tiles',
-    'head',
-    'commits',
-    'docs',
-  ];
+  const known: readonly string[] = PROFILE_FIELDS;
   for (const key of Object.keys(r)) {
     if (!known.includes(key)) fail(key, `unknown field (known: ${known.join(', ')})`);
+  }
+  // Only the published address: any other string is a typo or an old copy, and an editor
+  // pointed at it would check the profile against something else than this build does.
+  if (r.$schema !== undefined && r.$schema !== PROFILE_SCHEMA_URL) {
+    fail('$schema', `must be "${PROFILE_SCHEMA_URL}" or left out, is ${JSON.stringify(r.$schema)}`);
   }
   if (r.version !== PROFILE_VERSION) {
     fail('version', `must be ${PROFILE_VERSION}, is ${JSON.stringify(r.version ?? null)}`);
@@ -313,11 +337,11 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
   };
 
   const head = section('head');
-  onlyKeys('head', head, ['statusNote', 'help']);
+  onlyKeys('head', head, HEAD_FIELDS);
   if (head.help !== undefined && page !== 'plugin') fail('head.help', 'only a plugin has :help');
 
   const commits = section('commits');
-  onlyKeys('commits', commits, ['limit', 'types']);
+  onlyKeys('commits', commits, COMMITS_FIELDS);
   let limit: number | null = null;
   if (commits.limit !== undefined) {
     const n = commits.limit;
@@ -331,7 +355,7 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
     types = stringList(
       'commits.types',
       commits.types,
-      /^[a-z]{1,20}$/,
+      COMMIT_TYPE_RE,
       'commit type (feat, fix, …)',
     );
     if (types.length === 0)
@@ -339,14 +363,9 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
   }
 
   const docs = section('docs');
-  onlyKeys('docs', docs, ['exclude', 'first']);
-  const exclude = stringList(
-    'docs.exclude',
-    docs.exclude,
-    /^[\w.*-]{1,100}$/,
-    'file name or pattern',
-  );
-  const first = stringList('docs.first', docs.first, /^[\w.-]{1,100}\.md$/, 'file name of docs/');
+  onlyKeys('docs', docs, DOCS_FIELDS);
+  const exclude = stringList('docs.exclude', docs.exclude, DOCS_EXCLUDE_RE, 'file name or pattern');
+  const first = stringList('docs.first', docs.first, DOCS_FIRST_RE, 'file name of docs/');
   for (const f of first) {
     if (exclude.some((p) => matchName(p, f)))
       fail('docs.first', `"${f}" is excluded (docs.exclude)`);
