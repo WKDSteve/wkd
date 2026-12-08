@@ -57,6 +57,10 @@
 
   .tui {
     display: grid;
+    /* One column as wide as the screen. An implicit (auto) column grows to the min-content of its widest row, the
+       cmdline with the search field at its natural width (433px), and a phone then shows the page zoomed out or
+       scrolls it sideways; each row fits itself into the column instead (the statusline scrolls in its own box). */
+    grid-template-columns: minmax(0, 1fr);
     /* Explicit track per child below (grid-row), not auto-placement order --
        .tui-hint is `hidden` by default and only some visitors ever see it, so
        auto-placement would shift every later child up a row whenever it's
@@ -75,6 +79,9 @@
     border-bottom: 1px solid var(--border);
     overflow-x: auto;
     white-space: nowrap;
+    /* The containing block of its visually hidden labels (position: absolute): without it they are placed against
+       the page, outside this scrolling box, and a long path makes the page wider than a phone. */
+    position: relative;
   }
   .tui-status .mode {
     background: var(--blue);
@@ -189,7 +196,7 @@
   }
   @media (width < 52rem) {
     .tui-body {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     /* On phones the 38-link sidebar goes below the content (`order`), so a
        page does not start with a full screen of navigation. */

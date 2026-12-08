@@ -484,6 +484,9 @@ describe('the built site in a browser', { skip }, () => {
       '/tui/',
       '/tui/apps/',
       '/tui/p/ui/',
+      '/tui/apps/pult/',
+      // a long path in the statusline
+      '/tui/apps/tasks-desktop/',
       // the presences: an art, a family, the activity of one, in both skins
       '/desktop/',
       '/tasks/',
@@ -493,14 +496,22 @@ describe('the built site in a browser', { skip }, () => {
     ];
     try {
       const wide = [];
-      for (const width of [375, 768]) {
-        await p.viewport(width, 800, width < 768);
+      // A phone emulated with `mobile` widens its layout viewport to a page that is wider than the screen (innerWidth
+      // grows with it), so the page is measured against the width that was set, and 375 px also without the phone
+      // emulation (as a narrow desktop window and the Playwright engine of the sheets see it).
+      for (const [width, mobile] of [
+        [375, true],
+        [375, false],
+        [768, false],
+      ]) {
+        await p.viewport(width, 800, mobile);
         for (const path of paths) {
           await p.goto(`${B}${path}`);
           const [scroll, inner] = JSON.parse(
             await p.eval(`JSON.stringify([document.documentElement.scrollWidth, innerWidth])`),
           );
-          if (scroll > inner) wide.push(`${width}px ${path} ${scroll}/${inner}`);
+          if (scroll > width || inner !== width)
+            wide.push(`${width}px${mobile ? ' mobile' : ''} ${path} ${scroll}/${inner}`);
         }
       }
       assert.deepEqual(wide, []);

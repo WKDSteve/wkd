@@ -34,9 +34,8 @@ return {
     { open = "${link}/tui/p/lib/", note = "the same page in the TUI skin" },
     { wait = "!!document.querySelector('.tui-tiles')" },
     { expect = "Number(" .. tile("usedBy") .. ") > 30" },
-    -- Not `fits` here: the TUI page of lib.nvim is wider than a phone already without the tiles (8dff26b), a task
-    -- of its own (wkd/tui-repo-seite-auf-dem-telefon-breiter-als-der-bildschirm).
     { expect = inside, note = "every tile is inside the screen" },
+    { expect = fits, note = "the page is no wider than the screen" },
     { shot = "lib-tui" },
 
     { open = "${link}/apps/pult/", note = "an app: the tiles follow the screenshots" },

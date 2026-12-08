@@ -43,9 +43,8 @@ return {
     { open = "${link}/tui/desktop/", note = "the same presence in the TUI skin" },
     { wait = "!!document.querySelector('[data-section=main]')" },
     { expect = entries .. ".every((h) => h.startsWith('apps/'))" },
-    -- Not `button` and `fits` here: a TUI page is wider than a phone already without the presences (its sidebar,
-    -- /wkd/tui/ too), a task of its own (wkd/tui-repo-seite-auf-dem-telefon-breiter-als-der-bildschirm).
-    { expect = one, note = "one button to all projects" },
+    { expect = button, note = "one button to all projects, inside the screen" },
+    { expect = fits, note = "the page is no wider than the screen" },
     { shot = "desktop-tui" },
 
     { open = "${link}/tasks/", note = "the family of tasks" },
@@ -63,7 +62,8 @@ return {
 
     { open = "${link}/tui/tasks/", note = "the family in the TUI skin" },
     { wait = "!!document.querySelector('[data-section=plugin]')" },
-    { expect = one },
+    { expect = button },
+    { expect = fits },
     { shot = "tasks-tui" },
   },
   judge = {
