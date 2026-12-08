@@ -115,7 +115,9 @@ by the app-icons tool of the workshop; `src/lib/connections.ts`) and `Connection
 left, what uses it on the right. A card leads to the neighbour's page here; its ⋯ button or a right click opens a menu
 with that page, the repository and, where the repository deploys one (a Pages workflow or a `gh-pages` branch), its
 GitHub Pages site. On a narrow screen the sides stack. Where the block cannot be read this way (lib.nvim lists every
-plugin on one line), the page shows the picture as before; otherwise the picture stays one link away.
+plugin on one line), the page shows the picture as before; otherwise the picture stays one link away. The TUI skin
+lists the same connections as lines (`TuiConnections.astro`): the neighbour's name, what it does here, `[repo]` and
+`[pages]` on the line instead of a menu, so it needs no script; where there is only the picture, it links it.
 
 A README written in German (pult, takt) carries one paragraph `**English.** …`; where there is
 one, it is the pitch on this site, for every kind, and the status paragraph of that README is
@@ -195,8 +197,8 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
 
 The blocks: `tiles`, `demo`, `shots`, `connections`, `install` (the lazy.nvim spec of a plugin, "Get it" of an app), `docs`,
 `variants` ("Also as", "Variants"), `commits`, `combos` and `banner`. The page of an app, a web variant or a kit has
-no `demo`, `combos` and `banner`; naming one of them there fails. The TUI skin has no `connections` and no `combos`
-yet and keeps the banner above the title (`hide` hides it there too). Blocks that are planned (`core`, `highlight`,
+no `demo`, `combos` and `banner`; naming one of them there fails. The TUI skin has the same blocks, one under the other, and keeps the banner above the
+title (`hide` hides it there too). Blocks that are planned (`core`, `highlight`,
 `diagram`, `related`, `commands`, `open`) are known by name and refused as "not built yet" until they are.
 
 **Tiles** open a plugin page and follow the screenshots of an app (`src/lib/tiles.ts`): a figure or a fact each, read
