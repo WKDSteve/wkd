@@ -27,6 +27,7 @@ import { music, playSfx } from '../lib/fight-engine/audio';
 import { MAX_FRAME_MS, StepClock } from '../lib/fight-engine/clock';
 import { aiDriver, type Driver, type MatchSetup } from '../lib/fight-engine/driver';
 import { connectedPads, pollGamepads } from '../lib/fight-engine/gamepad';
+import { StateMirror, spriteFlipped } from '../lib/fight-engine/observe';
 import type { Particles } from '../lib/fight-engine/particles';
 import { pose } from '../lib/fight-engine/pose';
 import {
@@ -575,7 +576,7 @@ class FighterView {
     const drawY = y + BOX_H - drawH + this.cfg.footMargin * DRAW_SCALE;
     const sx = frame * fw;
     const sheet = filtered(img, this.cfg.filter);
-    if (s[b + F_FACING] !== this.cfg.nativeFacing) {
+    if (spriteFlipped(s[b + F_FACING] as number, this.cfg.nativeFacing)) {
       ctx.save();
       ctx.translate(cx, 0);
       ctx.scale(-1, 1);
@@ -815,6 +816,8 @@ class Match {
   private lastRemaining = -1;
   private readonly specialReady: [boolean | null, boolean | null] = [null, null];
   private readonly lastCx: [number, number] = [0, 0];
+  /** Position, pose and level, readable for tests as `data-fight-state` on the canvas (see observe.ts). */
+  private readonly mirror: StateMirror;
   private onKeyDown = (e: KeyboardEvent): void => this.handleKey(e, true);
   private onKeyUp = (e: KeyboardEvent): void => this.handleKey(e, false);
 
@@ -828,6 +831,12 @@ class Match {
     this.views = [new FighterView(setup.fighters[0]), new FighterView(setup.fighters[1])];
     this.names = [setup.fighters[0].name, setup.fighters[1].name];
     this.pausable = !this.driver.flush;
+    this.mirror = new StateMirror(setup.level.id, [
+      setup.fighters[0].nativeFacing,
+      setup.fighters[1].nativeFacing,
+    ]);
+    // At once, not on the first frame: the reading of the previous match must not stand for this one.
+    this.writeState();
     this.hud.resultBox.hidden = true;
     if (this.hud.netEl) this.hud.netEl.hidden = this.driver.status() === null;
     for (const index of [0, 1] as const) {
@@ -1082,6 +1091,13 @@ class Match {
       const status = this.driver.status();
       if (status !== null) this.hud.netEl.textContent = status;
     }
+    this.writeState();
+  }
+
+  /** Only when a number in it changed: a frame where nobody moves writes nothing. */
+  private writeState(): void {
+    const text = this.mirror.update(this.driver.state);
+    if (text !== null) this.ctx.canvas.setAttribute('data-fight-state', text);
   }
 
   /** `voided`: the peers' states diverged, so whatever the result says, it does not count. */
