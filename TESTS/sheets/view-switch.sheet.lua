@@ -31,7 +31,7 @@ local recorder = [[(() => {
     const sample = (now) => {
       // the frames before the click (the sheet clicks after arming) show the old view: not counted
       if (!radio.checked) return requestAnimationFrame(sample);
-      start ??= now;
+      if (start === null) s.clickedAt = start = now; // shifts before this frame are not the switch's
       s.frames++;
       const now3 = [top('.view-switch'), shownTop(), scrollY];
       for (let k = 0; k < 3; k++) s.parts[k] = Math.max(s.parts[k], Math.abs(now3[k] - s.base[k]));
@@ -117,11 +117,17 @@ for i = 1, #order do
       max = 1,
     },
     {
-      measure = "__vs.shifts.slice(__vs.switch.from).filter((e) => !e.recent).reduce((a, e) => a + e.value, 0)",
+      -- The bound (agreed 2026-12-08): measured 0 for all three switches (1280x900, 600 ms from the click); 0.01 is a
+      -- tenth of what CLS calls good (0.1). The position is checked hard above (1 px), and the positive check at the
+      -- end proves the recorder sees a jump. A hidden view left in place is caught by Tab and elementFromPoint.
+      measure = "__vs.shifts.slice(__vs.switch.from).filter((e) => !e.recent && e.t >= __vs.switch.clickedAt - 1)"
+        .. ".reduce((a, e) => a + e.value, 0)",
       name = "layout shift of the switch to " .. to .. " (not after input)",
+      max = 0.01,
     },
     {
-      measure = "__vs.shifts.slice(__vs.switch.from).reduce((a, e) => a + e.value, 0)",
+      measure = "__vs.shifts.slice(__vs.switch.from).filter((e) => e.t >= __vs.switch.clickedAt - 1)"
+        .. ".reduce((a, e) => a + e.value, 0)",
       name = "layout shift of the switch to " .. to .. " (all)",
     },
     { blur = true },
