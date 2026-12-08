@@ -107,7 +107,11 @@ test('an area the navigation shows must have its page in both skins', () => {
 });
 
 test('a presence must have its start page in both skins', () => {
-  const files = { ...goodFiles(), 'native/index.html': '', 'tui/native/index.html': '' };
+  const files: Record<string, string> = {
+    ...goodFiles(),
+    'native/index.html': '',
+    'tui/native/index.html': '',
+  };
   assert.deepEqual(check(files, ['native']), []);
   delete files['tui/native/index.html'];
   assert.deepEqual(check(files, ['native']), [
