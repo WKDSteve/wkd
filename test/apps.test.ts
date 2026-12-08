@@ -8,6 +8,7 @@ import {
   appSections,
   formMark,
   getLinks,
+  getTitle,
   kits,
   NOTE_MAX,
   otherForms,
@@ -308,4 +309,14 @@ test('a phone app is in no section of the apps page: it shows at its app', () =>
     ['tasks-desktop'],
   );
   assert.equal(appMeta(['android'], ['Rust', 'Tauri']), 'Android · Rust · Tauri');
+});
+
+test('the block that says how to get an entry is named after what can be done with it', () => {
+  assert.equal(getTitle('app', true), 'Get it');
+  assert.equal(getTitle('mobile', true), 'Get it');
+  assert.equal(getTitle('web', true), 'Open it');
+  assert.equal(getTitle('kit', true), 'Use it');
+  // Nothing to get, only the status sentence of the README: that is what the block is.
+  for (const kind of ['app', 'mobile', 'web', 'kit'] as const)
+    assert.equal(getTitle(kind, false), 'Status');
 });

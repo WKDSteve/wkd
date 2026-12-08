@@ -8,7 +8,15 @@ import ScopeFilters from '../../components/ScopeFilters.astro';
 import Segment from '../../components/Segment.astro';
 import Shots from '../../components/Shots.astro';
 import Tiles from '../../components/Tiles.astro';
-import { appMeta, FORM_LABELS, getLinks, KIND_LABELS, shortNote, variantsOf } from '../../lib/apps';
+import {
+  appMeta,
+  FORM_LABELS,
+  getLinks,
+  getTitle,
+  KIND_LABELS,
+  shortNote,
+  variantsOf,
+} from '../../lib/apps';
 import { textParts } from '../../lib/connections';
 import { categoryLabel } from '../../lib/format';
 import { entryPage } from '../../lib/nav';
@@ -36,8 +44,6 @@ const links = getLinks(d);
 const variants = variantsOf(items, d);
 const hasGet = links.length > 0 || d.install !== null || d.open !== null;
 // A web variant is opened, a kit is depended on; only an app is downloaded (or not yet).
-const getTitle =
-  d.kind === 'web' ? 'Open it' : d.kind === 'kit' ? 'Use it' : hasGet ? 'Get it' : 'Status';
 const downloads = d.kind === 'app' || d.kind === 'mobile';
 // The page profile of the repository (.wkd.json) orders, hides and highlights
 // the blocks below the head; without one this is the page as it always was.
@@ -128,7 +134,7 @@ const segments = pageBlocks(profile, d.kind, 'modern', present);
             {
               b === 'install' ? (
                 <section data-pagefind-ignore>
-                  <h2 class="m-h2">{getTitle}</h2>
+                  <h2 class="m-h2">{d.kind === 'plugin' ? 'Get it' : getTitle(d.kind, hasGet)}</h2>
                   {
                     links.length > 0 ? (
                       <ul class="m-list">

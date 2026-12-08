@@ -155,6 +155,16 @@ export interface GetLink {
 }
 
 /**
+ * The name of the block that says how to get an entry: a web variant is
+ * opened, a kit is depended on, an app is got. Without a way to get it the
+ * block holds only the status sentence of the README, and is named so.
+ */
+export function getTitle(kind: 'app' | 'mobile' | 'web' | 'kit', hasGet: boolean): string {
+  if (!hasGet) return 'Status';
+  return kind === 'web' ? 'Open it' : kind === 'kit' ? 'Use it' : 'Get it';
+}
+
+/**
  * The links to a build of an app: the newest version tag, then the rolling
  * build. A tag is named a tag: the repositories do not all publish a release
  * for theirs, so the page does not promise one.
