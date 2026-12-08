@@ -248,6 +248,19 @@ test('docs patterns match whole names, * for any run, and nothing else is specia
   assert.equal(matchName('BINDINGSxmd', 'BINDINGS.md'), false);
   assert.equal(matchName('PHASE-*', 'PHASE-0.md'), true);
   assert.equal(matchName('*.md', 'a.txt'), false);
+  assert.equal(matchName('*', ''), true);
+  assert.equal(matchName('a*', ''), false);
+  assert.equal(matchName('*AB*', 'xxABxx'), true);
+  assert.equal(matchName('a*b*c', 'abbbc'), true);
+  assert.equal(matchName('a*b*c', 'acb'), false);
+});
+
+test('a pattern of many stars does not stall the build', () => {
+  // The pattern comes from another repository; a RegExp of `.*` per star took
+  // seconds on this one and minutes on a slightly longer one.
+  const start = performance.now();
+  assert.equal(matchName(`${'*a'.repeat(8)}*b`, `${'a'.repeat(40)}.md`), false);
+  assert.ok(performance.now() - start < 250, `took ${Math.round(performance.now() - start)} ms`);
 });
 
 test('a file listed first must be in docs/', () => {

@@ -375,8 +375,29 @@ export function checkProfileAgainst(
 
 /** Whether a file name matches a pattern of docs.exclude: the name itself, `*` for any run of characters. */
 export function matchName(pattern: string, name: string): boolean {
-  const re = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
-  return new RegExp(`^${re}$`).test(name);
+  // A walk with one step back to the last star, not a RegExp: `.*` per star
+  // backtracks exponentially (a 22-character pattern of stars took 90 s), and
+  // the pattern comes from another repository.
+  let p = 0;
+  let n = 0;
+  let star = -1;
+  let mark = 0;
+  while (n < name.length) {
+    if (p < pattern.length && pattern[p] === '*') {
+      star = p++;
+      mark = n;
+    } else if (p < pattern.length && pattern[p] === name[n]) {
+      p++;
+      n++;
+    } else if (star >= 0) {
+      p = star + 1;
+      n = ++mark;
+    } else {
+      return false;
+    }
+  }
+  while (pattern[p] === '*') p++;
+  return p === pattern.length;
 }
 
 /** The docs/ files a page lists: without the excluded ones, the profile's way in first. */
