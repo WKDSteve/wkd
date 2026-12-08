@@ -252,3 +252,60 @@ test('only a plugin has an "also as": an app shows its variants instead', () => 
   const app = item('tasks-desktop', { family: 'tasks' });
   assert.deepEqual(alsoAs([app, item('tasks', { kind: 'plugin', family: 'tasks' })], app), []);
 });
+
+// ---- phone apps ---------------------------------------------------------------
+
+const TASKS = [
+  item('tasks', { kind: 'plugin', family: 'tasks', stage: null }),
+  item('tasks-desktop', { family: 'tasks', stage: 'companion' }),
+  item('tasks-web', { kind: 'web', family: 'tasks', variantOf: 'tasks-desktop', stage: null }),
+  item('tasks-mobile', {
+    kind: 'mobile',
+    family: 'tasks',
+    variantOf: 'tasks-desktop',
+    stage: null,
+  }),
+];
+
+test('the phone app is a form of its app: after the web variant, before the plugin', () => {
+  const desktop = TASKS[1] as AppLike;
+  assert.deepEqual(
+    variantsOf(TASKS, desktop).map((v) => [v.role, v.item.slug]),
+    [
+      ['native', 'tasks-desktop'],
+      ['web', 'tasks-web'],
+      ['mobile', 'tasks-mobile'],
+      ['plugin', 'tasks'],
+    ],
+  );
+  // the phone app's own page shows the same list
+  assert.deepEqual(
+    variantsOf(TASKS, TASKS[3] as AppLike).map((v) => v.item.slug),
+    ['tasks-desktop', 'tasks-web', 'tasks-mobile', 'tasks'],
+  );
+  assert.deepEqual(
+    otherForms(TASKS, desktop).map((f) => f.slug),
+    ['tasks', 'tasks-web', 'tasks-mobile'],
+  );
+});
+
+test('a plugin names the phone app of its family, and its tile says so', () => {
+  const forms = alsoAs(TASKS, TASKS[0] as AppLike);
+  assert.deepEqual(
+    forms.map((f) => [f.role, f.item.slug]),
+    [
+      ['native', 'tasks-desktop'],
+      ['web', 'tasks-web'],
+      ['mobile', 'tasks-mobile'],
+    ],
+  );
+  assert.equal(formMark(forms.map((f) => f.item)), 'app · web · phone');
+});
+
+test('a phone app is in no section of the apps page: it shows at its app', () => {
+  assert.deepEqual(
+    appSections(TASKS).flatMap((s) => s.apps.map((a) => a.slug)),
+    ['tasks-desktop'],
+  );
+  assert.equal(appMeta(['android'], ['Rust', 'Tauri']), 'Android · Rust · Tauri');
+});

@@ -6,6 +6,7 @@ import '../../styles/tui.css';
 import '../../styles/themes.css';
 import { CATEGORIES } from '../../lib/format';
 import { builtAreas, entryPage } from '../../lib/nav';
+import { inScope, type Scope, scopeLinks } from '../../lib/scopes';
 import { href, THEMES } from '../../lib/site';
 
 interface Props {
@@ -16,17 +17,36 @@ interface Props {
   cmd?: string;
   /** an error page: not indexed, no canonical address */
   error?: boolean;
+  /** the presence this page belongs to: the sidebar lists only its entries, and a link to all projects */
+  scope?: Scope | null;
 }
-const { page, title, description, mode = 'NORMAL', cmd = '', error = false } = Astro.props;
+const {
+  page,
+  title,
+  description,
+  mode = 'NORMAL',
+  cmd = '',
+  error = false,
+  scope = null,
+} = Astro.props;
 // The modern 404 is the file 404.html (the one GitHub Pages answers with), not a folder.
 const modernHref = error ? `${href('', 'modern')}404.html` : href(page, 'modern');
 
 // Every entry is in the sidebar (the command line completes from it); the
 // plugin categories come first, the categories of the apps after them.
-const plugins = (await getCollection('plugins')).sort((a, b) =>
-  a.data.name.localeCompare(b.data.name),
-);
+const all = (await getCollection('plugins')).sort((a, b) => a.data.name.localeCompare(b.data.name));
+// In a presence only its entries are in the sidebar (and so in the completion of the command line).
+const inside = scope
+  ? new Set(
+      inScope(
+        all.map((p) => p.data),
+        scope,
+      ).map((d) => d.slug),
+    )
+  : null;
+const plugins = inside ? all.filter((p) => inside.has(p.data.slug)) : all;
 const pluginCount = plugins.filter((p) => p.data.kind === 'plugin').length;
+const extra = scope ? scopeLinks(scope).slice(1) : [];
 const groups = Object.entries(CATEGORIES)
   .map(([id, label]) => ({ id, label, items: plugins.filter((p) => p.data.category === id) }))
   .filter((g) => g.items.length > 0);
@@ -62,11 +82,26 @@ const file = page ? `~/wkd/${page}` : '~/wkd';
       <button type="button" data-skin-keep>:set skin=tui</button> --
     </div>
     <div class="tui-body">
-      <nav class="tui-side" aria-label="Site">
-        <a class="root" href={href('', 'tui')} data-nav="">~/wkd/</a>
-        <a class="grp-h" href={href('nvim', 'tui')} data-nav="nvim">
-          <span aria-hidden="true">▸ </span>nvim/
-        </a>
+      <nav class="tui-side" aria-label={scope ? scope.title : 'Site'}>
+        {
+          scope ? (
+            <>
+              <a class="root" href={href('', 'tui')} data-nav="" data-all-projects>
+                <span aria-hidden="true">‹ </span>all projects
+              </a>
+              <a class="grp-h" href={href(scope.id, 'tui')} data-nav={scope.id} aria-current={page === scope.id ? 'page' : undefined}>
+                <span aria-hidden="true">▸ </span>{scope.id}/
+              </a>
+            </>
+          ) : (
+            <>
+              <a class="root" href={href('', 'tui')} data-nav="">~/wkd/</a>
+              <a class="grp-h" href={href('nvim', 'tui')} data-nav="nvim">
+                <span aria-hidden="true">▸ </span>nvim/
+              </a>
+            </>
+          )
+        }
         {
           groups.map((g) => (
             <div class="grp">
@@ -90,27 +125,39 @@ const file = page ? `~/wkd/${page}` : '~/wkd';
           ))
         }
         {
-          moreAreas.map((a) => (
-            <a class="grp-h" href={href(a.page, 'tui')} data-nav={a.page}>
-              <span aria-hidden="true">▸ </span>
-              {a.tui}
-            </a>
-          ))
+          scope ? (
+            extra.map((l) => (
+              <a class="grp-h" href={href(l.page, 'tui')} data-nav={l.page} aria-current={page === l.page ? 'page' : undefined}>
+                <span aria-hidden="true">▸ </span>
+                {l.page === 'nvim/stack' ? 'stack.txt' : `${l.label.toLowerCase()}`}
+              </a>
+            ))
+          ) : (
+            <>
+              {moreAreas.map((a) => (
+                <a class="grp-h" href={href(a.page, 'tui')} data-nav={a.page}>
+                  <span aria-hidden="true">▸ </span>
+                  {a.tui}
+                </a>
+              ))}
+              <a class="grp-h" href={href('activity', 'tui')} data-nav="activity">
+                <span aria-hidden="true">▸ </span>activity.log
+              </a>
+              <a class="grp-h" href={href('nvim/stack', 'tui')} data-nav="nvim/stack">
+                <span aria-hidden="true">▸ </span>stack.txt
+              </a>
+            </>
+          )
         }
-        <a class="grp-h" href={href('activity', 'tui')} data-nav="activity">
-          <span aria-hidden="true">▸ </span>activity.log
-        </a>
-        <a class="grp-h" href={href('nvim/stack', 'tui')} data-nav="nvim/stack">
-          <span aria-hidden="true">▸ </span>stack.txt
-        </a>
       </nav>
       <main class="tui-main" id="main"><slot /></main>
     </div>
     <footer class="tui-cmd" aria-label="Command line">
-      <Search placeholder={cmd} />
+      <Search placeholder={cmd} scope={scope?.id} />
       <span class="pos">
         {/* `?` is handled by src/scripts/vim.ts; hidden without scripting (tui.css). */}
-        <span class="pos-keys"><kbd translate="no">?</kbd> keys · </span>{pluginCount} plugins
+        <span class="pos-keys"><kbd translate="no">?</kbd> keys · </span>
+        {scope && scope.id !== 'nvim' ? `${plugins.length} in ${scope.id}` : `${pluginCount} plugins`}
       </span>
     </footer>
   </div>

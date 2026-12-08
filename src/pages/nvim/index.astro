@@ -13,6 +13,7 @@ import { COMBOS, combosFor } from '../../lib/combos';
 import { approx, byDateDesc, CATEGORIES, categoryLabel, pad2 } from '../../lib/format';
 import { formatCount } from '../../lib/intl';
 import { orbitLayout } from '../../lib/orbit';
+import { ARTS, FOUNDATION_CATEGORY, scopeById } from '../../lib/scopes';
 import { BASE, href } from '../../lib/site';
 import { buildStack, treeLayout } from '../../lib/stack';
 import Shell from '../../skins/modern/Shell.astro';
@@ -24,6 +25,11 @@ const plugins = entries
   .filter((p) => p.data.kind === 'plugin')
   .sort((a, b) => a.data.name.localeCompare(b.data.name));
 const pluginIds = new Set(plugins.map((p) => p.id));
+// The presence of the plugins: the roster lists them, the foundation they all
+// stand on (lib.nvim) gets a section of its own at the end.
+const scope = scopeById(ARTS, 'nvim');
+const roster = plugins.filter((p) => p.data.category !== FOUNDATION_CATEGORY);
+const foundation = plugins.filter((p) => p.data.category === FOUNDATION_CATEGORY);
 const stackNodes = buildStack(plugins);
 const tree = treeLayout(stackNodes);
 const orbit = orbitLayout(
@@ -39,7 +45,7 @@ const testFiles = plugins.reduce((n, p) => n + p.data.testFiles, 0);
 // Counted per plugin: two plugins may define a tag of the same name.
 const helpTags = plugins.reduce((n, p) => n + p.data.helpTagCount, 0);
 const counts: Record<string, number> = {};
-for (const p of plugins) counts[p.data.category] = (counts[p.data.category] ?? 0) + 1;
+for (const p of roster) counts[p.data.category] = (counts[p.data.category] ?? 0) + 1;
 const pluginCount = plugins.length;
 const title = 'wkd — a family of Neovim plugins';
 const description = `${pluginCount} Neovim plugins from one workshop: AI, editing, navigation, debugging, project tooling — one command each, one shared foundation.`;
@@ -88,7 +94,7 @@ const statsPool = [
 ];
 ---
 
-<Shell page="nvim" title={title} description={description}>
+<Shell page="nvim" title={title} description={description} scope={scope}>
   <section class="m-hero">
     <p class="m-kicker">
       github.com/{registry.owner} · <b>{plugins.length} repositories</b>
@@ -139,7 +145,7 @@ const statsPool = [
     <section class="roster" aria-label="All plugins">
       {plugins.length === 0 ? <Empty what="plugins" skin="modern" /> : null}
       {
-        plugins.map((p, i) => (
+        roster.map((p, i) => (
           <a
             class="m-card"
             href={href(`p/${p.id}`)}
@@ -190,6 +196,57 @@ const statsPool = [
       <OrbitView orbit={orbit} />
     </section>
   </div>
+
+  {
+    foundation.length > 0 ? (
+      <section class="apps-section m-foundation" aria-labelledby="sec-foundation" data-section="foundation">
+        <header class="m-apps-head">
+          <h2 class="m-h2" id="sec-foundation">Foundation</h2>
+          <p class="m-lede">What every plugin of the family stands on.</p>
+        </header>
+        <div class="roster">
+      {
+        foundation.map((p, i) => (
+          <a
+            class="m-card"
+            href={href(`p/${p.id}`)}
+            data-nav={`p/${p.id}`}
+            data-cat={p.data.category}
+            data-astro-prefetch
+          >
+            <span class="m-card-head">
+              <span>{pad2(roster.length + i + 1)}</span>
+              <span class="m-card-cat">{categoryLabel(p.data.category)}</span>
+            </span>
+            <span class="m-app-title m-plugin-title">
+              {p.data.icon ? (
+                <img class="m-app-icon" src={`${BASE}${p.data.icon}`} alt="" width="128" height="128" loading="lazy" />
+              ) : null}
+              <strong class="m-card-name" translate="no">{p.data.name}</strong>
+            </span>
+            <span class="m-card-tag">{p.data.tagline}</span>
+            {markOf.get(p.id) ? <span class="m-card-also">also as {markOf.get(p.id)}</span> : null}
+            {
+              (combosByPlugin.get(p.id)?.length ?? 0) > 0 && (
+                <span class="m-card-combos">
+                  {combosByPlugin.get(p.id)?.map((c) => (
+                    <i class="m-combo-dot" data-combo={c.id} title={c.name} />
+                  ))}
+                </span>
+              )
+            }
+            {
+              p.data.description.length > p.data.tagline.length && (
+                <span class="m-card-desc">{p.data.description}</span>
+              )
+            }
+          </a>
+        ))
+      }
+        </div>
+      </section>
+    ) : null
+  }
 
   <section class="m-plugin m-graph">
     <h2 class="m-h2">How they build on each other</h2>

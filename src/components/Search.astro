@@ -5,11 +5,13 @@
 // so nobody meets a field whose submit the CSP's form-action 'none' blocks.
 interface Props {
   placeholder?: string;
+  /** the presence the page belongs to: the search finds only its pages (filter `scope` of the index) */
+  scope?: string | undefined;
 }
-const { placeholder = 'search' } = Astro.props;
+const { placeholder = 'search', scope } = Astro.props;
 ---
 
-<form class="search" role="search" data-search autocomplete="off">
+<form class="search" role="search" data-search data-scope={scope} autocomplete="off">
   <label class="search-label" for="search-q">
     <span class="search-prefix" aria-hidden="true"></span>
     <span class="visually-hidden">Search plugins and apps</span>

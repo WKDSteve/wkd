@@ -31,7 +31,7 @@ export const MOVED: Readonly<Record<string, string>> = {
 
 /** The fields of an entry that decide the address of its page. */
 export interface PageEntry {
-  kind: 'plugin' | 'app' | 'web' | 'kit';
+  kind: 'plugin' | 'app' | 'web' | 'mobile' | 'kit';
   slug: string;
 }
 
@@ -92,6 +92,8 @@ export interface RouteCheck {
   areas: readonly Area[];
   /** old page to new page */
   moved: Readonly<Record<string, string>>;
+  /** the ids of the presences (src/lib/scopes.ts): each has its start page `<id>/` */
+  scopes?: readonly string[];
 }
 
 const SKIN_PREFIXES = ['', 'tui/'] as const;
@@ -103,6 +105,8 @@ const SKIN_PREFIXES = ['', 'tui/'] as const;
  * - every plugin page, in both skins: the READMEs of the plugins carry a
  *   badge that links to `p/<slug>/`;
  * - every area the navigation shows, in both skins;
+ * - the start page of every presence (`native/`, `tasks/` …), in both skins:
+ *   once published, they are linked from outside like the areas;
  * - every address that moved: a page that sends the visitor to the new one
  *   (meta refresh) and names it as canonical, and the new page itself.
  */
@@ -118,6 +122,10 @@ export function routeProblems(c: RouteCheck): string[] {
     for (const area of c.areas) {
       const f = file(area.page, skin);
       if (!c.exists(f)) problems.push(`area "${area.label}" has no page: ${f}`);
+    }
+    for (const id of c.scopes ?? []) {
+      const f = file(id, skin);
+      if (!c.exists(f)) problems.push(`presence "${id}" has no page: ${f}`);
     }
     for (const [from, to] of Object.entries(c.moved)) {
       const target = file(to, skin);

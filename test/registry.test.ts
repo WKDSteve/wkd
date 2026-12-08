@@ -33,6 +33,9 @@ test('an entry without a kind is a plugin, with every field decided', () => {
     variantOf: null,
     platforms: [],
     stage: null,
+    repo: 'cascade.nvim',
+    dir: null,
+    readme: null,
   });
 });
 
@@ -163,7 +166,7 @@ test('variantOf on anything but a web variant fails', () => {
           { name: 'b-desktop', kind: 'app', category: 'tooling', variantOf: 'a-desktop' },
         ]),
       ),
-    /b-desktop has variantOf but is not of kind "web"/,
+    /b-desktop has variantOf but is not of kind "web" or "mobile"/,
   );
 });
 
@@ -277,4 +280,123 @@ test('every category of the real registry has its rule in filter.css', () => {
   for (const id of [...Object.keys(real.categories), ...Object.keys(real.appCategories ?? {})]) {
     assert.ok(css.includes(`#cat-${id}:checked`), `filter.css has no rule for "${id}"`);
   }
+});
+
+// ---- phone apps and entries in a folder of another repository ----------------
+
+const desktop = {
+  name: 'a-desktop',
+  kind: 'app',
+  category: 'tooling',
+  family: 'a',
+  stage: 'companion',
+  platforms: ['windows'],
+};
+
+test('a phone app may name its desktop app, takes its category and runs on a phone', () => {
+  const entries = validateRegistry(
+    base([
+      desktop,
+      { name: 'a-mobile', kind: 'mobile', variantOf: 'a-desktop', platforms: ['android'] },
+    ]),
+  );
+  const m = bySlug(entries, 'a-mobile');
+  assert.equal(m.kind, 'mobile');
+  assert.equal(m.variantOf, 'a-desktop');
+  assert.equal(m.category, 'tooling');
+  assert.equal(m.stage, null);
+  assert.deepEqual(m.platforms, ['android']);
+  // one of its own, with a category of the apps
+  const [solo] = validateRegistry(
+    base([{ name: 'b-mobile', kind: 'mobile', category: 'media', platforms: ['ios'] }]),
+  );
+  assert.equal(solo?.variantOf, null);
+});
+
+test('a phone app runs on a phone, an app on a desktop', () => {
+  assert.throws(
+    () =>
+      validateRegistry(
+        base([{ name: 'm', kind: 'mobile', category: 'media', platforms: ['windows'] }]),
+      ),
+    /m is a phone app, "windows" is no phone platform/,
+  );
+  assert.throws(
+    () => validateRegistry(base([{ ...desktop, platforms: ['android'] }])),
+    /a-desktop \(app\) runs on "android", which is for phone apps/,
+  );
+  assert.throws(
+    () =>
+      validateRegistry(base([{ name: 'm', kind: 'mobile', category: 'media', stage: 'showcase' }])),
+    /m has a stage but is no app/,
+  );
+});
+
+test('an entry in a folder of another repository is read from there', () => {
+  const entries = validateRegistry(
+    base([
+      desktop,
+      {
+        name: 'a-mobile',
+        kind: 'mobile',
+        variantOf: 'a-desktop',
+        in: 'a-desktop',
+        dir: 'mobile',
+        readme: 'docs/MOBILE.md',
+      },
+      { name: 'b-mobile', kind: 'mobile', category: 'media', in: 'a-desktop', dir: 'apps/b' },
+    ]),
+  );
+  const a = bySlug(entries, 'a-mobile');
+  assert.equal(a.repo, 'a-desktop');
+  assert.equal(a.dir, 'mobile');
+  assert.equal(a.readme, 'docs/MOBILE.md');
+  // without a readme of its own the README of its folder
+  assert.equal(bySlug(entries, 'b-mobile').readme, 'apps/b/README.md');
+  // the repository itself is still read from its own root
+  const host = bySlug(entries, 'a-desktop');
+  assert.deepEqual([host.repo, host.dir, host.readme], ['a-desktop', null, null]);
+});
+
+test('the folder of an entry must be in a repository of this registry, inside it', () => {
+  const sub = (extra: Record<string, string>) =>
+    validateRegistry(base([desktop, { name: 'm', kind: 'mobile', category: 'media', ...extra }]));
+  assert.throws(
+    () => sub({ in: 'nowhere', dir: 'm' }),
+    /m is in "nowhere", which is no repository/,
+  );
+  assert.throws(() => sub({ in: 'm', dir: 'm' }), /m is in "m", which is no repository/);
+  assert.throws(() => sub({ dir: 'mobile' }), /m is in "", which is no repository/);
+  assert.throws(() => sub({ in: 'a-desktop' }), /m is in a-desktop but names no folder/);
+  for (const dir of ['..', '../x', 'a/../b', '/abs', 'a\b', 'a//b', '.']) {
+    assert.throws(() => sub({ in: 'a-desktop', dir }), /names no folder/, dir);
+  }
+  assert.throws(
+    () => sub({ in: 'a-desktop', dir: 'm', readme: '../README.md' }),
+    /m has readme "\.\.\/README\.md", no path in its repository/,
+  );
+  // a folder of a folder is not a repository either
+  assert.throws(
+    () =>
+      validateRegistry(
+        base([
+          desktop,
+          { name: 'm', kind: 'mobile', category: 'media', in: 'a-desktop', dir: 'm' },
+          { name: 'n', kind: 'mobile', category: 'media', in: 'm', dir: 'n' },
+        ]),
+      ),
+    /n is in "m", which is no repository/,
+  );
+});
+
+test('the real registry has the phone apps, testing mobil in a folder of testing-desktop', () => {
+  const real = JSON.parse(
+    readFileSync(new URL('../src/data/registry.json', import.meta.url), 'utf8'),
+  ) as RawRegistry;
+  const entries = validateRegistry(real);
+  const phone = entries.filter((e) => e.kind === 'mobile').map((e) => e.slug);
+  assert.deepEqual(phone.sort(), ['tasks-mobile', 'testing-mobile']);
+  const t = bySlug(entries, 'testing-mobile');
+  assert.deepEqual([t.repo, t.dir, t.variantOf], ['testing-desktop', 'mobile', 'testing-desktop']);
+  assert.equal(bySlug(entries, 'tasks-mobile').repo, 'tasks-mobile');
 });

@@ -190,6 +190,8 @@ export const pluginSchema = z.object({
   slug: z.string(),
   owner: z.string(),
   url: z.url(),
+  /** where its README is read on GitHub: `<url>#readme`, or the file of an entry in a folder of another repository */
+  readmeUrl: z.url(),
   kind: z.enum(KINDS),
   category: z.enum(CATEGORY_IDS),
   /** ties a plugin, its app and its web variant together; null for an entry on its own */
@@ -629,12 +631,20 @@ async function scanOne(
   modules: Map<string, string>,
   logger: Logger,
 ): Promise<Scanned | null> {
-  const dir = join(root, entry.name);
-  if (!existsSync(join(dir, '.git'))) {
-    logger.warn(`skip ${entry.name}: no checkout at ${dir}`);
+  // An entry in a folder of another repository (`in`/`dir` in the registry) is
+  // read from that folder; its icon, its README and its commits from the
+  // repository around it. Everything else reads its own checkout as before.
+  const repoDir = join(root, entry.repo);
+  const dir = entry.dir === null ? repoDir : join(repoDir, ...entry.dir.split('/'));
+  if (!existsSync(join(repoDir, '.git'))) {
+    logger.warn(`skip ${entry.name}: no checkout at ${repoDir}`);
     return null;
   }
-  const readmePath = join(dir, 'README.md');
+  if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
+    // The registry says it is there: a folder that moved must not ship as an empty page.
+    throw new Error(`${entry.name}: ${entry.repo} has no folder ${entry.dir}`);
+  }
+  const readmePath = join(repoDir, ...(entry.readme ?? 'README.md').split('/'));
   const readme = existsSync(readmePath) ? readFileSync(readmePath, 'utf8') : '';
   const facts = parseReadme(readme);
 
@@ -683,24 +693,34 @@ async function scanOne(
   uses.sort();
   usesOptional.sort();
 
-  const url = `https://github.com/${OWNER}/${entry.name}`;
-  const isApp = entry.kind === 'app';
+  // A folder of another repository has no repository page, no tags and no
+  // releases of its own: its address is the folder on GitHub.
+  const own = entry.dir === null;
+  const url = own
+    ? `https://github.com/${OWNER}/${entry.name}`
+    : `https://github.com/${OWNER}/${entry.repo}/tree/HEAD/${entry.dir}`;
+  const isApp = entry.kind === 'app' || entry.kind === 'mobile';
   // A plugin has its icon too, in the same place; a web variant and a kit show none.
-  const icon = isApp || entry.kind === 'plugin' ? copyIcon(dir, entry, logger) : null;
-  const graph = copyGraph(dir, entry, logger, resolve('public/graphs/repo'));
+  // The icons of a repository's folders sit with its own (assets/icons/<id>/).
+  const icon = isApp || entry.kind === 'plugin' ? copyIcon(repoDir, entry, logger) : null;
+  const graph = own ? copyGraph(dir, entry, logger, resolve('public/graphs/repo')) : null;
   const tech = isApp ? detectTech(techInput(dir)) : [];
   const install = isApp ? installSnippet(readme) : null;
-  const rollingUrl = isApp && mentionsRolling(readme) ? `${url}/releases/tag/latest` : null;
+  const rollingUrl = own && isApp && mentionsRolling(readme) ? `${url}/releases/tag/latest` : null;
+  // git counts and lists only what touched the folder.
+  const path = entry.dir === null ? [] : ['--', entry.dir];
 
   let commits: Commit[] = [];
   let commitCount = 0;
   let release: PluginData['release'] = null;
   try {
     const [count, log, tags] = await Promise.all([
-      git(dir, ['rev-list', '--count', 'HEAD']),
-      git(dir, ['log', `-n${RECENT_PER_REPO}`, '--format=%H%x1f%cI%x1f%s']),
+      git(repoDir, ['rev-list', '--count', 'HEAD', ...path]),
+      git(repoDir, ['log', `-n${RECENT_PER_REPO}`, '--format=%H%x1f%cI%x1f%s', ...path]),
       // A web variant or a kit gets none: its page would offer it as a download under "Get it".
-      isApp || entry.kind === 'plugin' ? git(dir, ['tag', '--list', 'v*']) : Promise.resolve(''),
+      own && (isApp || entry.kind === 'plugin')
+        ? git(repoDir, ['tag', '--list', 'v*'])
+        : Promise.resolve(''),
     ]);
     const tag = latestVersionTag(tags.split('\n'));
     if (tag) release = { tag, url: `${url}/releases/tag/${tag}` };
@@ -719,6 +739,10 @@ async function scanOne(
       slug,
       owner: OWNER,
       url,
+      readmeUrl:
+        entry.readme === null
+          ? `${url}#readme`
+          : `https://github.com/${OWNER}/${entry.repo}/blob/HEAD/${entry.readme}`,
       kind: entry.kind,
       category: entry.category,
       family: entry.family,
@@ -728,7 +752,7 @@ async function scanOne(
       icon,
       graph,
       connections: parseConnections(readme),
-      pages: pagesUrl(dir, OWNER, entry.name),
+      pages: own ? pagesUrl(dir, OWNER, entry.name) : null,
       tech,
       release,
       rollingUrl,

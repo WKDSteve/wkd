@@ -3,11 +3,17 @@
 // real file with this at build time, and test/registry.test.ts runs the same
 // code under plain `node --test`.
 
-/** What an entry is: a Neovim plugin, a native app, the web variant of an app, or a shared foundation. */
-export const KINDS = ['plugin', 'app', 'web', 'kit'] as const;
+/**
+ * What an entry is: a Neovim plugin, a native desktop app, the web variant of
+ * an app, an app for the phone, or a shared foundation.
+ */
+export const KINDS = ['plugin', 'app', 'web', 'mobile', 'kit'] as const;
 export type Kind = (typeof KINDS)[number];
 
-export const PLATFORMS = ['windows', 'linux', 'macos'] as const;
+/** Where an app runs: the desktop systems for an app, the phone systems for a phone app. */
+export const DESKTOP_PLATFORMS = ['windows', 'linux', 'macos'] as const;
+export const PHONE_PLATFORMS = ['android', 'ios'] as const;
+export const PLATFORMS = [...DESKTOP_PLATFORMS, ...PHONE_PLATFORMS] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
 /**
@@ -27,6 +33,12 @@ export interface RawEntry {
   variantOf?: string;
   platforms?: string[];
   stage?: string;
+  /** the entry whose repository holds this one, in a folder of its own (`dir`) */
+  in?: string;
+  /** that folder, relative to the root of the repository */
+  dir?: string;
+  /** the text the site reads for it, relative to the root of the repository; `<dir>/README.md` by default */
+  readme?: string;
 }
 
 export interface RawRegistry {
@@ -50,6 +62,12 @@ export interface Entry {
   platforms: Platform[];
   /** for an app; null for everything else */
   stage: Stage | null;
+  /** the repository (its checkout folder) the entry is read from: its own name, or the one `in` names */
+  repo: string;
+  /** the folder of the entry inside that repository; null for an entry that is a repository of its own */
+  dir: string | null;
+  /** where its README is, relative to the repository; null for `README.md` at the root of a repository of its own */
+  readme: string | null;
 }
 
 export function slugOf(name: string): string {
@@ -66,18 +84,36 @@ function isPlatform(v: string): v is Platform {
   return (PLATFORMS as readonly string[]).includes(v);
 }
 
+const isPhone = (p: Platform): boolean => (PHONE_PLATFORMS as readonly string[]).includes(p);
+
+/**
+ * A path inside a repository: segments of letters, digits, `.`, `_` and `-`,
+ * none of them `.` or `..`, no leading slash, no backslash. It becomes a path
+ * on the machine that builds, so nothing may lead out of the checkout.
+ */
+export function isRepoPath(p: unknown): p is string {
+  if (typeof p !== 'string' || p === '') return false;
+  return p.split('/').every((seg) => /^[\w.-]+$/.test(seg) && seg !== '.' && seg !== '..');
+}
+
 /**
  * Checks the whole file and returns its entries with every default applied.
  * Throws on the first problem, naming the entry: a typo in the one
  * hand-maintained list must fail the build, not ship as a missing page or a
  * link into nothing.
  *
- * - `kind` defaults to `plugin`; any other word than the four known ones is an error.
- * - A plugin's category comes from `categories`, an app's from `appCategories`;
- *   a kit may use either. A web variant names its app in `variantOf` and takes
- *   that app's category unless it states its own.
- * - `variantOf` is only for `web` and must name an entry of kind `app`.
- * - `family` ties a plugin, its app and its web variant together.
+ * - `kind` defaults to `plugin`; any other word than the five known ones is an error.
+ * - A plugin's category comes from `categories`, an app's (and a phone app's)
+ *   from `appCategories`; a kit may use either. A web variant names its app in
+ *   `variantOf` and takes that app's category unless it states its own; a
+ *   phone app may name one the same way.
+ * - `variantOf` is only for `web` (where it is required) and `mobile`, and
+ *   must name an entry of kind `app`.
+ * - `family` ties a plugin, its app and its web and phone variants together.
+ * - An app runs on desktop platforms, a phone app on phone platforms.
+ * - `in` and `dir` place an entry in a folder of another entry's repository
+ *   (the phone app inside the repository of its desktop app); `readme` names
+ *   the file its text comes from. Nothing of it is copied into this site.
  */
 export function validateRegistry(reg: RawRegistry): Entry[] {
   const pluginCats = new Set(Object.keys(reg.categories));
@@ -138,8 +174,8 @@ export function validateRegistry(reg: RawRegistry): Entry[] {
     let variantOf: string | null = null;
     let target: RawEntry | undefined;
     if (e.variantOf !== undefined) {
-      if (kind !== 'web') {
-        throw new Error(`registry: ${e.name} has variantOf but is not of kind "web"`);
+      if (kind !== 'web' && kind !== 'mobile') {
+        throw new Error(`registry: ${e.name} has variantOf but is not of kind "web" or "mobile"`);
       }
       target = byName.get(e.variantOf);
       if (!target || target === e || kindOf(target) !== 'app') {
@@ -153,7 +189,7 @@ export function validateRegistry(reg: RawRegistry): Entry[] {
     }
 
     const category =
-      kind === 'web' && e.category === undefined && target
+      (kind === 'web' || kind === 'mobile') && e.category === undefined && target
         ? categoryOf(target, 'app')
         : categoryOf(e, kind);
 
@@ -173,6 +209,38 @@ export function validateRegistry(reg: RawRegistry): Entry[] {
     if (platforms.length > 0 && kind === 'plugin') {
       throw new Error(`registry: ${e.name} is a plugin, platforms are for apps`);
     }
+    for (const p of platforms) {
+      if (kind === 'mobile' && !isPhone(p)) {
+        throw new Error(`registry: ${e.name} is a phone app, "${p}" is no phone platform`);
+      }
+      if (kind !== 'mobile' && isPhone(p)) {
+        throw new Error(`registry: ${e.name} (${kind}) runs on "${p}", which is for phone apps`);
+      }
+    }
+
+    let repo = e.name;
+    let dir: string | null = null;
+    if (e.in !== undefined || e.dir !== undefined) {
+      const host = e.in === undefined ? undefined : byName.get(e.in);
+      if (!host || host === e || host.in !== undefined) {
+        throw new Error(
+          `registry: ${e.name} is in "${e.in ?? ''}", which is no repository of its own here`,
+        );
+      }
+      if (!isRepoPath(e.dir)) {
+        throw new Error(
+          `registry: ${e.name} is in ${host.name} but names no folder there (dir "${String(e.dir ?? '')}")`,
+        );
+      }
+      repo = host.name;
+      dir = e.dir;
+    }
+    if (e.readme !== undefined && !isRepoPath(e.readme)) {
+      throw new Error(
+        `registry: ${e.name} has readme "${String(e.readme)}", no path in its repository`,
+      );
+    }
+    const readme = e.readme ?? (dir === null ? null : `${dir}/README.md`);
 
     let stage: Stage | null = null;
     if (kind === 'app') {
@@ -195,6 +263,9 @@ export function validateRegistry(reg: RawRegistry): Entry[] {
       variantOf,
       platforms,
       stage,
+      repo,
+      dir,
+      readme,
     };
   });
 }

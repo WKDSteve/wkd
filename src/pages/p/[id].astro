@@ -93,7 +93,7 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
       <p class="m-lede">{d.description}</p>
       <p class="m-actions" data-pagefind-ignore>
         <a class="m-btn" data-primary href={d.url} rel="noopener">Repository</a>
-        <a class="m-btn" href={`${d.url}#readme`} rel="noopener">README</a>
+        <a class="m-btn" href={d.readmeUrl} rel="noopener">README</a>
         {d.hasVimdoc && showsHead(profile, 'help') ? <a class="m-btn" href={href(`p/${plugin.id}/help`)} data-nav={`p/${plugin.id}/help`}>:help</a> : null}
       </p>
     </header>

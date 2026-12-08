@@ -64,22 +64,30 @@ export function kits<T extends AppLike>(items: readonly T[]): T[] {
   return items.filter((i) => i.kind === 'kit').sort(byName);
 }
 
+/** The web variants and then the phone apps that name `app` in `variantOf`, each sorted by name. */
+function variantsOfApp<T extends AppLike>(items: readonly T[], app: AppLike): T[] {
+  const of = (kind: Kind): T[] =>
+    items.filter((i) => i.kind === kind && i.variantOf === app.slug).sort(byName);
+  return [...of('web'), ...of('mobile')];
+}
+
 /**
  * The other forms of an app: the plugin of its family first, then its web
- * variants (named by `variantOf`, whatever their family says).
+ * variants and its phone apps (named by `variantOf`, whatever their family says).
  */
 export function otherForms<T extends AppLike>(items: readonly T[], app: AppLike): T[] {
   const plugins = items
     .filter((i) => i.kind === 'plugin' && app.family !== null && i.family === app.family)
     .sort(byName);
-  const web = items.filter((i) => i.kind === 'web' && i.variantOf === app.slug).sort(byName);
-  return [...plugins, ...web];
+  return [...plugins, ...variantsOfApp(items, app)];
 }
 
 const PLATFORM_LABELS: Record<Platform, string> = {
   windows: 'Windows',
   linux: 'Linux',
   macos: 'macOS',
+  android: 'Android',
+  ios: 'iOS',
 };
 
 export function platformLabel(p: Platform): string {
@@ -92,18 +100,22 @@ export function appMeta(platforms: readonly Platform[], tech: readonly string[])
 }
 
 /** The role a form plays in the variants block of an app page. */
-export type FormRole = 'native' | 'web' | 'plugin';
+export type FormRole = 'native' | 'web' | 'mobile' | 'plugin';
 
 export const FORM_LABELS: Record<FormRole, string> = {
   native: 'Native app',
   web: 'Web',
+  mobile: 'Phone',
   plugin: 'Neovim plugin',
 };
 
+const roleOf = (kind: Kind): Exclude<FormRole, 'native' | 'plugin'> =>
+  kind === 'mobile' ? 'mobile' : 'web';
+
 /**
  * Every form of the product an entry belongs to, the entry itself included:
- * the native app, then its web variants, then the plugin of its family. The
- * page of an app and the page of its web variant show the same list. Empty
+ * the native app, then its web variants and phone apps, then the plugin of its
+ * family. The page of an app and the pages of its variants show the same list. Empty
  * when the entry stands alone (a kit, an app with no other form), so the page
  * shows no block of one.
  */
@@ -111,16 +123,20 @@ export function variantsOf<T extends AppLike>(
   items: readonly T[],
   entry: AppLike,
 ): { role: FormRole; item: T }[] {
-  const appSlug = entry.kind === 'app' ? entry.slug : entry.kind === 'web' ? entry.variantOf : null;
+  const appSlug =
+    entry.kind === 'app'
+      ? entry.slug
+      : entry.kind === 'web' || entry.kind === 'mobile'
+        ? entry.variantOf
+        : null;
   const app = items.find((i) => i.kind === 'app' && i.slug === appSlug);
   if (!app) return [];
-  const web = items.filter((i) => i.kind === 'web' && i.variantOf === app.slug).sort(byName);
   const plugins = items
     .filter((i) => i.kind === 'plugin' && app.family !== null && i.family === app.family)
     .sort(byName);
   const forms = [
     { role: 'native' as const, item: app },
-    ...web.map((item) => ({ role: 'web' as const, item })),
+    ...variantsOfApp(items, app).map((item) => ({ role: roleOf(item.kind), item })),
     ...plugins.map((item) => ({ role: 'plugin' as const, item })),
   ];
   return forms.length > 1 ? forms : [];
@@ -158,6 +174,7 @@ export const KIND_LABELS: Record<Kind, string> = {
   plugin: 'Neovim plugin',
   app: 'App',
   web: 'Web variant',
+  mobile: 'Phone app',
   kit: 'Foundation',
 };
 
@@ -189,7 +206,7 @@ export function shortNote(note: string, max = NOTE_MAX): string {
 
 /**
  * The other forms of a plugin: the native apps of its family, each followed
- * by its web variants. Empty for a plugin without a family and for a family
+ * by its web variants and its phone apps. Empty for a plugin without a family and for a family
  * that has no member but the plugin, so its page shows no block and its tile
  * no mark. This is not a combo: a combo names plugins that work together, a
  * family the same product in another form.
@@ -202,15 +219,18 @@ export function alsoAs<T extends AppLike>(
   const apps = items.filter((i) => i.kind === 'app' && i.family === plugin.family).sort(byName);
   return apps.flatMap((app) => [
     { role: 'native' as const, item: app },
-    ...items
-      .filter((i) => i.kind === 'web' && i.variantOf === app.slug)
-      .sort(byName)
-      .map((item) => ({ role: 'web' as const, item })),
+    ...variantsOfApp(items, app).map((item) => ({ role: roleOf(item.kind), item })),
   ]);
 }
 
 /** The short mark of a tile: "app", "app · web", "plugin · web"; '' when there is no other form. */
 export function formMark(forms: readonly { kind: Kind }[]): string {
-  const words: Record<Kind, string> = { plugin: 'plugin', app: 'app', web: 'web', kit: 'kit' };
+  const words: Record<Kind, string> = {
+    plugin: 'plugin',
+    app: 'app',
+    web: 'web',
+    mobile: 'phone',
+    kit: 'kit',
+  };
   return [...new Set(forms.map((f) => words[f.kind]))].join(' · ');
 }

@@ -468,6 +468,24 @@
     color: var(--paper);
     outline: none;
   }
+  /* A link of the header stays on one line ("Native apps", "All projects"); the row wraps instead. */
+  .m-nav a {
+    white-space: nowrap;
+  }
+  /* The page of a presence: its link is marked by more than colour (WCAG 1.4.1). */
+  .m-header[data-scope] .m-nav a[aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+  /* The presence the page belongs to, after the brand: wkd/native. */
+  .m-brand-scope {
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .m-nav .m-all {
+    padding-inline: var(--s-3);
+  }
   .m-switch {
     font-family: var(--font-mono), monospace;
     text-transform: none;

@@ -136,6 +136,24 @@
     { "name": "testing-web", "kind": "web", "variantOf": "testing-desktop", "family": "testing" },
 
     {
+      "name": "tasks-mobile",
+      "kind": "mobile",
+      "variantOf": "tasks-desktop",
+      "family": "tasks",
+      "platforms": ["android"]
+    },
+    {
+      "name": "testing-mobile",
+      "kind": "mobile",
+      "variantOf": "testing-desktop",
+      "family": "testing",
+      "platforms": ["android"],
+      "in": "testing-desktop",
+      "dir": "mobile",
+      "readme": "docs/MOBILE.md"
+    },
+
+    {
       "name": "openinnvim",
       "kind": "app",
       "category": "system",

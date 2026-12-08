@@ -59,7 +59,8 @@ jobs:
           }
           export -f clone
           export OWNER="$(jq -r .owner src/data/registry.json)" RUNNER_TEMP
-          jq -r '.plugins[].name' src/data/registry.json | xargs -P 6 -I{} bash -c 'clone "$1"' _ {}
+          # An entry that lives in a folder of another repository ("in") has no repository to clone.
+          jq -r '.plugins[] | select(.in == null) | .name' src/data/registry.json | xargs -P 6 -I{} bash -c 'clone "$1"' _ {}
           echo "PLUGINS_DIR=$RUNNER_TEMP/repos" >> "$GITHUB_ENV"
 
       # Demo videos live on the orphan branch demo-assets (written by demos.yml);

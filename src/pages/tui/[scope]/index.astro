@@ -1,0 +1,58 @@
+---
+import { getCollection } from 'astro:content';
+import type { InferGetStaticPropsType } from 'astro';
+import Empty from '../../../components/Empty.astro';
+import { appMeta, KIND_LABELS } from '../../../lib/apps';
+import { categoryLabel } from '../../../lib/format';
+import { entryPage } from '../../../lib/nav';
+import { buildScopes } from '../../../lib/scope-build';
+import { inScope, OWN_PAGE, scopeSections } from '../../../lib/scopes';
+import { href } from '../../../lib/site';
+import Shell from '../../../skins/tui/Shell.astro';
+
+// The start page of a presence in the TUI skin: its entries as a listing,
+// the sidebar with only them and a way back to all projects.
+export async function getStaticPaths() {
+  const scopes = await buildScopes();
+  return scopes
+    .filter((s) => !OWN_PAGE.has(s.id))
+    .map((scope) => ({ params: { scope: scope.id }, props: { scope } }));
+}
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { scope } = Astro.props as Props;
+const items = (await getCollection('plugins')).map((e) => e.data);
+const members = inScope(items, scope);
+const sections = scopeSections(items, scope);
+const family = scope.kind === 'family';
+---
+
+<Shell page={scope.id} title={`${scope.kind === 'art' ? scope.title : `${scope.title} family`} — wkd`} description={`${scope.title} of one workshop.`} cmd={scope.id} scope={scope}>
+  <h1 class="tui-h1">{scope.title.toLowerCase()} · {members.length} {members.length === 1 ? 'repository' : 'repositories'}</h1>
+  <p class="tui-p tui-dim">{scope.lede}</p>
+
+  {members.length === 0 ? <Empty what="repositories" skin="tui" /> : null}
+  {
+    sections.map((s) => (
+      <section class="apps-section" aria-label={s.title} data-section={s.id}>
+        <h2 class="tui-h2">{s.id === 'main' && !family ? 'ls' : s.title.toLowerCase()}</h2>
+        <div class="tui-table">
+          {s.items.map((e, i) => {
+            const meta = appMeta(e.platforms, e.tech);
+            const kind = family ? `${KIND_LABELS[e.kind].toLowerCase()}, ` : '';
+            return (
+              <a href={href(entryPage(e), 'tui')} data-nav={entryPage(e)} data-cat={e.category} data-astro-prefetch>
+                <span class="idx">{String(i + 1).padStart(2, '0')}</span>
+                <span class="name" translate="no">{e.name}</span>
+                <span class="stat" data-status={e.status}>{e.status === 'unknown' ? '-' : e.status}</span>
+                <span class="cat">
+                  {kind}{categoryLabel(e.category).toLowerCase()} — {e.tagline}
+                  {meta ? ` [${meta}]` : ''}
+                </span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    ))
+  }
+</Shell>

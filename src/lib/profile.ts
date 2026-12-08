@@ -125,6 +125,7 @@ export const DEFAULT_TILES: Record<Kind, readonly Tile[]> = {
   plugin: ['features', 'help', 'tests', 'usedBy', 'updated'],
   app: ['version', 'platforms', 'tech', 'updated'],
   web: ['updated', 'commits'],
+  mobile: ['platforms', 'tech', 'updated'],
   kit: ['usedBy', 'updated'],
 };
 

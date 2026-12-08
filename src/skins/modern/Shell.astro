@@ -4,6 +4,7 @@ import Search from '../../components/Search.astro';
 import '../../styles/modern.css';
 import registry from '../../data/registry.json';
 import { builtAreas } from '../../lib/nav';
+import { type Scope, scopeLinks } from '../../lib/scopes';
 import { href, MODES } from '../../lib/site';
 
 interface Props {
@@ -12,8 +13,14 @@ interface Props {
   description: string;
   /** an error page: not indexed, no canonical address */
   error?: boolean;
+  /**
+   * The presence this page belongs to (/wkd/native/, /wkd/tasks/ …): the header
+   * then shows its own links and one button to all projects, and the search
+   * stays in it. Without one, the header of the whole workshop.
+   */
+  scope?: Scope | null;
 }
-const { page, title, description, error = false } = Astro.props;
+const { page, title, description, error = false, scope = null } = Astro.props;
 const tuiHref = href(page, 'tui');
 // The areas that have a page file; the brand is the link to the start page.
 // Only the keys are used: nothing is imported, a planned area without a page
@@ -21,26 +28,44 @@ const tuiHref = href(page, 'tui');
 const areas = builtAreas(Object.keys(import.meta.glob('../../pages/**/*.astro'))).filter(
   (a) => a.page !== '',
 );
+const links = scope ? scopeLinks(scope) : areas.map((a) => ({ page: a.page, label: a.label }));
+const current = (p: string): boolean =>
+  scope ? page === p : page === p || page.startsWith(`${p}/`);
 ---
 
 <Base skin="modern" page={page} title={title} description={description} noindex={error}>
   <slot name="head" slot="head" />
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="m-header">
-    <a class="m-brand" href={href('')} data-nav="" data-astro-prefetch>wkd</a>
-    <Search placeholder="search" />
-    <nav class="m-nav" aria-label="Site">
+  <header class="m-header" data-scope={scope?.id}>
+    {
+      scope ? (
+        <a class="m-brand" href={href(scope.id)} data-nav={scope.id} data-astro-prefetch>
+          wkd<span class="m-brand-scope">/{scope.id}</span>
+        </a>
+      ) : (
+        <a class="m-brand" href={href('')} data-nav="" data-astro-prefetch>wkd</a>
+      )
+    }
+    <Search placeholder={scope ? `search ${scope.id}` : 'search'} scope={scope?.id} />
+    <nav class="m-nav" aria-label={scope ? scope.title : 'Site'}>
       {
-        areas.map((a) => (
+        links.map((a) => (
           <a
             href={href(a.page)}
             data-nav={a.page}
-            aria-current={page === a.page || page.startsWith(`${a.page}/`) ? 'page' : undefined}
+            aria-current={current(a.page) ? 'page' : undefined}
             data-astro-prefetch
           >
             {a.label}
           </a>
         ))
+      }
+      {
+        scope ? (
+          <a class="m-btn m-all" href={href('')} data-nav="" data-all-projects data-astro-prefetch>
+            All projects
+          </a>
+        ) : null
       }
       <label class="m-select">
         <span class="visually-hidden">Color mode</span>
@@ -57,7 +82,7 @@ const areas = builtAreas(Object.keys(import.meta.glob('../../pages/**/*.astro'))
   </div>
   <main class="m-main" id="main"><slot /></main>
   <footer class="m-footer">
-    <span class="m-footer-name">Neovim plugins and native apps from one workshop</span>
+    <span class="m-footer-name">{scope ? `${scope.kind === 'art' ? scope.title : `The ${scope.title} family`}, part of one workshop` : 'Neovim plugins and native apps from one workshop'}</span>
     <span>MIT License</span>
     <a href={`https://github.com/${registry.owner}?tab=repositories`} rel="noopener">Source on GitHub</a>
   </footer>

@@ -223,6 +223,92 @@ describe('the built site in a browser', { skip }, () => {
     }
   });
 
+  // Every link of the page but the button to all projects, as paths.
+  const ownLinks = `JSON.stringify([...document.querySelectorAll('a[href]')]
+    .filter((a) => !a.hasAttribute('data-all-projects'))
+    .map((a) => new URL(a.getAttribute('href'), location.href).pathname))`;
+
+  test('a presence shows only its own repositories: no plugin among the apps, no app among the plugins', async () => {
+    for (const skin of ['', '/tui']) {
+      for (const art of ['native', 'desktop', 'mobile', 'web']) {
+        await p.goto(`${B}${skin}/${art}/`);
+        const links = JSON.parse(await p.eval(ownLinks));
+        const entries = links.filter((h) => /\/apps\/[^/]+\/$/.test(h));
+        assert.ok(entries.length > 0, `${skin}/${art}/ lists its entries`);
+        assert.deepEqual(
+          links.filter((h) => /\/(p|nvim|activity|play)\//.test(h) || /\/wkd\/(tui\/)?$/.test(h)),
+          [],
+          `${skin}/${art}/ links to nothing of the rest but by its button`,
+        );
+        if (art === 'web')
+          assert.ok(
+            entries.every((h) => /-web\/$/.test(h)),
+            entries.join(' '),
+          );
+        if (art === 'mobile')
+          assert.ok(
+            entries.every((h) => /-mobile\/$/.test(h)),
+            entries.join(' '),
+          );
+        if (art === 'desktop') {
+          assert.deepEqual(
+            entries.filter((h) => /-(web|mobile)\/$/.test(h)),
+            [],
+            'the desktop has no web variant and no phone app',
+          );
+        }
+        const all = JSON.parse(
+          await p.eval(
+            `JSON.stringify([...document.querySelectorAll('a[data-all-projects]')].map((a) => new URL(a.getAttribute('href'), location.href).pathname))`,
+          ),
+        );
+        assert.deepEqual(all, [`/wkd${skin}/`], `${skin}/${art}/ has one button to all projects`);
+      }
+      await p.goto(`${B}${skin}/nvim/`);
+      const links = JSON.parse(await p.eval(ownLinks));
+      assert.ok(
+        links.some((h) => /\/p\/[^/]+\/$/.test(h)),
+        'the plugins are listed',
+      );
+      assert.deepEqual(
+        links.filter((h) => /\/apps\//.test(h)),
+        [],
+        `${skin}/nvim/ links to no app`,
+      );
+    }
+    // appkit and lib.nvim are the foundation of their art, in a section of its own at the end.
+    await p.goto(`${B}/desktop/`);
+    assert.equal(
+      await p.eval(
+        `[...document.querySelectorAll('[data-section]')].map((s) => s.dataset.section).join(' ')`,
+      ),
+      'main foundation',
+    );
+    assert.ok(await p.eval(`!!${$('[data-section=foundation] a[href$="/apps/appkit/"]')}`));
+    await p.goto(`${B}/nvim/`);
+    assert.ok(await p.eval(`!!${$('[data-section=foundation] a[href$="/p/lib/"]')}`));
+  });
+
+  test('without script the button of a presence leads to all projects', async () => {
+    await p.noScript(true);
+    try {
+      await p.goto(`${B}/native/`);
+      const { root } = (await p.send('DOM.getDocument', { depth: 0 })).result;
+      const found = await p.send('DOM.querySelector', {
+        nodeId: root.nodeId,
+        selector: 'header a[data-all-projects]',
+      });
+      assert.ok(found.result.nodeId, 'the button is there');
+      const attrs = (await p.send('DOM.getAttributes', { nodeId: found.result.nodeId })).result
+        .attributes;
+      assert.equal(attrs[attrs.indexOf('href') + 1], '/wkd/');
+      const box = await p.send('DOM.getBoxModel', { nodeId: found.result.nodeId });
+      assert.ok(box.result.model.height >= 24, 'and has a size');
+    } finally {
+      await p.noScript(false);
+    }
+  });
+
   test('no page scrolls sideways on a phone or a tablet', async () => {
     const paths = [
       '/',
@@ -312,7 +398,7 @@ describe('the built site in a browser', { skip }, () => {
     );
     const apps = await search('app: tasks');
     assert.ok(apps.hits.length > 0, apps.status);
-    for (const h of apps.hits) assert.match(h, /^(app|web|foundation)/);
+    for (const h of apps.hits) assert.match(h, /^(app|web|phone app|foundation)/);
     const none = await search('app: zzzzqqq');
     assert.equal(none.hits.length, 0);
     await p.escape();

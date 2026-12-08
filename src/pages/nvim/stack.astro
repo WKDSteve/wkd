@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import FamilyTree from '../../components/FamilyTree.astro';
 import { categoryLabel } from '../../lib/format';
+import { ARTS, scopeById } from '../../lib/scopes';
 import { href } from '../../lib/site';
 import { buildStack, foundations, treeLayout } from '../../lib/stack';
 import Shell from '../../skins/modern/Shell.astro';
@@ -15,7 +16,7 @@ const name = (slug: string): string => nodes.find((n) => n.slug === slug)?.name 
 const tree = treeLayout(nodes);
 ---
 
-<Shell page="nvim/stack" title="Stack — wkd" description="Which plugins build on which: the require() graph of the family.">
+<Shell scope={scopeById(ARTS, 'nvim')} page="nvim/stack" title="Stack — wkd" description="Which plugins build on which: the require() graph of the family.">
   <section class="m-hero">
     <p class="m-kicker"><b>{edges} require() edges</b> · {nodes.length} plugins · read from every lua/ tree</p>
     <h1 class="display" data-kinetic>One <b>stack</b>.</h1>

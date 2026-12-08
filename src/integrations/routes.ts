@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import { builtAreas, MOVED, movedEntries, routeProblems } from '../lib/nav';
 import { type RawRegistry, validateRegistry } from '../lib/registry';
+import { ARTS } from '../lib/scopes';
 
 /** Every .astro file under a directory, as paths relative to it with forward slashes. */
 function astroFiles(dir: string): string[] {
@@ -49,7 +50,7 @@ export function routesIntegration(): AstroIntegration {
         // to miss here.
         const root = resolve(process.env.PLUGINS_DIR ?? '..');
         const built = validateRegistry(registry).filter((e) =>
-          existsSync(join(root, e.name, '.git')),
+          existsSync(join(root, e.repo, '.git')),
         );
         const pluginSlugs = built.filter((e) => e.kind === 'plugin').map((e) => e.slug);
         // Every entry that is no plugin had a page under p/ before the apps
@@ -64,6 +65,7 @@ export function routesIntegration(): AstroIntegration {
           pluginSlugs,
           areas,
           moved,
+          scopes: ARTS.map((s) => s.id),
         });
         if (problems.length > 0) {
           for (const p of problems) logger.error(p);
@@ -72,7 +74,7 @@ export function routesIntegration(): AstroIntegration {
           );
         }
         logger.info(
-          `${pluginSlugs.length} plugin pages, ${areas.length} areas and ${Object.keys(moved).length} moved address(es) are in place, in both skins`,
+          `${pluginSlugs.length} plugin pages, ${areas.length} areas, ${ARTS.length} presences and ${Object.keys(moved).length} moved address(es) are in place, in both skins`,
         );
       },
     },

@@ -1,7 +1,7 @@
 // The two areas an entry can belong to, and how a search names them. Free of
 // imports on purpose: the client bundle and test/areas.test.ts both use it.
 
-/** An app, a web variant and a kit are all in the apps area. */
+/** An app, a web variant, a phone app and a kit are all in the apps area. */
 export type EntryArea = 'plugins' | 'apps';
 
 export const AREA_LABELS: Record<EntryArea, string> = { plugins: 'Plugins', apps: 'Apps' };
@@ -15,7 +15,7 @@ export const AREA_MARKS: Record<EntryArea, string> = { plugins: 'plugin', apps: 
  */
 export const AREA_KINDS: Record<EntryArea, readonly string[]> = {
   plugins: ['plugin', 'help'],
-  apps: ['app', 'web', 'kit'],
+  apps: ['app', 'web', 'mobile', 'kit'],
 };
 
 export function areaOfKind(kind: string): EntryArea {
@@ -27,6 +27,7 @@ const KIND_WORDS: Record<string, string> = {
   plugin: 'plugin',
   app: 'app',
   web: 'web variant',
+  mobile: 'phone app',
   kit: 'foundation',
   help: 'plugin help',
   play: 'play',

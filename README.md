@@ -23,12 +23,28 @@ the same page in the other skin; `src/scripts/prefs.ts` remembers the choice in
 | Area | Address | What is there |
 |---|---|---|
 | Start | `/wkd/` | the way into the workshop: figures over plugins and apps (`src/lib/start.ts`), the ticker over all repositories, a door to the plugins and one to the apps (a count and three examples each), the strip of the play area, the latest commits with the mark of their area |
-| Neovim plugins | `/wkd/nvim/` | the roster with its category filter, Tree and Orbit; a tile says when the plugin also exists as an app or a web file; the stack at `/wkd/nvim/stack/` |
+| Neovim plugins | `/wkd/nvim/` | the presence of the plugins (below): the roster with its category filter, Tree and Orbit, lib.nvim as their foundation at the end; a tile says when the plugin also exists as an app or a web file; the stack at `/wkd/nvim/stack/` |
+| Native apps | `/wkd/native/` | a presence: the desktop and the phone apps, appkit as their foundation at the end |
+| Desktop apps | `/wkd/desktop/` | a presence: the desktop apps, appkit as their foundation at the end |
+| Phone apps | `/wkd/mobile/` | a presence: the apps for the phone (tasks mobil, testing mobil) |
+| Web variants | `/wkd/web/` | a presence: the apps as a page in the browser; a web variant is only here |
 | Apps | `/wkd/apps/` | tiles with icon, status, platforms and tech, by `stage`: ready to show, companions of the plugins, in the making; the kits at the end; a category filter over all of them |
 | A plugin | `/wkd/p/<slug>/` | its page, opened by its tiles (figures read from the repository), with a block "Also as" when its family has an app or a web variant; its help at `/wkd/p/<slug>/help/` |
 | An app, a web variant or a kit | `/wkd/apps/<slug>/` | screenshots first, then its tiles, then how to get it (newest version tag, the rolling build `latest`, the install block of the README), the variants (native, web, plugin) and the latest commits; its page profile (`.wkd.json`, below) can reorder all of it; no `lazy.nvim` spec, no `:help` |
 | Play | `/wkd/play/` | experiments, as a list (`src/lib/play.ts`): today the fight. In the TUI skin the list links to the modern page |
 | Activity | `/wkd/activity/` | every recent commit, each line with the mark of its area; a filter All, Plugins, Apps in pure CSS (`src/components/AreaFilter.astro`). `/wkd/activity/#area-apps` opens it on one area, and so does `:log apps` in the TUI skin |
+
+**Presences.** A part of the workshop can be shown on its own: one presence per art (`native`, `desktop`, `mobile`,
+`web`, `nvim`), each with its start page at `/wkd/<art>/` (and `/wkd/tui/<art>/`), on which nothing of the rest is seen
+but the button "All projects" (a plain link to `/wkd/`, so it works without script). Its header, or the sidebar of the
+TUI skin, lists only its own pages and entries. Which entry belongs to which art comes from its `kind` in the registry:
+`native` is `desktop` and `mobile` together, an entry has exactly one kind (a web variant is only under `web`), and a
+kit or the plugin of the category `foundation` (appkit, lib.nvim) is the foundation of its art, in a section of its
+own at the end. A presence is a list: the entries keep their one page each (`/wkd/p/<slug>/`, `/wkd/apps/<slug>/`). All
+presences are built in the same build as the rest (`src/pages/[scope]/`; `nvim` keeps its own page), so a presence of
+its own domain later is a question of the deploy only. The rules are in `src/lib/scopes.ts` (tested by
+`test/scopes.test.ts`). A presence whose name would cover an address the site already has (`apps`, `p`, `play`, a
+folder of `public/` …) fails the build with the name and the address.
 
 Every page exists in both skins (`test/nav.test.ts` holds each modern page to a twin under
 `src/pages/tui/`). The areas are listed in `src/lib/nav.ts` (`AREAS`); the header of the modern
@@ -101,11 +117,13 @@ not shown (it is in German, this site is English).
   | Field | Meaning |
   |---|---|
   | `name` | the repository name |
-  | `kind` | `plugin` (the default), `app` (a native app), `web` (the web variant of an app) or `kit` (a shared foundation); any other word fails the build |
+  | `kind` | `plugin` (the default), `app` (a native desktop app), `web` (the web variant of an app), `mobile` (an app for the phone) or `kit` (a shared foundation); any other word fails the build |
   | `category` | from `categories` for a plugin, from `appCategories` for an app, from either for a kit; a web variant takes its app's |
   | `family` | ties a plugin, its app and its web variant together (`tasks.nvim`, `tasks-desktop`, `tasks-web`) |
-  | `variantOf` | for `web` only: the app it is a variant of, which must be an entry here |
-  | `platforms` | for apps: `windows`, `linux`, `macos`; stated, never derived |
+  | `variantOf` | for `web` (required) and `mobile`: the app it is a variant of, which must be an entry here |
+  | `platforms` | for apps: `windows`, `linux`, `macos`; for phone apps `android`, `ios`; stated, never derived |
+  | `in`, `dir` | for an entry that lives in a folder of another entry's repository (testing mobil is `mobile/` of testing-desktop): that entry and the folder. Its page reads the folder (build files, `.wkd.json`) and the commits that touched it; its icon sits with the repository's (`assets/icons/<id>/`); it has no address of its own on GitHub but the folder, and the deploy clones only the repository |
+  | `readme` | where the text of such an entry is, relative to the repository (`docs/MOBILE.md`); `<dir>/README.md` by default |
   | `stage` | required for an app, on nothing else: `showcase`, `companion` or `building`, the section of the apps page |
 
   The rules are in `src/lib/registry.ts` (`validateRegistry`), which the loader runs when it

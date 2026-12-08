@@ -1,0 +1,41 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { appMeta, KIND_LABELS } from '../lib/apps';
+import { categoryLabel } from '../lib/format';
+import { entryPage } from '../lib/nav';
+import { BASE, href } from '../lib/site';
+
+// One entry as a tile of the modern skin, whatever its kind: the page of a
+// presence lists plugins, apps, web variants and phone apps side by side.
+interface Props {
+  entry: CollectionEntry<'plugins'>['data'];
+  /** say what kind it is (on the page of a family, where kinds mix); an art says it once for all */
+  showKind?: boolean;
+}
+const { entry: e, showKind = false } = Astro.props;
+const page = entryPage(e);
+const meta = appMeta(e.platforms, e.tech);
+---
+
+<article class="m-card m-app" data-cat={e.category} data-kind={e.kind}>
+  <p class="m-card-head">
+    <span class="m-card-cat">
+      {showKind ? `${KIND_LABELS[e.kind]} · ` : ''}{categoryLabel(e.category)}
+    </span>
+    {e.status !== 'unknown' ? <span class="m-status" data-status={e.status}>{e.status}</span> : null}
+  </p>
+  <div class="m-app-title">
+    {
+      e.icon ? (
+        <img class="m-app-icon" src={`${BASE}${e.icon}`} alt="" width="128" height="128" loading="lazy" />
+      ) : (
+        <span class="m-app-icon m-app-noicon" aria-hidden="true">{e.name.charAt(0)}</span>
+      )
+    }
+    <a class="m-app-link m-card-name" translate="no" href={href(page)} data-nav={page} data-astro-prefetch>
+      {e.name}
+    </a>
+  </div>
+  <p class="m-card-tag">{e.tagline}</p>
+  {meta ? <p class="m-app-meta">{meta}</p> : null}
+</article>

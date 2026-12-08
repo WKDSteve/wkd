@@ -1,0 +1,53 @@
+---
+import { getCollection } from 'astro:content';
+import type { InferGetStaticPropsType } from 'astro';
+import Empty from '../../components/Empty.astro';
+import EntryCard from '../../components/EntryCard.astro';
+import { buildScopes } from '../../lib/scope-build';
+import { inScope, OWN_PAGE, scopeSections } from '../../lib/scopes';
+import Shell from '../../skins/modern/Shell.astro';
+
+// The start page of a presence (/wkd/native/, /wkd/web/ …): only its entries,
+// and one button to all projects in the header. The entries keep their own
+// pages (/wkd/apps/<slug>/, /wkd/p/<slug>/); a presence is a list, not a copy.
+// An art with a page of its own (nvim) is built from that page instead.
+export async function getStaticPaths() {
+  const scopes = await buildScopes();
+  return scopes
+    .filter((s) => !OWN_PAGE.has(s.id))
+    .map((scope) => ({ params: { scope: scope.id }, props: { scope } }));
+}
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { scope } = Astro.props as Props;
+const items = (await getCollection('plugins')).map((e) => e.data);
+const members = inScope(items, scope);
+const sections = scopeSections(items, scope);
+const family = scope.kind === 'family';
+const description = `${scope.title}: ${members.length} ${members.length === 1 ? 'repository' : 'repositories'} of one workshop, read from the source.`;
+---
+
+<Shell page={scope.id} title={`${scope.kind === 'art' ? scope.title : `${scope.title} family`} — wkd`} description={description} scope={scope}>
+  <section class="m-hero">
+    <p class="m-kicker">
+      <b>{members.length} {members.length === 1 ? 'repository' : 'repositories'}</b> · read from the source
+    </p>
+    <h1 class="display" data-kinetic>{scope.title}</h1>
+    <p class="m-lede">{scope.lede}</p>
+  </section>
+
+  <div class="scope-sections">
+    {members.length === 0 ? <Empty what="repositories" skin="modern" /> : null}
+    {
+      sections.map((s) => (
+        <section class="apps-section" aria-labelledby={`sec-${s.id}`} data-section={s.id}>
+          <header class="m-apps-head">
+            <h2 class="m-h2" id={`sec-${s.id}`}>{s.id === 'main' && !family ? 'Repositories' : s.title}</h2>
+          </header>
+          <div class="roster">
+            {s.items.map((e) => <EntryCard entry={e} showKind={family} />)}
+          </div>
+        </section>
+      ))
+    }
+  </div>
+</Shell>

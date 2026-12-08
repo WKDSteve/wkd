@@ -5,6 +5,7 @@ import CommitLine from '../../../components/CommitLine.astro';
 import Empty from '../../../components/Empty.astro';
 import { alsoAs, formMark } from '../../../lib/apps';
 import { approx, byDateDesc, categoryLabel, pad2 } from '../../../lib/format';
+import { ARTS, FOUNDATION_CATEGORY, scopeById } from '../../../lib/scopes';
 import { href } from '../../../lib/site';
 import Shell from '../../../skins/tui/Shell.astro';
 
@@ -16,6 +17,10 @@ const plugins = entries
   .sort((a, b) => a.data.name.localeCompare(b.data.name));
 const pluginIds = new Set(plugins.map((p) => p.id));
 const pluginCount = plugins.length;
+// The roster, and lib.nvim in a section of its own at the end (the foundation of the presence).
+const scope = scopeById(ARTS, 'nvim');
+const roster = plugins.filter((p) => p.data.category !== FOUNDATION_CATEGORY);
+const foundation = plugins.filter((p) => p.data.category === FOUNDATION_CATEGORY);
 const activity = (await getCollection('activity'))
   .filter((c) => pluginIds.has(c.data.plugin))
   .sort(byDateDesc)
@@ -26,7 +31,7 @@ const markOf = new Map(
 );
 const features = plugins.reduce((n, p) => n + p.data.featureCount, 0);
 const counts: Record<string, number> = {};
-for (const p of plugins) counts[p.data.category] = (counts[p.data.category] ?? 0) + 1;
+for (const p of roster) counts[p.data.category] = (counts[p.data.category] ?? 0) + 1;
 // figlet -f Slant wkd
 const banner = [
   '           __       __',
@@ -37,7 +42,7 @@ const banner = [
 ].join('\n');
 ---
 
-<Shell page="nvim" title="wkd — a family of Neovim plugins" description={`${pluginCount} Neovim plugins, one family.`} cmd="ls">
+<Shell page="nvim" title="wkd — a family of Neovim plugins" description={`${pluginCount} Neovim plugins, one family.`} cmd="ls" scope={scope}>
   <pre class="banner" translate="no" aria-hidden="true" tabindex="-1">{banner}</pre>
   <h1 class="tui-h1">{pluginCount} plugins · {approx(features)} features · one family</h1>
   <p class="tui-p tui-dim">
@@ -53,7 +58,7 @@ const banner = [
     {plugins.length === 0 ? <Empty what="plugins" skin="tui" /> : null}
     <div class="tui-table">
       {
-        plugins.map((p, i) => (
+        roster.map((p, i) => (
           <a href={href(`p/${p.id}`, 'tui')} data-nav={`p/${p.id}`} data-cat={p.data.category} data-astro-prefetch>
             <span class="idx">{pad2(i + 1)}</span>
             <span class="name" translate="no">{p.data.name}</span>
@@ -67,6 +72,29 @@ const banner = [
       }
     </div>
   </div>
+
+  {
+    foundation.length > 0 ? (
+      <section class="apps-section" aria-label="foundation" data-section="foundation">
+        <h2 class="tui-h2">foundation</h2>
+        <div class="tui-table">
+          {
+            foundation.map((p, i) => (
+              <a href={href(`p/${p.id}`, 'tui')} data-nav={`p/${p.id}`} data-cat={p.data.category} data-astro-prefetch>
+                <span class="idx">{pad2(roster.length + i + 1)}</span>
+                <span class="name" translate="no">{p.data.name}</span>
+                <span class="stat" data-status={p.data.status}>{p.data.status}</span>
+                <span class="cat">
+                  {categoryLabel(p.data.category).toLowerCase()} — {p.data.tagline}
+                  {markOf.get(p.id) ? ` (also: ${markOf.get(p.id)})` : ''}
+                </span>
+              </a>
+            ))
+          }
+        </div>
+      </section>
+    ) : null
+  }
 
   <h2 class="tui-h2">git log --all --oneline</h2>
   <ol class="tui-list">

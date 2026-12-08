@@ -78,13 +78,14 @@ const goodFiles = (): Record<string, string> => ({
   'tui/stack/index.html': moved('/wkd/tui/nvim/stack/'),
 });
 
-const check = (files: Record<string, string>): string[] =>
+const check = (files: Record<string, string>, scopes: string[] = []): string[] =>
   routeProblems({
     ...build(files),
     base: '/wkd/',
     pluginSlugs: ['cascade'],
     areas: AREAS.filter((a) => a.page === '' || a.page === 'nvim'),
     moved: { stack: 'nvim/stack' },
+    scopes,
   });
 
 test('a build with every linked address has no problem', () => {
@@ -103,6 +104,15 @@ test('an area the navigation shows must have its page in both skins', () => {
   const files = goodFiles();
   delete files['tui/nvim/index.html'];
   assert.deepEqual(check(files), ['area "Plugins" has no page: tui/nvim/index.html']);
+});
+
+test('a presence must have its start page in both skins', () => {
+  const files = { ...goodFiles(), 'native/index.html': '', 'tui/native/index.html': '' };
+  assert.deepEqual(check(files, ['native']), []);
+  delete files['tui/native/index.html'];
+  assert.deepEqual(check(files, ['native']), [
+    'presence "native" has no page: tui/native/index.html',
+  ]);
 });
 
 test('a moved address must still answer, send on to the right skin and name a canonical', () => {
