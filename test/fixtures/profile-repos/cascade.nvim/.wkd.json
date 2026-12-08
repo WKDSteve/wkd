@@ -5,7 +5,28 @@
   "hide": ["banner"],
   "highlight": ["install"],
   "tiles": ["features", "help", "usedBy"],
-  "head": { "statusNote": false, "help": false },
-  "commits": { "limit": 3, "types": ["feat", "fix"] },
-  "docs": { "exclude": ["BINDINGS.md", "CONTRIB*", "FEATURES.md"], "first": ["quickstart.md"] }
+  "head": {
+    "statusNote": false,
+    "help": false
+  },
+  "commits": {
+    "limit": 3,
+    "types": ["feat", "fix"]
+  },
+  "docs": {
+    "exclude": ["BINDINGS.md", "CONTRIB*", "FEATURES.md"],
+    "first": ["quickstart.md"]
+  },
+  "diagrams": [
+    {
+      "file": "docs/diagrams/flow.mmd",
+      "title": "How a keypress becomes a result",
+      "alt": "A keypress goes through the keymap into the queue and the runner; a cached result is used, else a worker makes one, and the statusline shows it."
+    },
+    {
+      "file": "docs/diagrams/layers.mmd",
+      "title": "The layers",
+      "alt": "The api calls the core, the core keeps its data in the store."
+    }
+  ]
 }

@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
 import Connections from '../../components/Connections.astro';
 import Demo from '../../components/Demo.astro';
+import Diagrams from '../../components/Diagrams.astro';
 import GraphPicture from '../../components/GraphPicture.astro';
 import Moved from '../../components/Moved.astro';
 import RecentCommits from '../../components/RecentCommits.astro';
@@ -54,6 +55,7 @@ const present = new Set<Block>(['install', 'docs', 'commits']);
 if (d.demos.length > 0) present.add('demo');
 if (d.shots.length > 0) present.add('shots');
 if (d.connections || d.graph) present.add('connections');
+if (d.diagrams.length > 0) present.add('diagrams');
 if (also.length > 0) present.add('variants');
 if (combos.length > 0) present.add('combos');
 if (d.banner) present.add('banner');
@@ -138,6 +140,7 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
                 ) : null
               ) : null
             }
+            {b === 'diagrams' ? <Diagrams diagrams={d.diagrams} /> : null}
             {
               b === 'install' ? (
                 <section data-pagefind-ignore>

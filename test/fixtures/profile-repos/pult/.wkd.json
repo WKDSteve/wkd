@@ -3,6 +3,22 @@
   "order": ["docs", "install"],
   "end": ["shots"],
   "highlight": ["docs"],
-  "head": { "statusNote": false },
-  "docs": { "exclude": ["PHASE-*"] }
+  "head": {
+    "statusNote": false
+  },
+  "docs": {
+    "exclude": ["PHASE-*"]
+  },
+  "diagrams": [
+    {
+      "file": "docs/diagrams/missing.mmd",
+      "title": "Not there",
+      "alt": "This file does not exist in the fixture."
+    },
+    {
+      "file": "docs/diagrams/broken.mmd",
+      "title": "Cannot be drawn",
+      "alt": "This file is no Mermaid."
+    }
+  ]
 }

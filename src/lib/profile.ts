@@ -8,9 +8,11 @@
 // pageBlocks(), so they cannot drift apart.
 //
 // A profile only chooses and orders what the site already reads from the
-// repository. It carries no text that ends up on the page and no markup: every
-// value is a block name, a number, a boolean, a commit type or a file name, and
-// anything else fails the build with the file and the field.
+// repository. It carries no markup: every value is a block name, a number, a
+// boolean, a commit type or a file name, and anything else fails the build with
+// the file and the field. The one text it brings to the page is the caption and
+// the text alternative of a diagram: a line of plain text each, which the page
+// escapes.
 
 import type { Kind } from './registry';
 
@@ -40,6 +42,7 @@ export const PROFILE_FIELDS = [
   'head',
   'commits',
   'docs',
+  'diagrams',
 ] as const;
 /** The fields of the sections of a profile. */
 export const HEAD_FIELDS = ['statusNote', 'help'] as const;
@@ -49,6 +52,25 @@ export const DOCS_FIELDS = ['exclude', 'first'] as const;
 export const COMMIT_TYPE_RE = /^[a-z]{1,20}$/;
 export const DOCS_EXCLUDE_RE = /^[\w.*-]{1,100}$/;
 export const DOCS_FIRST_RE = /^[\w.-]{1,100}\.md$/;
+
+/** The fields of one entry of `diagrams`: the Mermaid file, its caption and its text alternative. */
+export const DIAGRAM_FIELDS = ['file', 'title', 'alt'] as const;
+/** How many diagrams a page shows at most: each is a picture of one point, not a gallery. */
+export const DIAGRAMS_MAX = 3;
+/**
+ * A diagram file: a path below the folder of the profile, with `/` between the parts, ending in `.mmd`. No part
+ * starts with a dot, so there is no `..` and no hidden folder; no drive, no leading `/` and no `\`, so it cannot leave
+ * the repository by its spelling (the loader also refuses a link that points out of it).
+ */
+export const DIAGRAM_FILE_RE = /^[\w-][\w.-]*(?:\/[\w-][\w.-]*)*\.mmd$/;
+export const DIAGRAM_FILE_MAX = 200;
+/**
+ * The caption and the text alternative of a diagram: one line of plain text, trimmed, without `<` (no markup) and
+ * without control characters. They are the only text a profile brings to the page, and the page escapes them.
+ */
+export const DIAGRAM_TEXT_RE = /^[^\s\p{Cc}<](?:[^\p{Cc}<]*[^\s\p{Cc}<])?$/u;
+export const DIAGRAM_TITLE_MAX = 80;
+export const DIAGRAM_ALT_MAX = 400;
 
 /** The blocks of a repository page below its head, in no particular order. */
 export const BLOCKS = [
@@ -62,6 +84,7 @@ export const BLOCKS = [
   'commits',
   'combos',
   'banner',
+  'diagrams',
 ] as const;
 export type Block = (typeof BLOCKS)[number];
 
@@ -70,14 +93,7 @@ export type Block = (typeof BLOCKS)[number];
  * profile naming one gets a clear message instead of "unknown block"; each
  * one moves to BLOCKS when it is built.
  */
-export const PLANNED_BLOCKS = [
-  'core',
-  'highlight',
-  'diagram',
-  'related',
-  'commands',
-  'open',
-] as const;
+export const PLANNED_BLOCKS = ['core', 'highlight', 'related', 'commands', 'open'] as const;
 
 /** The two layouts a repository page has: the plugin page and the page of an app, a web variant or a kit. */
 export type PageKind = 'plugin' | 'app';
@@ -89,7 +105,7 @@ export function pageKind(kind: Kind): PageKind {
 /** The blocks each kind of page has; a profile that names another one is wrong. */
 export const PAGE_BLOCKS: Record<PageKind, readonly Block[]> = {
   plugin: BLOCKS,
-  app: ['tiles', 'shots', 'connections', 'install', 'docs', 'variants', 'commits'],
+  app: ['tiles', 'shots', 'connections', 'diagrams', 'install', 'docs', 'variants', 'commits'],
 };
 
 /**
@@ -107,6 +123,7 @@ const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>
       'demo',
       'shots',
       'connections',
+      'diagrams',
       'install',
       'docs',
       'variants',
@@ -114,7 +131,7 @@ const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>
       'combos',
       'banner',
     ],
-    app: ['shots', 'tiles', 'connections', 'install', 'variants', 'docs', 'commits'],
+    app: ['shots', 'tiles', 'connections', 'diagrams', 'install', 'variants', 'docs', 'commits'],
   },
   tui: {
     plugin: [
@@ -122,13 +139,14 @@ const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>
       'demo',
       'shots',
       'connections',
+      'diagrams',
       'install',
       'variants',
       'docs',
       'commits',
       'combos',
     ],
-    app: ['shots', 'tiles', 'connections', 'install', 'variants', 'docs', 'commits'],
+    app: ['shots', 'tiles', 'connections', 'diagrams', 'install', 'variants', 'docs', 'commits'],
   },
 };
 
@@ -210,6 +228,18 @@ export interface Profile {
     /** files of docs/ listed first, in this order (the way in) */
     first: string[];
   };
+  /** the diagrams of the block "diagrams", in this order; empty without one */
+  diagrams: ProfileDiagram[];
+}
+
+/** One diagram a profile asks for: a Mermaid file of the repository, drawn at build time (src/lib/diagrams.ts). */
+export interface ProfileDiagram {
+  /** the Mermaid file, relative to the folder of the profile */
+  file: string;
+  /** the caption */
+  title: string;
+  /** what the diagram says, in a sentence or two: for a screen reader and for whoever cannot see the picture */
+  alt: string;
 }
 
 type Raw = Record<string, unknown>;
@@ -371,6 +401,42 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
       fail('docs.first', `"${f}" is excluded (docs.exclude)`);
   }
 
+  const diagrams: ProfileDiagram[] = [];
+  if (r.diagrams !== undefined) {
+    if (!Array.isArray(r.diagrams)) fail('diagrams', 'a list of diagrams ({ file, title, alt })');
+    const list = r.diagrams as unknown[];
+    if (list.length === 0) fail('diagrams', 'an empty list shows no diagram; leave it out');
+    if (list.length > DIAGRAMS_MAX) fail('diagrams', `at most ${DIAGRAMS_MAX} diagrams`);
+    if (hide.includes('diagrams')) fail('diagrams', 'the block "diagrams" is hidden (hide)');
+    for (const [i, item] of list.entries()) {
+      const at = `diagrams[${i}]`;
+      if (!isObject(item)) return fail(at, 'an object { file, title, alt }');
+      onlyKeys(at, item, DIAGRAM_FIELDS);
+      const text = (key: 'file' | 'title' | 'alt', re: RegExp, max: number, what: string) => {
+        const v = item[key];
+        if (typeof v !== 'string' || [...v].length > max || !re.test(v)) {
+          fail(
+            `${at}.${key}`,
+            `${what}, at most ${max} characters; is ${JSON.stringify(v ?? null)}`,
+          );
+        }
+        return v as string;
+      };
+      const file = text(
+        'file',
+        DIAGRAM_FILE_RE,
+        DIAGRAM_FILE_MAX,
+        'a .mmd file below the folder of the profile (docs/diagrams/flow.mmd)',
+      );
+      if (diagrams.some((d) => d.file === file)) fail(`${at}.file`, `"${file}" is listed twice`);
+      diagrams.push({
+        file,
+        title: text('title', DIAGRAM_TEXT_RE, DIAGRAM_TITLE_MAX, 'one line of plain text'),
+        alt: text('alt', DIAGRAM_TEXT_RE, DIAGRAM_ALT_MAX, 'one line of plain text'),
+      });
+    }
+  }
+
   return {
     order,
     end,
@@ -383,6 +449,7 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
     },
     commits: { limit, types },
     docs: { exclude, first },
+    diagrams,
   };
 }
 

@@ -165,7 +165,8 @@ five screenshots in `public/shots/<slug>/` with a `shots.json` (a list of
 
 A repository cuts its page here to size with a small file at its root, `.wkd.json`. Without one its page is the
 page every repository of its kind gets. The profile only chooses and orders what the site already reads from the
-repository; it holds no text that ends up on the page and no markup. It is checked when the site is built
+repository; it holds no markup, and no text that ends up on the page but the caption and the text alternative of a
+diagram (one line of plain text each). It is checked when the site is built
 (`validateProfile` in `src/lib/profile.ts`, tested by `test/profile.test.ts`): an unknown field, block or value fails
 the build with the file and the field (`tasks.nvim/.wkd.json: order: unknown block "instal"`), so a typo in another
 repository never ships as a page that quietly ignores it. Both skins lay out the page from the same profile.
@@ -181,7 +182,14 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
   "tiles": ["version", "tests", "usedBy"],
   "head": { "statusNote": false, "help": true },
   "commits": { "limit": 5, "types": ["feat", "fix"] },
-  "docs": { "exclude": ["BINDINGS.md", "CONTRIBUTING.md"], "first": ["quickstart.md"] }
+  "docs": { "exclude": ["BINDINGS.md", "CONTRIBUTING.md"], "first": ["quickstart.md"] },
+  "diagrams": [
+    {
+      "file": "docs/diagrams/check-flow.mmd",
+      "title": "How a commit is checked",
+      "alt": "A commit goes to the queue, its steps run, and the verdict against the parent decides whether it may be pushed."
+    }
+  ]
 }
 ```
 
@@ -200,12 +208,34 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
 | `commits.types` | only commits of these conventional types, such as `feat` and `fix` |
 | `docs.exclude` | files of `docs/` not listed: names, `*` for any run of characters (`PHASE-*`) |
 | `docs.first` | files of `docs/` listed first, the way in; each must exist |
+| `diagrams` | up to 3 diagrams of the block `diagrams`, in this order (below) |
+| `diagrams[].file` | the Mermaid file, relative to the folder of `.wkd.json`, `/` between the parts, ending in `.mmd`; no part starts with a dot, so the path cannot leave the repository |
+| `diagrams[].title` | the caption: one line of plain text, at most 80 characters, no `<` |
+| `diagrams[].alt` | the text alternative: what the diagram says, in a sentence or two on one line, at most 400 characters, no `<` |
 
 The blocks: `tiles`, `demo`, `shots`, `connections`, `install` (the lazy.nvim spec of a plugin, "Get it" of an app), `docs`,
-`variants` ("Also as", "Variants"), `commits`, `combos` and `banner`. The page of an app, a web variant or a kit has
+`variants` ("Also as", "Variants"), `commits`, `combos`, `banner` and `diagrams`. The page of an app, a web variant or a kit has
 no `demo`, `combos` and `banner`; naming one of them there fails. The TUI skin has the same blocks, one under the other, and keeps the banner above the
 title (`hide` hides it there too). Blocks that are planned (`core`, `highlight`,
-`diagram`, `related`, `commands`, `open`) are known by name and refused as "not built yet" until they are.
+`related`, `commands`, `open`) are known by name and refused as "not built yet" until they are.
+
+**Diagrams** stand under the connections (`src/lib/diagrams.ts`): each a [Mermaid](https://mermaid.js.org/) file kept
+in the repository, drawn when the site is built by [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid)
+(no browser). The modern skin inlines the picture in the colours of the page (light and dark), with the caption and
+the text alternative above it and the text form behind "As text"; a diagram wider than the column scrolls sideways
+in its own box. The TUI skin shows the text form (box drawing) and keeps the picture behind `[picture]`. Both work
+without script. A file that is missing or cannot be drawn costs its diagram, with a warning in the build, never the
+build or the page. The picture is cleaned for the page's CSP: no style, no script, no link out, no outside font.
+
+How to write one, so it reads on a phone and in the TUI skin:
+
+- `flowchart TD` (top down): a diagram from left to right grows wider than a phone and scrolls there.
+- Labels of about 12 characters at most (`[queue]`, not `[queue: one heavy slot, quick lane]`); say the rest in
+  the text alternative.
+- One statement per diagram, about 5 to 9 boxes. Two things to show are two diagrams.
+- Plain shapes and arrows; no `style`, `classDef` or `click` lines (the page draws in its own colours and links
+  nothing). A `%%` comment line is fine.
+- The `alt` says what the picture shows in words, so a reader who cannot see it misses nothing.
 
 **Tiles** open a plugin page and follow the screenshots of an app (`src/lib/tiles.ts`): a figure or a fact each, read
 from the repository like everything else, and left out where the repository has no value for it.
@@ -227,7 +257,8 @@ Without `tiles` in the profile a plugin shows `features`, `help`, `tests`, `used
 `platforms`, `tech`, `updated`; a web variant `updated`, `commits`; a kit `usedBy`, `updated`.
 
 `pnpm test:browser` builds the two example repositories in `test/fixtures/profile-repos` (a plugin and an app, each
-with a profile) into a folder of their own and checks both skins, wide, narrow and without script.
+with a profile) into a folder of their own and checks both skins, wide, narrow and without script; the plugin has a
+wide and a narrow diagram, the app one that is missing and one that cannot be drawn.
 
 ## Commands
 

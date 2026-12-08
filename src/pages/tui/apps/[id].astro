@@ -5,6 +5,7 @@ import RecentCommits from '../../../components/RecentCommits.astro';
 import Shots from '../../../components/Shots.astro';
 import Tiles from '../../../components/Tiles.astro';
 import TuiConnections from '../../../components/TuiConnections.astro';
+import TuiDiagrams from '../../../components/TuiDiagrams.astro';
 import {
   appMeta,
   FORM_LABELS,
@@ -45,6 +46,7 @@ const commits = shownCommits(d.recent, profile, undefined);
 const present = new Set<Block>(['commits']);
 if (d.shots.length > 0) present.add('shots');
 if (d.connections || d.graph) present.add('connections');
+if (d.diagrams.length > 0) present.add('diagrams');
 if (d.install || d.open) present.add('install');
 if (variants.length > 0) present.add('variants');
 if (docs.length > 0) present.add('docs');
@@ -99,6 +101,9 @@ const blocks = pageBlocks(profile, d.kind, 'tui', present);
           />
         ) : null
       }
+
+      {b === 'diagrams' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>diagrams</h2> : null}
+      {b === 'diagrams' ? <TuiDiagrams diagrams={d.diagrams} /> : null}
 
       {b === 'install' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>{d.kind === 'web' ? 'open' : d.kind === 'kit' ? 'use' : 'install'}</h2> : null}
       {b === 'install' && d.open?.clone ? <pre class="tui-code" translate="no"><code translate="no">{d.open.clone}</code></pre> : null}

@@ -35,6 +35,7 @@ import {
   webOpen,
 } from '../lib/app-facts';
 import { pagesUrl, parseConnections } from '../lib/connections';
+import { loadDiagrams } from '../lib/diagrams';
 import { copyGraph } from '../lib/graph-copy';
 import { collectRequires } from '../lib/lua-requires';
 import {
@@ -186,7 +187,21 @@ const profileSchema = z.object({
     types: z.array(z.string()).nullable(),
   }),
   docs: z.object({ exclude: z.array(z.string()), first: z.array(z.string()) }),
+  diagrams: z.array(z.object({ file: z.string(), title: z.string(), alt: z.string() })),
 });
+
+/** A diagram of the profile, drawn at build time (src/lib/diagrams.ts). */
+const diagramSchema = z.object({
+  id: z.string(),
+  file: z.string(),
+  title: z.string(),
+  alt: z.string(),
+  svg: z.string(),
+  text: z.string(),
+  width: z.number().int().nonnegative(),
+  height: z.number().int().nonnegative(),
+});
+export type Diagram = z.infer<typeof diagramSchema>;
 
 export const pluginSchema = z.object({
   name: z.string(),
@@ -259,6 +274,8 @@ export const pluginSchema = z.object({
   shots: z.array(shotSchema),
   /** the page profile of the repository (`.wkd.json`), checked; null without one: the page as it always was */
   profile: profileSchema.nullable(),
+  /** the diagrams the profile names, drawn; empty without (and for each one that is missing or cannot be drawn) */
+  diagrams: z.array(diagramSchema),
 });
 export type PluginData = z.infer<typeof pluginSchema>;
 
@@ -700,6 +717,9 @@ async function scanOne(
   const demos = readDemos(slug);
   const shots = readShots(slug);
   const profile = readProfile(dir, entry, docs);
+  const diagrams = profile?.diagrams.length
+    ? await loadDiagrams(dir, slug, profile.diagrams, (m) => logger.warn(m))
+    : [];
 
   const uses: string[] = [];
   const usesOptional: string[] = [];
@@ -798,6 +818,7 @@ async function scanOne(
       demos,
       shots,
       profile,
+      diagrams,
     },
     commits,
     vimdocs,

@@ -27,13 +27,15 @@ let p;
 let server;
 let tmp = '';
 let B = '';
+let buildLog = '';
 
 const $ = (sel) => `document.querySelector(${JSON.stringify(sel)})`;
 
 /** The blocks of a modern repository page in the order shown, each with whether it is highlighted. */
 const modernBlocks = `JSON.stringify((() => {
   const names = { Install: 'install', 'Get it': 'install', Status: 'install', Documentation: 'docs',
-    'Also as': 'variants', Variants: 'variants', 'Recent commits': 'commits', Combos: 'combos', Connections: 'connections' };
+    'Also as': 'variants', Variants: 'variants', 'Recent commits': 'commits', Combos: 'combos', Connections: 'connections',
+    Diagrams: 'diagrams' };
   const out = [];
   for (const e of document.querySelectorAll('article.m-plugin h2, article.m-plugin .m-demo, article.m-plugin .m-shots, article.m-plugin .m-banner, article.m-plugin .m-tiles')) {
     const name = e.matches('h2') ? names[e.textContent.trim()] ?? e.textContent.trim()
@@ -72,16 +74,18 @@ describe('a page profile in the browser', { skip }, () => {
       // the checkout (node_modules is ignored), the fixtures may live anywhere.
       rmSync(out, { recursive: true, force: true });
       try {
-        await promisify(execFile)(
+        const built = await promisify(execFile)(
           process.execPath,
           [join(root, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'build', '--outDir', out],
           {
             cwd: root,
-            env: { ...process.env, PLUGINS_DIR: repos },
+            // Without the cache of the drawn diagrams: the warnings of a file that cannot be drawn come every time.
+            env: { ...process.env, PLUGINS_DIR: repos, WKD_DIAGRAM_CACHE: '0' },
             maxBuffer: 64 * 1024 * 1024,
             windowsHide: true,
           },
         );
+        buildLog = `${built.stdout}\n${built.stderr}`;
       } catch (e) {
         throw new Error(`the build of the fixtures failed: ${e.stderr || e.message}`);
       }
@@ -105,7 +109,7 @@ describe('a page profile in the browser', { skip }, () => {
     // cascade is in a combo of src/data/combos.json: that block keeps its own place after the commits.
     assert.deepEqual(
       blocks.filter((b) => b !== 'demo'),
-      ['!install', 'docs', 'tiles', 'commits', 'combos'],
+      ['!install', 'docs', 'tiles', 'diagrams', 'commits', 'combos'],
     );
     if (blocks.includes('demo')) assert.equal(blocks.at(-1), 'demo');
     assert.equal(await p.eval(`!!${$('.m-banner')}`), false, 'the banner is hidden');
@@ -130,7 +134,7 @@ describe('a page profile in the browser', { skip }, () => {
     await p.goto(`${B}/tui/p/cascade/`);
     const blocks = JSON.parse(await p.eval(tuiBlocks)).filter((b) => b !== 'demo');
     // The same blocks as the modern page, combos included (after the commits, as there).
-    assert.deepEqual(blocks, ['!install', 'docs/', 'tiles', 'git log', 'combos']);
+    assert.deepEqual(blocks, ['!install', 'docs/', 'tiles', 'diagrams', 'git log', 'combos']);
     assert.equal(await p.eval(`!!${$('pre.banner')}`), false, 'the banner is hidden');
     assert.equal(
       await p.eval(`!!${$('a[data-nav="p/cascade/help"]')}`),
@@ -230,6 +234,138 @@ describe('a page profile in the browser', { skip }, () => {
     } finally {
       await p.noScript(false);
       await p.viewport(1280, 900, false);
+    }
+  });
+
+  // What the profile of the cascade fixture says about its two diagrams (test/fixtures/profile-repos/cascade.nvim).
+  const ALTS = [
+    'A keypress goes through the keymap into the queue and the runner; a cached result is used, else a worker makes one, and the statusline shows it.',
+    'The api calls the core, the core keeps its data in the store.',
+  ];
+  /** Per figure of the page: its text alternative as the labelled svg (and the TUI text) announce it, and what is wrong with its picture. */
+  const figures = `JSON.stringify([...document.querySelectorAll('figure[data-diagram]')].map((f) => {
+    const named = (e) => e ? (e.getAttribute('aria-labelledby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent.trim() ?? '').join(' ') : null;
+    const svg = f.querySelector('svg');
+    const pre = f.querySelector('pre[role="img"]');
+    const all = svg ? [svg, ...svg.querySelectorAll('*')] : [];
+    return {
+      role: svg?.getAttribute('role') ?? null,
+      svgAlt: named(svg),
+      textAlt: pre ? named(pre) : null,
+      text: pre ? pre.textContent.includes('┌') : null,
+      style: all.filter((e) => e.hasAttribute('style') || e.localName === 'style').length,
+      handlers: all.filter((e) => [...e.getAttributeNames()].some((a) => a.startsWith('on'))).length,
+      ids: all.filter((e) => e.id && !e.id.startsWith(f.dataset.diagram + '-')).length,
+    };
+  }))`;
+
+  test('the diagrams of a profile: a figure with its text alternative and a clean picture, in both skins', async () => {
+    await p.goto(`${B}/p/cascade/`);
+    assert.deepEqual(
+      JSON.parse(await p.eval(figures)),
+      ALTS.map((alt) => ({
+        role: 'img',
+        svgAlt: alt,
+        textAlt: null,
+        text: null,
+        style: 0,
+        handlers: 0,
+        ids: 0,
+      })),
+    );
+    assert.equal(
+      await p.eval(`${text}.includes('How a keypress becomes a result')`),
+      true,
+      'the caption',
+    );
+    // The colours are the page's: a node label is drawn in the ink of the page (an unset variable would leave it
+    // black, which the ink of neither theme is; edge labels are drawn in the muted colour).
+    const [fill, ink] = JSON.parse(
+      await p.eval(`JSON.stringify((() => {
+        const t = [...document.querySelectorAll('figure[data-diagram] svg text')].find((e) => e.textContent.trim() === 'keymap');
+        return [t ? getComputedStyle(t).fill : null, getComputedStyle(${$('.m-diagram-cap')}).color];
+      })())`),
+    );
+    assert.equal(fill, ink, 'the picture takes the colour of the page');
+    assert.notEqual(fill, 'rgb(0, 0, 0)');
+    await p.goto(`${B}/tui/p/cascade/`);
+    assert.deepEqual(
+      JSON.parse(await p.eval(figures)),
+      ALTS.map((alt) => ({
+        role: 'img',
+        svgAlt: alt,
+        textAlt: alt,
+        text: true,
+        style: 0,
+        handlers: 0,
+        ids: 0,
+      })),
+    );
+    assert.equal(
+      await p.eval(`${$('figure[data-diagram] details')}.open`),
+      false,
+      'the picture waits behind [picture]',
+    );
+  });
+
+  test('a wide diagram scrolls in its own box on a phone and widens no page, without script', async () => {
+    try {
+      await p.noScript(true);
+      await p.viewport(375, 800, true);
+      for (const url of ['/p/cascade/', '/tui/p/cascade/']) {
+        await p.goto(`${B}${url}`);
+        // The TUI skin shows the text; its picture waits behind [picture]: open that too.
+        await p.eval(
+          `document.querySelectorAll('figure[data-diagram] details').forEach((d) => { d.open = true; })`,
+        );
+        assert.equal(await p.eval(fits), true, `${url}: nothing sticks out sideways`);
+        const boxes = JSON.parse(
+          await p.eval(`JSON.stringify([...document.querySelectorAll('figure[data-diagram]')].map((f) => {
+            const r = f.getBoundingClientRect();
+            const box = f.querySelector('.m-diagram-box, .tui-diagram-box');
+            const svg = box.querySelector('svg').getBoundingClientRect();
+            return { left: Math.round(r.left), right: Math.round(r.right), svg: Math.round(svg.width),
+              scrolls: box.scrollWidth > box.clientWidth };
+          }))`),
+        );
+        assert.equal(boxes.length, 2, `${url}: both figures there without script`);
+        for (const b of boxes)
+          assert.ok(
+            b.left >= 0 && b.right <= 375,
+            `${url}: a figure inside the screen: ${JSON.stringify(b)}`,
+          );
+        if (url === '/p/cascade/') {
+          // The wide one keeps a readable size and scrolls; the narrow one fits.
+          assert.ok(
+            boxes[0].svg > 375 && boxes[0].scrolls,
+            `the wide diagram scrolls: ${JSON.stringify(boxes[0])}`,
+          );
+          assert.equal(boxes[1].scrolls, false, 'the narrow diagram fits');
+          assert.equal(
+            await p.eval(`${$('.m-diagram-box--wide')}.tabIndex`),
+            0,
+            'a keyboard can scroll it',
+          );
+        }
+      }
+    } finally {
+      await p.noScript(false);
+      await p.viewport(1280, 900, false);
+    }
+  });
+
+  test('a diagram file that is missing or cannot be drawn costs its diagram, not the page', async () => {
+    // pult names a missing file and one that is no Mermaid: the build warned and went on, the page has no block.
+    assert.match(buildLog, /docs\/diagrams\/missing\.mmd is not there/);
+    assert.match(buildLog, /dg-pult-2 not drawn/);
+    for (const url of ['/apps/pult/', '/tui/apps/pult/']) {
+      await p.goto(`${B}${url}`);
+      assert.equal(
+        await p.eval(`document.querySelectorAll('figure[data-diagram]').length`),
+        0,
+        url,
+      );
+      assert.equal(await p.eval(`${text}.includes('Cannot be drawn')`), false, url);
     }
   });
 

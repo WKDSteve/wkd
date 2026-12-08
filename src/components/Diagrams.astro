@@ -1,0 +1,52 @@
+---
+// The block "diagrams" of a repository page in the modern skin: the Mermaid files its profile names, drawn at build
+// time (src/lib/diagrams.ts) and inlined, so they take the colours of the page (light and dark) and need no script.
+// Above each picture its caption and its text alternative (the svg is labelled by it); the box-drawing form waits
+// behind "As text" for anyone who wants to copy it. A diagram wider than the column keeps a readable size and
+// scrolls sideways in its own box (focusable, so a keyboard can scroll it) instead of shrinking or widening the page.
+import type { Diagram } from '../loaders/repos';
+
+interface Props {
+  diagrams: Diagram[];
+}
+const { diagrams } = Astro.props;
+/** Wider than this, a diagram scrolls rather than shrinks: shrunk to a phone's column its labels could not be read. */
+const WIDE = 720;
+const shown = diagrams.map((d) => {
+  const wide = d.width > WIDE;
+  return {
+    ...d,
+    wide,
+    capId: `${d.id}-cap`,
+    altId: `${d.id}-alt`,
+    svg: d.svg.replace(/^<svg\b/, `<svg role="img" aria-labelledby="${d.id}-alt"`),
+  };
+});
+---
+
+<section class="m-diagrams">
+  <h2 class="m-h2">Diagrams</h2>
+  {
+    shown.map((d) => (
+      <figure class="m-diagram" data-diagram={d.id}>
+        <figcaption id={d.capId} class="m-diagram-cap">
+          {d.title}
+          <span id={d.altId} class="m-diagram-alt">{d.alt}</span>
+        </figcaption>
+        <div
+          class:list={['m-diagram-box', { 'm-diagram-box--wide': d.wide }]}
+          tabindex={d.wide ? 0 : undefined}
+          role={d.wide ? 'group' : undefined}
+          aria-labelledby={d.wide ? d.capId : undefined}
+          data-pagefind-ignore
+        >
+          <Fragment set:html={d.svg} />
+        </div>
+        <details class="m-diagram-text" data-pagefind-ignore>
+          <summary>As text</summary>
+          <pre translate="no"><code translate="no">{d.text}</code></pre>
+        </details>
+      </figure>
+    ))
+  }
+</section>

@@ -1075,6 +1075,61 @@
       display: block;
     }
   }
+  /* The diagrams of a repository (Diagrams.astro), drawn at build time and inlined. The renderer leaves only
+     var(--_…) references in the SVG; they are set here from the colours of the page, so the light/dark switch
+     reaches the diagram without a second picture. */
+  .m-diagram {
+    --_bg: var(--paper);
+    --_text: var(--ink);
+    --_text-sec: var(--muted);
+    --_text-muted: var(--muted);
+    --_text-faint: color-mix(in srgb, var(--ink) 35%, var(--paper));
+    --_line: color-mix(in srgb, var(--ink) 55%, var(--paper));
+    --_arrow: var(--ink);
+    --_node-fill: color-mix(in srgb, var(--ink) 5%, var(--paper));
+    --_node-stroke: color-mix(in srgb, var(--ink) 40%, var(--paper));
+    --_group-fill: var(--paper);
+    --_group-hdr: color-mix(in srgb, var(--ink) 8%, var(--paper));
+    --_inner-stroke: color-mix(in srgb, var(--ink) 15%, var(--paper));
+    --_key-badge: color-mix(in srgb, var(--ink) 12%, var(--paper));
+    margin: var(--s-6) 0;
+  }
+  /* A wide diagram would otherwise make its section (a grid item) as wide as itself, and the page with it. */
+  .m-diagrams,
+  .m-diagram {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .m-diagram-box {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  .m-diagram-box svg {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+    /* The renderer measured its text in a plain sans-serif; the narrow display face would leave gaps. */
+    font-family: Arial, Helvetica, sans-serif;
+  }
+  /* A wide diagram keeps its drawn size and scrolls sideways in its box. */
+  .m-diagram-box--wide svg {
+    max-inline-size: none;
+  }
+  .m-diagram-cap {
+    margin-block-end: var(--s-2);
+    font-weight: 600;
+  }
+  .m-diagram-alt {
+    display: block;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .m-diagram-text pre {
+    overflow-x: auto;
+    font-size: 0.8rem;
+    line-height: 1.2;
+  }
   /* The connections as links (Connections.astro): stacked on a narrow column, the two sides around the repository
      on a wide one, with a line from every card to the middle. */
   .m-conns {

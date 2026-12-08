@@ -14,6 +14,13 @@ import {
   COMMIT_TYPE_RE,
   type COMMITS_FIELDS,
   COMMITS_MAX,
+  DIAGRAM_ALT_MAX,
+  type DIAGRAM_FIELDS,
+  DIAGRAM_FILE_MAX,
+  DIAGRAM_FILE_RE,
+  DIAGRAM_TEXT_RE,
+  DIAGRAM_TITLE_MAX,
+  DIAGRAMS_MAX,
   DOCS_EXCLUDE_RE,
   type DOCS_FIELDS,
   DOCS_FIRST_RE,
@@ -123,6 +130,39 @@ export function profileSchema(): Schema {
           'Files of docs/ listed first, the way in; each must exist and not be excluded.',
         ),
       } satisfies Record<(typeof DOCS_FIELDS)[number], Schema>,
+    },
+    diagrams: {
+      description: `The diagrams of the block "diagrams", in this order: Mermaid files of the repository, drawn at build time (a picture in the modern skin, text in the TUI skin). At most ${DIAGRAMS_MAX}. A file that is missing or cannot be drawn costs only its diagram (a warning in the build).`,
+      type: 'array',
+      minItems: 1,
+      maxItems: DIAGRAMS_MAX,
+      items: {
+        type: 'object',
+        required: ['file', 'title', 'alt'],
+        additionalProperties: false,
+        properties: {
+          file: {
+            description:
+              'The Mermaid file, relative to the folder of .wkd.json, with / between the parts (docs/diagrams/flow.mmd); no part starts with a dot. Listed once.',
+            type: 'string',
+            pattern: DIAGRAM_FILE_RE.source,
+            maxLength: DIAGRAM_FILE_MAX,
+          },
+          title: {
+            description: 'The caption: one line of plain text (no <).',
+            type: 'string',
+            pattern: DIAGRAM_TEXT_RE.source,
+            maxLength: DIAGRAM_TITLE_MAX,
+          },
+          alt: {
+            description:
+              'The text alternative: what the diagram says, in a sentence or two of plain text on one line (no <).',
+            type: 'string',
+            pattern: DIAGRAM_TEXT_RE.source,
+            maxLength: DIAGRAM_ALT_MAX,
+          },
+        } satisfies Record<(typeof DIAGRAM_FIELDS)[number], Schema>,
+      },
     },
   };
   return {

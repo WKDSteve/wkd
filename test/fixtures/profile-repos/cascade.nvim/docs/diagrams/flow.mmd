@@ -1,0 +1,10 @@
+%% Test fixture of wkd (test/browser/profile.browser.mjs): a wide diagram, wider than a phone and than the column.
+flowchart LR
+  key([keypress]) --> map[keymap]
+  map --> queue{{queue}}
+  queue --> run[runner]
+  run --> cache{cached?}
+  cache -- yes --> out[(result)]
+  cache -- no --> work[worker]
+  work --> out
+  out --> ui[statusline]

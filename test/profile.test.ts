@@ -30,11 +30,14 @@ const fails = (
 ): void => {
   assert.throws(() => validateProfile(raw, kind, FILE), re);
 };
-/** Every block the page of a kind had before the tiles: what a page without tiles to show has. */
+/**
+ * Every block the page of a kind had before the tiles: what a page without tiles to show has. Diagrams come only
+ * from a profile, so a page without one has none.
+ */
 const all = (kind: 'plugin' | 'app'): Set<Block> =>
   new Set(
     kind === 'plugin'
-      ? BLOCKS.filter((b) => b !== 'tiles')
+      ? BLOCKS.filter((b) => b !== 'tiles' && b !== 'diagrams')
       : (['shots', 'connections', 'install', 'docs', 'variants', 'commits'] as const),
   );
 const withTiles = (kind: 'plugin' | 'app'): Set<Block> => new Set([...all(kind), 'tiles']);
@@ -362,4 +365,103 @@ test('the example profiles of the fixtures are valid', () => {
     validateProfile(JSON.parse(readFileSync(file, 'utf8')), kind, `${repo}/.wkd.json`);
   }
   assert.ok(found.length >= 2, `fixtures: ${found.join(', ')}`);
+});
+
+const D = {
+  file: 'docs/diagrams/flow.mmd',
+  title: 'How a commit is checked',
+  alt: 'A commit goes to the queue.',
+};
+
+test('diagrams: a list of Mermaid files with caption and text alternative, kept in order', () => {
+  assert.deepEqual(ok({ version: 1 }).diagrams, []);
+  const two = [D, { file: 'a.mmd', title: 'A', alt: 'B -> C, with "quotes" & more.' }];
+  assert.deepEqual(ok({ version: 1, diagrams: two }).diagrams, two);
+  assert.deepEqual(ok({ version: 1, diagrams: [D] }, 'app').diagrams, [D]);
+  // The block takes a place like any other.
+  ok({ version: 1, order: ['diagrams'], highlight: ['diagrams'], diagrams: [D] });
+  ok({ version: 1, end: ['diagrams'], diagrams: [D] }, 'app');
+});
+
+test('diagrams: a path that could leave the repository is refused', () => {
+  for (const file of [
+    '../x.mmd',
+    'docs/../../x.mmd',
+    '/etc/x.mmd',
+    'C:/x.mmd',
+    'docs\\x.mmd',
+    '.hidden/x.mmd',
+    'docs/./x.mmd',
+    'docs//x.mmd',
+    'docs/x.md',
+    'docs/x.mmd/',
+    'x .mmd',
+    `${'a/'.repeat(100)}x.mmd`,
+  ]) {
+    fails(
+      { version: 1, diagrams: [{ ...D, file }] },
+      /diagrams\[0\]\.file: a \.mmd file below the folder/,
+    );
+  }
+  ok({ version: 1, diagrams: [{ ...D, file: 'docs/diagrams/check-flow.v2.mmd' }] });
+});
+
+test('diagrams: caption and text alternative are one line of plain text', () => {
+  for (const [field, value] of [
+    ['title', ''],
+    ['title', ' padded'],
+    ['title', 'two\nlines'],
+    ['title', '<b>bold</b>'],
+    ['title', 'x'.repeat(81)],
+    ['alt', 'tab\there'],
+    ['alt', 'ends with a line break\n'],
+    ['alt', 'x'.repeat(401)],
+    ['alt', 3],
+  ] as const) {
+    fails(
+      { version: 1, diagrams: [{ ...D, [field]: value }] },
+      new RegExp(`diagrams\\[0\\]\\.${field}: one line`),
+    );
+  }
+  fails(
+    { version: 1, diagrams: [{ file: D.file, title: D.title }] },
+    /diagrams\[0\]\.alt: one line .* is null/,
+  );
+});
+
+test('diagrams: the list itself', () => {
+  fails({ version: 1, diagrams: D }, /diagrams: a list of diagrams/);
+  fails({ version: 1, diagrams: [] }, /diagrams: an empty list shows no diagram/);
+  fails(
+    { version: 1, diagrams: ['a', 'b', 'c', 'd'].map((n) => ({ ...D, file: `${n}.mmd` })) },
+    /diagrams: at most 3/,
+  );
+  fails({ version: 1, diagrams: ['flow.mmd'] }, /diagrams\[0\]: an object/);
+  fails(
+    { version: 1, diagrams: [{ ...D, width: 3 }] },
+    /diagrams\[0\]\.width: unknown field \(known: file, title, alt\)/,
+  );
+  fails(
+    { version: 1, diagrams: [D, { ...D, title: 'again' }] },
+    /diagrams\[1\]\.file: "docs\/diagrams\/flow\.mmd" is listed twice/,
+  );
+  fails(
+    { version: 1, hide: ['diagrams'], diagrams: [D] },
+    /diagrams: the block "diagrams" is hidden/,
+  );
+});
+
+test('diagrams stand under the connections and span the page in both skins', () => {
+  const present = new Set<Block>(['connections', 'diagrams', 'install', 'docs', 'commits']);
+  assert.deepEqual(
+    rows(pageBlocks(ok({ version: 1, diagrams: [D] }), 'plugin', 'modern', present)),
+    ['connections', 'diagrams', '[install docs commits]'],
+  );
+  assert.deepEqual(rows(pageBlocks(ok({ version: 1, diagrams: [D] }), 'app', 'tui', present)), [
+    'connections',
+    'diagrams',
+    'install',
+    'docs',
+    'commits',
+  ]);
 });

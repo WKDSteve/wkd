@@ -1,0 +1,36 @@
+---
+// The block "diagrams" of a repository page in the TUI skin: each diagram as the text a terminal would show (box
+// drawing, labelled by its text alternative), with its caption and that alternative above it. The picture stays
+// behind a [picture] toggle that works without script (<details>), in the colours of the theme. The heading is the
+// page's, like that of every other TUI block.
+import type { Diagram } from '../loaders/repos';
+
+interface Props {
+  diagrams: Diagram[];
+}
+const { diagrams } = Astro.props;
+const shown = diagrams.map((d) => ({
+  ...d,
+  capId: `${d.id}-tui-cap`,
+  altId: `${d.id}-tui-alt`,
+  svg: d.svg.replace(/^<svg\b/, `<svg role="img" aria-labelledby="${d.id}-tui-alt"`),
+}));
+---
+
+{
+  shown.map((d) => (
+    <figure class="tui-diagram" data-diagram={d.id}>
+      <figcaption id={d.capId} class="tui-diagram-cap">
+        <span class="tui-dim">-- {d.title}</span>
+        <span id={d.altId} class="tui-diagram-alt">{d.alt}</span>
+      </figcaption>
+      <pre class="tui-code tui-diagram-text" tabindex="0" role="img" aria-labelledby={d.altId} translate="no" data-pagefind-ignore><code translate="no">{d.text}</code></pre>
+      <details class="tui-diagram-pic" data-pagefind-ignore>
+        <summary>[picture]</summary>
+        <div class="tui-diagram-box" tabindex="0" role="group" aria-labelledby={d.capId}>
+          <Fragment set:html={d.svg} />
+        </div>
+      </details>
+    </figure>
+  ))
+}

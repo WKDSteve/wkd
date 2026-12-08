@@ -560,6 +560,42 @@
     overflow-x: auto;
     color: var(--green);
   }
+  /* A diagram as text (TuiDiagrams.astro), the picture behind [picture] in the theme's colours (the renderer leaves
+     only var(--_…) references in the SVG). */
+  .tui-diagram {
+    --_bg: var(--bg);
+    --_text: var(--fg);
+    --_text-sec: var(--fg-dim);
+    --_text-muted: var(--fg-dim);
+    --_text-faint: var(--fg-dim);
+    --_line: var(--blue);
+    --_arrow: var(--cyan);
+    --_node-fill: var(--bg-alt);
+    --_node-stroke: var(--border);
+    --_group-fill: var(--bg);
+    --_group-hdr: var(--bg-hl);
+    --_inner-stroke: var(--border);
+    --_key-badge: var(--bg-hl);
+    margin: 0.5lh 0;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .tui-diagram-alt {
+    display: block;
+  }
+  .tui-diagram-text {
+    color: var(--fg);
+    line-height: 1.2;
+  }
+  .tui-diagram-box {
+    overflow-x: auto;
+  }
+  .tui-diagram-box svg {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+    font-family: Arial, Helvetica, sans-serif;
+  }
   .tui-code--lazy::before {
     content: "-- lazy.nvim" / "lazy.nvim spec";
     display: block;

@@ -7,6 +7,7 @@ import RecentCommits from '../../../components/RecentCommits.astro';
 import Shots from '../../../components/Shots.astro';
 import Tiles from '../../../components/Tiles.astro';
 import TuiConnections from '../../../components/TuiConnections.astro';
+import TuiDiagrams from '../../../components/TuiDiagrams.astro';
 import { alsoAs, FORM_LABELS } from '../../../lib/apps';
 import { combosFor } from '../../../lib/combos';
 import { categoryLabel, lazySnippet } from '../../../lib/format';
@@ -51,6 +52,7 @@ const present = new Set<Block>(['install', 'commits']);
 if (d.demos.length > 0) present.add('demo');
 if (d.shots.length > 0) present.add('shots');
 if (d.connections || d.graph) present.add('connections');
+if (d.diagrams.length > 0) present.add('diagrams');
 if (also.length > 0) present.add('variants');
 if (docs.length > 0) present.add('docs');
 if (combos.length > 0) present.add('combos');
@@ -108,6 +110,9 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
           />
         ) : null
       }
+
+      {b === 'diagrams' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>diagrams</h2> : null}
+      {b === 'diagrams' ? <TuiDiagrams diagrams={d.diagrams} /> : null}
 
       {b === 'install' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>install</h2> : null}
       {b === 'install' ? <pre class="tui-code tui-code--lazy" translate="no"><code translate="no">{lazySnippet(d.owner, d.name)}</code></pre> : null}

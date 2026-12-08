@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   BLOCKS,
   COMMITS_FIELDS,
+  DIAGRAM_FIELDS,
   DOCS_FIELDS,
   HEAD_FIELDS,
   PROFILE_FIELDS,
@@ -40,6 +41,8 @@ function valid(s: Schema, v: unknown): boolean {
     'items',
     'uniqueItems',
     'minItems',
+    'maxItems',
+    'maxLength',
     'minimum',
     'maximum',
     'pattern',
@@ -74,10 +77,13 @@ function valid(s: Schema, v: unknown): boolean {
   if ('const' in s && JSON.stringify(s.const) !== JSON.stringify(v)) return false;
   if (s.enum && !(s.enum as unknown[]).includes(v)) return false;
   if (typeof s.pattern === 'string' && !new RegExp(s.pattern, 'u').test(v as string)) return false;
+  // maxLength counts code points, as JSON Schema and validateProfile do.
+  if (typeof s.maxLength === 'number' && [...(v as string)].length > s.maxLength) return false;
   if (typeof s.minimum === 'number' && (v as number) < s.minimum) return false;
   if (typeof s.maximum === 'number' && (v as number) > s.maximum) return false;
   if (Array.isArray(v)) {
     if (typeof s.minItems === 'number' && v.length < s.minItems) return false;
+    if (typeof s.maxItems === 'number' && v.length > s.maxItems) return false;
     if (s.uniqueItems && new Set(v.map((x) => JSON.stringify(x))).size !== v.length) return false;
     if (s.items && !v.every((x) => valid(s.items as Schema, x))) return false;
   }
@@ -115,6 +121,9 @@ test('the schema names the fields, blocks and tiles of validateProfile', () => {
   assert.deepEqual(Object.keys(sub('head')), [...HEAD_FIELDS]);
   assert.deepEqual(Object.keys(sub('commits')), [...COMMITS_FIELDS]);
   assert.deepEqual(Object.keys(sub('docs')), [...DOCS_FIELDS]);
+  const diagramItem = props.diagrams?.items as Schema;
+  assert.deepEqual(Object.keys(diagramItem.properties as Schema), [...DIAGRAM_FIELDS]);
+  assert.deepEqual(diagramItem.required, [...DIAGRAM_FIELDS]);
   for (const f of ['order', 'end', 'hide', 'highlight']) {
     assert.deepEqual((props[f]?.items as Schema | undefined)?.enum, [...BLOCKS], f);
   }
@@ -160,6 +169,31 @@ const CASES: unknown[] = [
   { version: 1, docs: { first: ['quickstart.txt'] } },
   { version: 1, docs: { first: ['a.md', 'a.md'] } },
   { version: 1, docs: 'x' },
+  { version: 1, diagrams: [{ file: 'docs/diagrams/flow.mmd', title: 'Flow', alt: 'A -> B.' }] },
+  { version: 1, diagrams: [] },
+  { version: 1, diagrams: 'flow.mmd' },
+  { version: 1, diagrams: ['flow.mmd'] },
+  {
+    version: 1,
+    diagrams: ['a', 'b', 'c', 'd'].map((n) => ({ file: `${n}.mmd`, title: n, alt: n })),
+  },
+  { version: 1, diagrams: [{ file: 'a.mmd', title: 'A' }] },
+  { version: 1, diagrams: [{ file: 'a.mmd', title: 'A', alt: 'B', width: 1 }] },
+  { version: 1, diagrams: [{ file: '../a.mmd', title: 'A', alt: 'B' }] },
+  { version: 1, diagrams: [{ file: '/a.mmd', title: 'A', alt: 'B' }] },
+  { version: 1, diagrams: [{ file: '.git/a.mmd', title: 'A', alt: 'B' }] },
+  { version: 1, diagrams: [{ file: 'a\\b.mmd', title: 'A', alt: 'B' }] },
+  { version: 1, diagrams: [{ file: 'a.md', title: 'A', alt: 'B' }] },
+  { version: 1, diagrams: [{ file: `${'a'.repeat(197)}.mmd`, title: 'A', alt: 'B' }] },
+  { version: 1, diagrams: [{ file: `${'a'.repeat(196)}.mmd`, title: 'A', alt: 'B' }] },
+  { version: 1, diagrams: [{ file: 'a.mmd', title: '', alt: 'B' }] },
+  { version: 1, diagrams: [{ file: 'a.mmd', title: ' A', alt: 'B' }] },
+  { version: 1, diagrams: [{ file: 'a.mmd', title: 'A\nB', alt: 'B' }] },
+  { version: 1, diagrams: [{ file: 'a.mmd', title: '<i>A</i>', alt: 'B' }] },
+  { version: 1, diagrams: [{ file: 'a.mmd', title: 'x'.repeat(80), alt: 'B' }] },
+  { version: 1, diagrams: [{ file: 'a.mmd', title: 'x'.repeat(81), alt: 'B' }] },
+  { version: 1, diagrams: [{ file: 'a.mmd', title: `${'x'.repeat(79)}😀`, alt: 'B' }] },
+  { version: 1, diagrams: [{ file: 'a.mmd', title: 'A', alt: 'y'.repeat(401) }] },
 ];
 
 for (const raw of CASES) {
@@ -177,6 +211,14 @@ const BUILD_ONLY: unknown[] = [
   { version: 1, hide: ['tiles'], tiles: ['updated'] },
   { version: 1, docs: { exclude: ['a*'], first: ['a.md'] } },
   { version: 1, highlight: ['demo'], tiles: ['platforms'] },
+  {
+    version: 1,
+    diagrams: [
+      { file: 'a.mmd', title: 'A', alt: 'B' },
+      { file: 'a.mmd', title: 'C', alt: 'D' },
+    ],
+  },
+  { version: 1, hide: ['diagrams'], diagrams: [{ file: 'a.mmd', title: 'A', alt: 'B' }] },
 ];
 
 for (const raw of BUILD_ONLY) {
