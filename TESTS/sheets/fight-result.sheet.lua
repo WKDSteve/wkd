@@ -15,12 +15,13 @@ end
 local text = function(sel)
   return q .. ("(%q).textContent.trim()"):format(sel)
 end
--- the health left in percent: the bar is drawn with `transform: scaleX(health / 100)` (no transform: full)
+-- the health left in percent: the bar is drawn with `transform: scaleX(health / 100)`, set on the first frame of a
+-- match; a bar without it makes the check fail (it throws) instead of counting as full
 local width = function(who)
   return (
-    "(100 * Number((("
+    "(100 * Number("
     .. q
-    .. "('[data-fight-health=%q]').style.transform.match(/scaleX\\(([^)]+)\\)/) || [])[1]) ?? 1))"
+    .. "('[data-fight-health=%q]').style.transform.match(/scaleX\\(([^)]+)\\)/)[1]))"
   ):format(who)
 end
 local result = text("[data-fight-result-text]")
