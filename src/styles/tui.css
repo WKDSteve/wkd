@@ -610,6 +610,12 @@
     font: inherit;
     color: var(--cyan);
   }
+  /* The link to the picture stands alone on its line: a target of its own size (tokens.css). */
+  .tui-conns-picture {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-size);
+  }
   .tui-combos li + li {
     margin-top: 0.25lh;
   }

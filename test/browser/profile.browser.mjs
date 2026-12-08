@@ -129,7 +129,8 @@ describe('a page profile in the browser', { skip }, () => {
   test('the plugin page follows the same profile in the TUI skin', async () => {
     await p.goto(`${B}/tui/p/cascade/`);
     const blocks = JSON.parse(await p.eval(tuiBlocks)).filter((b) => b !== 'demo');
-    assert.deepEqual(blocks, ['!install', 'docs/', 'tiles', 'git log']);
+    // The same blocks as the modern page, combos included (after the commits, as there).
+    assert.deepEqual(blocks, ['!install', 'docs/', 'tiles', 'git log', 'combos']);
     assert.equal(await p.eval(`!!${$('pre.banner')}`), false, 'the banner is hidden');
     assert.equal(
       await p.eval(`!!${$('a[data-nav="p/cascade/help"]')}`),
