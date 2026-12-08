@@ -13,6 +13,7 @@ import {
 } from '../../../lib/apps';
 import { categoryLabel } from '../../../lib/format';
 import { entryPage } from '../../../lib/nav';
+import { type Block, pageBlocks, shownCommits, shownDocs, showsHead } from '../../../lib/profile';
 import { href } from '../../../lib/site';
 import Shell from '../../../skins/tui/Shell.astro';
 
@@ -32,7 +33,17 @@ const page = entryPage(d);
 const meta = appMeta(d.platforms, d.tech);
 const links = getLinks(d);
 const variants = variantsOf(items, d);
-const note = d.statusNote ? shortNote(d.statusNote) : null;
+// The page profile (.wkd.json) places the blocks here as on the modern page (src/lib/profile.ts).
+const profile = d.profile;
+const note = d.statusNote && showsHead(profile, 'statusNote') ? shortNote(d.statusNote) : null;
+const docs = shownDocs(d.docs, profile);
+const commits = shownCommits(d.recent, profile, undefined);
+const present = new Set<Block>(['commits']);
+if (d.shots.length > 0) present.add('shots');
+if (d.install) present.add('install');
+if (variants.length > 0) present.add('variants');
+if (docs.length > 0) present.add('docs');
+const blocks = pageBlocks(profile, d.kind, 'tui', present);
 ---
 
 <Shell page={page} title={`${d.name} — wkd`} description={d.tagline} cmd={`edit ${d.id}`}>
@@ -62,44 +73,48 @@ const note = d.statusNote ? shortNote(d.statusNote) : null;
     }
   </dl>
 
-  {d.shots.length > 0 ? <h2 class="tui-h2">screenshots</h2> : null}
-  {d.shots.length > 0 ? <Shots slug={d.id} name={d.name} shots={d.shots} skin="tui" priority /> : null}
+  {blocks.map(({ blocks: [b], highlight }) => (
+    <>
+      {b === 'shots' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>screenshots</h2> : null}
+      {b === 'shots' ? <Shots slug={d.id} name={d.name} shots={d.shots} skin="tui" priority /> : null}
 
-  {d.install ? <h2 class="tui-h2">install</h2> : null}
-  {d.install ? <pre class="tui-code" translate="no"><code translate="no">{d.install}</code></pre> : null}
+      {b === 'install' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>install</h2> : null}
+      {b === 'install' ? <pre class="tui-code" translate="no"><code translate="no">{d.install}</code></pre> : null}
 
-  {variants.length > 0 ? <h2 class="tui-h2">variants</h2> : null}
-  {
-    variants.length > 0 ? (
-      <ul class="tui-list">
-        {variants.map((v) => (
-          <li aria-current={v.item.id === d.id ? 'page' : undefined}>
-            <span class="tui-dim">{FORM_LABELS[v.role].toLowerCase()}:</span>{' '}
-            {v.item.id === d.id ? (
-              <b>{v.item.name}</b>
-            ) : (
-              <a href={href(entryPage(v.item), 'tui')} data-nav={entryPage(v.item)}>{v.item.name}</a>
-            )}{' '}
-            <a href={v.item.url} rel="noopener">[repo]</a>
-          </li>
-        ))}
-      </ul>
-    ) : null
-  }
+      {b === 'variants' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>variants</h2> : null}
+      {
+        b === 'variants' ? (
+          <ul class="tui-list">
+            {variants.map((v) => (
+              <li aria-current={v.item.id === d.id ? 'page' : undefined}>
+                <span class="tui-dim">{FORM_LABELS[v.role].toLowerCase()}:</span>{' '}
+                {v.item.id === d.id ? (
+                  <b>{v.item.name}</b>
+                ) : (
+                  <a href={href(entryPage(v.item), 'tui')} data-nav={entryPage(v.item)}>{v.item.name}</a>
+                )}{' '}
+                <a href={v.item.url} rel="noopener">[repo]</a>
+              </li>
+            ))}
+          </ul>
+        ) : null
+      }
 
-  {d.docs.length > 0 ? <h2 class="tui-h2">docs/</h2> : null}
-  {
-    d.docs.length > 0 ? (
-      <ul class="tui-list">
-        {d.docs.map((f) => (
-          <li>
-            <a href={`${d.url}/blob/HEAD/docs/${encodeURIComponent(f)}`} rel="noopener">{f}</a>
-          </li>
-        ))}
-      </ul>
-    ) : null
-  }
+      {b === 'docs' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>docs/</h2> : null}
+      {
+        b === 'docs' ? (
+          <ul class="tui-list">
+            {docs.map((f) => (
+              <li>
+                <a href={`${d.url}/blob/HEAD/docs/${encodeURIComponent(f)}`} rel="noopener">{f}</a>
+              </li>
+            ))}
+          </ul>
+        ) : null
+      }
 
-  <h2 class="tui-h2">git log</h2>
-  <RecentCommits commits={d.recent} skin="tui" />
+      {b === 'commits' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>git log</h2> : null}
+      {b === 'commits' ? <RecentCommits commits={commits} skin="tui" /> : null}
+    </>
+  ))}
 </Shell>

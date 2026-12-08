@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "order": ["install", "docs"],
+  "end": ["demo"],
+  "hide": ["banner"],
+  "highlight": ["install"],
+  "head": { "statusNote": false, "help": false },
+  "commits": { "limit": 3, "types": ["feat", "fix"] },
+  "docs": { "exclude": ["BINDINGS.md", "CONTRIB*"], "first": ["quickstart.md"] }
+}

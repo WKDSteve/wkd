@@ -1342,6 +1342,12 @@
   .m-cols > section:last-child {
     border-right: 0;
   }
+  /* A block the page profile highlights (src/lib/profile.ts): it spans the
+     page and carries the accent on its leading edge. */
+  .m-cols[data-highlight],
+  .m-highlight {
+    border-inline-start: 0.5rem solid var(--acid);
+  }
   .code {
     background: var(--ink);
     color: var(--paper);

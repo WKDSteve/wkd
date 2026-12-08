@@ -1,0 +1,274 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  BLOCKS,
+  type Block,
+  checkProfileAgainst,
+  matchName,
+  PLANNED_BLOCKS,
+  type Profile,
+  pageBlocks,
+  type Segment,
+  shownCommits,
+  shownDocs,
+  showsHead,
+  showsTuiBanner,
+  validateProfile,
+} from '../src/lib/profile.ts';
+
+const FILE = 'x.nvim/.wkd.json';
+const ok = (raw: unknown, kind: 'plugin' | 'app' | 'web' | 'kit' = 'plugin'): Profile =>
+  validateProfile(raw, kind, FILE);
+const fails = (
+  raw: unknown,
+  re: RegExp,
+  kind: 'plugin' | 'app' | 'web' | 'kit' = 'plugin',
+): void => {
+  assert.throws(() => validateProfile(raw, kind, FILE), re);
+};
+const all = (kind: 'plugin' | 'app'): Set<Block> =>
+  new Set(
+    kind === 'plugin'
+      ? BLOCKS
+      : (['shots', 'connections', 'install', 'docs', 'variants', 'commits'] as const),
+  );
+/** The page as a list of rows: a row of columns as "[a b]", a block across the page as its name, "!" for highlighted. */
+const rows = (segs: Segment[]): string[] =>
+  segs.map(
+    (s) => `${s.highlight ? '!' : ''}${s.cols ? `[${s.blocks.join(' ')}]` : s.blocks.join(' ')}`,
+  );
+
+test('without a profile every page keeps today’s order and rows', () => {
+  // What src/pages/p/[id].astro, apps/[id].astro and their TUI twins showed
+  // before the profile existed, block for block.
+  assert.deepEqual(rows(pageBlocks(null, 'plugin', 'modern', all('plugin'))), [
+    'demo',
+    'shots',
+    'connections',
+    '[install docs variants commits combos]',
+    'banner',
+  ]);
+  assert.deepEqual(rows(pageBlocks(null, 'app', 'modern', all('app'))), [
+    'shots',
+    'connections',
+    '[install variants docs commits]',
+  ]);
+  for (const kind of ['web', 'kit'] as const) {
+    assert.deepEqual(
+      rows(pageBlocks(null, kind, 'modern', all('app'))),
+      rows(pageBlocks(null, 'app', 'modern', all('app'))),
+    );
+  }
+  assert.deepEqual(rows(pageBlocks(null, 'plugin', 'tui', all('plugin'))), [
+    'demo',
+    'shots',
+    'install',
+    'variants',
+    'docs',
+    'commits',
+  ]);
+  assert.deepEqual(rows(pageBlocks(null, 'app', 'tui', all('app'))), [
+    'shots',
+    'install',
+    'variants',
+    'docs',
+    'commits',
+  ]);
+});
+
+test('a block with nothing to show is left out and opens no empty row', () => {
+  const present = new Set<Block>(['install', 'docs', 'commits']);
+  assert.deepEqual(rows(pageBlocks(null, 'plugin', 'modern', present)), ['[install docs commits]']);
+  assert.deepEqual(rows(pageBlocks(null, 'app', 'modern', new Set<Block>(['connections']))), [
+    'connections',
+  ]);
+});
+
+test('a profile places blocks first and last, hides and highlights them, in both skins', () => {
+  const p = ok({
+    version: 1,
+    order: ['install', 'demo'],
+    end: ['docs'],
+    hide: ['combos', 'banner'],
+    highlight: ['install'],
+  });
+  assert.deepEqual(rows(pageBlocks(p, 'plugin', 'modern', all('plugin'))), [
+    '![install]',
+    'demo',
+    'shots',
+    'connections',
+    '[variants commits docs]',
+  ]);
+  // The TUI skin follows the same profile; it has no connections and no combos.
+  assert.deepEqual(rows(pageBlocks(p, 'plugin', 'tui', all('plugin'))), [
+    '!install',
+    'demo',
+    'shots',
+    'variants',
+    'commits',
+    'docs',
+  ]);
+  assert.equal(showsTuiBanner(p), false);
+  assert.equal(showsTuiBanner(null), true);
+  // A placed block the page does not have is skipped, not an empty row.
+  assert.deepEqual(rows(pageBlocks(p, 'plugin', 'modern', new Set<Block>(['docs', 'commits']))), [
+    '[commits docs]',
+  ]);
+});
+
+test('an empty profile is the page without a profile', () => {
+  const p = ok({ version: 1 });
+  for (const skin of ['modern', 'tui'] as const) {
+    for (const kind of ['plugin', 'app'] as const) {
+      assert.deepEqual(
+        pageBlocks(p, kind, skin, all(kind)),
+        pageBlocks(null, kind, skin, all(kind)),
+      );
+    }
+  }
+  assert.equal(showsHead(p, 'statusNote'), true);
+  assert.equal(showsHead(p, 'help'), true);
+  assert.deepEqual(shownDocs(['a.md', 'b.md'], p), ['a.md', 'b.md']);
+});
+
+test('a highlighted column block stands alone, the columns around it stay together', () => {
+  const p = ok({ version: 1, highlight: ['docs', 'shots'] }, 'app');
+  assert.deepEqual(rows(pageBlocks(p, 'app', 'modern', all('app'))), [
+    '!shots',
+    'connections',
+    '[install variants]',
+    '![docs]',
+    '[commits]',
+  ]);
+});
+
+test('head, commits and docs settings', () => {
+  const p = ok({
+    version: 1,
+    head: { statusNote: false, help: false },
+    commits: { limit: 2, types: ['feat', 'fix'] },
+    docs: { exclude: ['BINDINGS.md', 'CONTRIB*'], first: ['quickstart.md'] },
+  });
+  assert.equal(showsHead(p, 'statusNote'), false);
+  assert.equal(showsHead(p, 'help'), false);
+  const commits = [
+    { type: 'chore', n: 1 },
+    { type: 'feat', n: 2 },
+    { type: null, n: 3 },
+    { type: 'fix', n: 4 },
+    { type: 'feat', n: 5 },
+  ];
+  assert.deepEqual(
+    shownCommits(commits, p, 8).map((c) => c.n),
+    [2, 4],
+  );
+  assert.deepEqual(
+    shownCommits(commits, null, 3).map((c) => c.n),
+    [1, 2, 3],
+  );
+  assert.equal(shownCommits(commits, null, undefined).length, 5);
+  // No limit in the profile keeps the skin's own number.
+  const typesOnly = ok({ version: 1, commits: { types: ['feat'] } });
+  assert.deepEqual(
+    shownCommits(commits, typesOnly, 1).map((c) => c.n),
+    [2],
+  );
+  assert.deepEqual(shownDocs(['BINDINGS.md', 'CONTRIBUTING.md', 'api.md', 'quickstart.md'], p), [
+    'quickstart.md',
+    'api.md',
+  ]);
+});
+
+test('docs patterns match whole names, * for any run, and nothing else is special', () => {
+  assert.equal(matchName('BINDINGS.md', 'BINDINGS.md'), true);
+  assert.equal(matchName('BINDINGS.md', 'XBINDINGS.md'), false);
+  assert.equal(matchName('BINDINGSxmd', 'BINDINGS.md'), false);
+  assert.equal(matchName('PHASE-*', 'PHASE-0.md'), true);
+  assert.equal(matchName('*.md', 'a.txt'), false);
+});
+
+test('a file listed first must be in docs/', () => {
+  const p = ok({ version: 1, docs: { first: ['quickstart.md'] } });
+  checkProfileAgainst(p, { docs: ['quickstart.md'] }, FILE);
+  assert.throws(
+    () => checkProfileAgainst(p, { docs: ['api.md'] }, FILE),
+    /x\.nvim\/\.wkd\.json: docs\.first: "quickstart\.md" is not a file in docs\//,
+  );
+});
+
+test('the check names the file and the field of every problem', () => {
+  fails(null, /x\.nvim\/\.wkd\.json: \(top\): a profile is a JSON object/);
+  fails([], /\(top\)/);
+  fails({}, /version: must be 1, is null/);
+  fails({ version: 2 }, /version: must be 1, is 2/);
+  fails({ version: 1, colour: 'red' }, /colour: unknown field/);
+  fails({ version: 1, order: 'install' }, /order: a list of block names/);
+  fails({ version: 1, order: ['instal'] }, /order: unknown block "instal" \(known: demo, /);
+  fails({ version: 1, hide: [3] }, /hide: 3 is no block name/);
+  fails({ version: 1, end: ['docs', 'docs'] }, /end: block "docs" is listed twice/);
+  fails({ version: 1, order: ['docs'], end: ['docs'] }, /end: block "docs" is in order too/);
+  fails({ version: 1, hide: ['docs'], highlight: ['docs'] }, /highlight: block "docs" is hidden/);
+  fails({ version: 1, hide: ['docs'], order: ['docs'] }, /order: block "docs" is hidden/);
+  fails({ version: 1, head: true }, /head: an object/);
+  fails({ version: 1, head: { title: 'x' } }, /head\.title: unknown field/);
+  fails({ version: 1, head: { statusNote: 'no' } }, /head\.statusNote: true or false/);
+  fails({ version: 1, commits: { limit: 0 } }, /commits\.limit: a whole number from 1 to 12/);
+  fails({ version: 1, commits: { limit: 13 } }, /commits\.limit/);
+  fails({ version: 1, commits: { limit: 2.5 } }, /commits\.limit/);
+  fails({ version: 1, commits: { types: [] } }, /commits\.types: an empty list/);
+  fails({ version: 1, commits: { types: ['Feat'] } }, /commits\.types: "Feat" is no commit type/);
+  fails(
+    { version: 1, docs: { exclude: ['../x'] } },
+    /docs\.exclude: "\.\.\/x" is no file name or pattern/,
+  );
+  fails(
+    { version: 1, docs: { first: ['a.txt'] } },
+    /docs\.first: "a\.txt" is no file name of docs\//,
+  );
+  fails(
+    { version: 1, docs: { first: ['a.md'], exclude: ['a*'] } },
+    /docs\.first: "a\.md" is excluded/,
+  );
+});
+
+test('no text and no markup get in: a value is a name, a number or a switch', () => {
+  fails({ version: 1, order: ['<script>'] }, /unknown block "<script>"/);
+  fails({ version: 1, commits: { types: ['<b>'] } }, /commits\.types/);
+  fails({ version: 1, docs: { exclude: ['<img src=x>'] } }, /docs\.exclude/);
+  fails({ version: 1, docs: { first: ['a b.md'] } }, /docs\.first/);
+});
+
+test('a planned block is named as planned, not as unknown', () => {
+  for (const b of PLANNED_BLOCKS) {
+    fails({ version: 1, order: [b] }, new RegExp(`order: block "${b}" is planned, not built yet`));
+  }
+});
+
+test('a block the kind of page does not have is refused', () => {
+  for (const kind of ['app', 'web', 'kit'] as const) {
+    for (const b of ['demo', 'combos', 'banner']) {
+      fails(
+        { version: 1, hide: [b] },
+        new RegExp(`hide: the page of an? ${kind} has no block "${b}"`),
+        kind,
+      );
+    }
+  }
+  fails({ version: 1, head: { help: false } }, /head\.help: only a plugin has :help/, 'app');
+  ok({ version: 1, hide: ['shots', 'connections'] }, 'app');
+});
+
+test('the example profiles of the fixtures are valid', () => {
+  const dir = fileURLToPath(new URL('./fixtures/profile-repos/', import.meta.url));
+  const found: string[] = [];
+  for (const repo of readdirSync(dir)) {
+    const file = join(dir, repo, '.wkd.json');
+    const kind = repo.endsWith('.nvim') ? 'plugin' : 'app';
+    found.push(repo);
+    validateProfile(JSON.parse(readFileSync(file, 'utf8')), kind, `${repo}/.wkd.json`);
+  }
+  assert.ok(found.length >= 2, `fixtures: ${found.join(', ')}`);
+});

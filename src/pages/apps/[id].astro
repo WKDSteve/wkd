@@ -4,10 +4,12 @@ import type { InferGetStaticPropsType } from 'astro';
 import Connections from '../../components/Connections.astro';
 import GraphPicture from '../../components/GraphPicture.astro';
 import RecentCommits from '../../components/RecentCommits.astro';
+import Segment from '../../components/Segment.astro';
 import Shots from '../../components/Shots.astro';
 import { appMeta, FORM_LABELS, getLinks, KIND_LABELS, shortNote, variantsOf } from '../../lib/apps';
 import { categoryLabel } from '../../lib/format';
 import { entryPage } from '../../lib/nav';
+import { type Block, pageBlocks, shownCommits, shownDocs, showsHead } from '../../lib/profile';
 import { BASE, href } from '../../lib/site';
 import Shell from '../../skins/modern/Shell.astro';
 
@@ -29,7 +31,18 @@ const meta = appMeta(d.platforms, d.tech);
 const links = getLinks(d);
 const variants = variantsOf(items, d);
 const hasGet = links.length > 0 || d.install !== null;
-const note = d.statusNote ? shortNote(d.statusNote) : null;
+// The page profile of the repository (.wkd.json) orders, hides and highlights
+// the blocks below the head; without one this is the page as it always was.
+const profile = d.profile;
+const note = d.statusNote && showsHead(profile, 'statusNote') ? shortNote(d.statusNote) : null;
+const docs = shownDocs(d.docs, profile);
+const commits = shownCommits(d.recent, profile, 8);
+const present = new Set<Block>(['install', 'commits']);
+if (d.shots.length > 0) present.add('shots');
+if (d.connections || d.graph) present.add('connections');
+if (variants.length > 0) present.add('variants');
+if (docs.length > 0) present.add('docs');
+const segments = pageBlocks(profile, d.kind, 'modern', present);
 ---
 
 <Shell page={page} title={`${d.name} — wkd`} description={d.tagline}>
@@ -71,81 +84,96 @@ const note = d.statusNote ? shortNote(d.statusNote) : null;
       </p>
     </header>
 
-    {d.shots.length > 0 ? <Shots slug={d.id} name={d.name} shots={d.shots} skin="modern" priority /> : null}
-
-
-    {d.connections ? (
-      <Connections
-        self={d}
-        uses={d.connections.uses}
-        usedBy={d.connections.usedBy}
-        items={items}
-        picture={d.graph ? `${BASE}${d.graph}` : null}
-      />
-    ) : d.graph ? (
-      <section class="m-graph" data-pagefind-ignore>
-        <h2 class="m-h2">Connections</h2>
-        <GraphPicture src={`${BASE}${d.graph}`} alt={`${d.name}: what it uses and what uses it`} priority={d.shots.length === 0} />
-      </section>
-    ) : null}
-
-    <div class="m-cols">
-      <section data-pagefind-ignore>
-        <h2 class="m-h2">{hasGet ? 'Get it' : 'Status'}</h2>
-        {
-          links.length > 0 ? (
-            <ul class="m-list">
-              {links.map((l) => (
-                <li>
-                  <a href={l.url} rel="noopener">{l.label}</a> — {l.note}
-                </li>
-              ))}
-            </ul>
-          ) : null
-        }
-        {d.install ? <pre class="code" translate="no"><code translate="no">{d.install}</code></pre> : null}
-        {note ? <p class="m-status-note">{note}</p> : null}
-        {!hasGet && !note ? <p class="m-kicker">No build to download yet; the README says how to build it.</p> : null}
-      </section>
-      {
-        variants.length > 0 ? (
-          <section>
-            <h2 class="m-h2">Variants</h2>
-            <ul class="m-list m-variants">
-              {variants.map((v) => (
-                <li aria-current={v.item.id === d.id ? 'page' : undefined}>
-                  <span class="m-variant-role">{FORM_LABELS[v.role]}</span>
-                  {v.item.id === d.id ? (
-                    <b>{v.item.name}</b>
-                  ) : (
-                    <a href={href(entryPage(v.item))} data-nav={entryPage(v.item)}>{v.item.name}</a>
-                  )}
-                  {' · '}
-                  <a href={v.item.url} rel="noopener">repository</a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null
-      }
-      {
-        d.docs.length > 0 ? (
-          <section>
-            <h2 class="m-h2">Documentation</h2>
-            <ul class="m-list">
-              {d.docs.map((f) => (
-                <li>
-                  <a href={`${d.url}/blob/HEAD/docs/${encodeURIComponent(f)}`} rel="noopener">docs/{f}</a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null
-      }
-      <section data-pagefind-ignore>
-        <h2 class="m-h2">Recent commits</h2>
-        <RecentCommits commits={d.recent} skin="modern" limit={8} />
-      </section>
-    </div>
+    {segments.map((seg) => (
+      <Segment cols={seg.cols} highlight={seg.highlight}>
+        {seg.blocks.map((b) => (
+          <>
+            {b === 'shots' ? <Shots slug={d.id} name={d.name} shots={d.shots} skin="modern" priority /> : null}
+            {
+              b === 'connections' ? (
+                d.connections ? (
+                  <Connections
+                    self={d}
+                    uses={d.connections.uses}
+                    usedBy={d.connections.usedBy}
+                    items={items}
+                    picture={d.graph ? `${BASE}${d.graph}` : null}
+                  />
+                ) : d.graph ? (
+                  <section class="m-graph" data-pagefind-ignore>
+                    <h2 class="m-h2">Connections</h2>
+                    <GraphPicture src={`${BASE}${d.graph}`} alt={`${d.name}: what it uses and what uses it`} priority={d.shots.length === 0} />
+                  </section>
+                ) : null
+              ) : null
+            }
+            {
+              b === 'install' ? (
+                <section data-pagefind-ignore>
+                  <h2 class="m-h2">{hasGet ? 'Get it' : 'Status'}</h2>
+                  {
+                    links.length > 0 ? (
+                      <ul class="m-list">
+                        {links.map((l) => (
+                          <li>
+                            <a href={l.url} rel="noopener">{l.label}</a> — {l.note}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null
+                  }
+                  {d.install ? <pre class="code" translate="no"><code translate="no">{d.install}</code></pre> : null}
+                  {note ? <p class="m-status-note">{note}</p> : null}
+                  {!hasGet && !note ? <p class="m-kicker">No build to download yet; the README says how to build it.</p> : null}
+                </section>
+              ) : null
+            }
+            {
+              b === 'variants' ? (
+                <section>
+                  <h2 class="m-h2">Variants</h2>
+                  <ul class="m-list m-variants">
+                    {variants.map((v) => (
+                      <li aria-current={v.item.id === d.id ? 'page' : undefined}>
+                        <span class="m-variant-role">{FORM_LABELS[v.role]}</span>
+                        {v.item.id === d.id ? (
+                          <b>{v.item.name}</b>
+                        ) : (
+                          <a href={href(entryPage(v.item))} data-nav={entryPage(v.item)}>{v.item.name}</a>
+                        )}
+                        {' · '}
+                        <a href={v.item.url} rel="noopener">repository</a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null
+            }
+            {
+              b === 'docs' ? (
+                <section>
+                  <h2 class="m-h2">Documentation</h2>
+                  <ul class="m-list">
+                    {docs.map((f) => (
+                      <li>
+                        <a href={`${d.url}/blob/HEAD/docs/${encodeURIComponent(f)}`} rel="noopener">docs/{f}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null
+            }
+            {
+              b === 'commits' ? (
+                <section data-pagefind-ignore>
+                  <h2 class="m-h2">Recent commits</h2>
+                  <RecentCommits commits={commits} skin="modern" />
+                </section>
+              ) : null
+            }
+          </>
+        ))}
+      </Segment>
+    ))}
   </article>
 </Shell>

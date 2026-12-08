@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "order": ["docs", "install"],
+  "end": ["shots"],
+  "highlight": ["docs"],
+  "head": { "statusNote": false },
+  "docs": { "exclude": ["PHASE-*"] }
+}

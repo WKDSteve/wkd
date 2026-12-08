@@ -61,6 +61,7 @@ by `scripts/favicon-ico.mjs`.
   doc/*.txt   → rendered help pages (+ cross-plugin tag index, help-topic count)
   lua/**      → require() edges for /stack
   .git        → commit count, last 12 commits (conventional-commit parsed)
+  .wkd.json   → page profile: which blocks of its page come first, last, highlighted or not at all
 ```
 
 An entry of kind `app` is read for a few things more, located by convention like the rest:
@@ -125,6 +126,51 @@ not shown (it is in German, this site is English).
 five screenshots in `public/shots/<slug>/` with a `shots.json` (a list of
 `{ file, width, height, caption }`, the build fails on a missing file); then
 `node scripts/add-wkd-badge.mjs --write --only=<slug>` and a commit in the app's repository.
+
+## The page profile of a repository
+
+A repository cuts its page here to size with a small file at its root, `.wkd.json`. Without one its page is the
+page every repository of its kind gets. The profile only chooses and orders what the site already reads from the
+repository; it holds no text that ends up on the page and no markup. It is checked when the site is built
+(`validateProfile` in `src/lib/profile.ts`, tested by `test/profile.test.ts`): an unknown field, block or value fails
+the build with the file and the field (`tasks.nvim/.wkd.json: order: unknown block "instal"`), so a typo in another
+repository never ships as a page that quietly ignores it. Both skins lay out the page from the same profile.
+
+```json
+{
+  "version": 1,
+  "order": ["install", "docs"],
+  "end": ["commits"],
+  "hide": ["banner"],
+  "highlight": ["install"],
+  "head": { "statusNote": false, "help": true },
+  "commits": { "limit": 5, "types": ["feat", "fix"] },
+  "docs": { "exclude": ["BINDINGS.md", "CONTRIBUTING.md"], "first": ["quickstart.md"] }
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `version` | required, `1`: the format this build reads |
+| `order` | blocks placed first, in this order; every other block follows in its usual order |
+| `end` | blocks moved to the end, in this order |
+| `hide` | blocks left out |
+| `highlight` | blocks made prominent: across the page with the accent on its edge (modern), a marked heading (TUI) |
+| `head.statusNote` | `false` hides the status sentence of the README (the status word stays) |
+| `head.help` | `false` hides the `:help` link (plugins only) |
+| `commits.limit` | how many recent commits, 1 to 12 (without it: 8 in the modern skin, all read in the TUI skin) |
+| `commits.types` | only commits of these conventional types, such as `feat` and `fix` |
+| `docs.exclude` | files of `docs/` not listed: names, `*` for any run of characters (`PHASE-*`) |
+| `docs.first` | files of `docs/` listed first, the way in; each must exist |
+
+The blocks: `demo`, `shots`, `connections`, `install` (the lazy.nvim spec of a plugin, "Get it" of an app), `docs`,
+`variants` ("Also as", "Variants"), `commits`, `combos` and `banner`. The page of an app, a web variant or a kit has
+no `demo`, `combos` and `banner`; naming one of them there fails. The TUI skin has no `connections` and no `combos`
+yet and keeps the banner above the title (`hide` hides it there too). Blocks that are planned (`core`, `highlight`,
+`diagram`, `related`, `commands`, `open`) are known by name and refused as "not built yet" until they are.
+
+`pnpm test:browser` builds the two example repositories in `test/fixtures/profile-repos` (a plugin and an app, each
+with a profile) into a folder of their own and checks both skins, wide, narrow and without script.
 
 ## Commands
 

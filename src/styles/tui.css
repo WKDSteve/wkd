@@ -479,6 +479,14 @@
     content: "## " / "";
     color: var(--fg-dim);
   }
+  /* A block the page profile highlights (src/lib/profile.ts). */
+  .tui-h2[data-highlight] {
+    color: var(--yellow);
+  }
+  .tui-h2[data-highlight]::after {
+    content: " *" / "";
+    color: var(--yellow);
+  }
   .tui-p {
     max-width: var(--measure);
     margin-block: 0.5lh;

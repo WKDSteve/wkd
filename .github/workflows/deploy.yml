@@ -111,10 +111,12 @@ jobs:
       # Second gate: the built site in the runner's Chrome (test/browser/):
       # keys and focus, the pure-CSS filters, the search, the page without
       # script, the width on a phone, and a console free of errors and CSP
-      # reports. It reads dist/, which the action above has just built.
+      # reports. It reads dist/, which the action above has just built; the
+      # page profile check (profile.browser.mjs) builds the fixtures of
+      # test/fixtures/profile-repos into a folder of its own.
       # WKD_BROWSER_REQUIRED turns "no Chrome, skipped" into a failure.
       - name: Browser checks
-        run: node --test test/browser/site.browser.mjs
+        run: node --test --test-concurrency=1 test/browser/site.browser.mjs test/browser/profile.browser.mjs
         env:
           WKD_BROWSER_REQUIRED: '1'
 

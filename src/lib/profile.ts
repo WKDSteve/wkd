@@ -1,0 +1,391 @@
+// The page profile of a repository: a small JSON file in the repository itself
+// (`.wkd.json` at its root) that cuts its page on this site to size: which
+// blocks come first, which go to the end, which are hidden and which are
+// highlighted, and a few settings of single blocks. Free of Astro and of other
+// project imports but the registry's types on purpose: the loader checks every
+// profile with this at build time, test/profile.test.ts runs the same code
+// under plain `node --test`, and both skins lay out their pages with
+// pageBlocks(), so they cannot drift apart.
+//
+// A profile only chooses and orders what the site already reads from the
+// repository. It carries no text that ends up on the page and no markup: every
+// value is a block name, a number, a boolean, a commit type or a file name, and
+// anything else fails the build with the file and the field.
+
+import type { Kind } from './registry';
+
+/** The name of the profile file at the root of a repository. */
+export const PROFILE_FILE = '.wkd.json';
+/** A profile is a handful of lines; a larger file is a mistake, not a profile. */
+export const PROFILE_MAX_BYTES = 16 * 1024;
+/** The version of the format this build reads; a profile states it, so a later change can be told apart. */
+export const PROFILE_VERSION = 1;
+
+/** The blocks of a repository page below its head, in no particular order. */
+export const BLOCKS = [
+  'demo',
+  'shots',
+  'connections',
+  'install',
+  'docs',
+  'variants',
+  'commits',
+  'combos',
+  'banner',
+] as const;
+export type Block = (typeof BLOCKS)[number];
+
+/**
+ * Blocks the page does not have yet. The schema knows their names so that a
+ * profile naming one gets a clear message instead of "unknown block"; each
+ * one moves to BLOCKS when it is built.
+ */
+export const PLANNED_BLOCKS = [
+  'core',
+  'highlight',
+  'diagram',
+  'related',
+  'commands',
+  'open',
+] as const;
+
+/** The two layouts a repository page has: the plugin page and the page of an app, a web variant or a kit. */
+export type PageKind = 'plugin' | 'app';
+
+export function pageKind(kind: Kind): PageKind {
+  return kind === 'plugin' ? 'plugin' : 'app';
+}
+
+/** The blocks each kind of page has; a profile that names another one is wrong. */
+const PAGE_BLOCKS: Record<PageKind, readonly Block[]> = {
+  plugin: BLOCKS,
+  app: ['shots', 'connections', 'install', 'docs', 'variants', 'commits'],
+};
+
+/**
+ * Today's order of the blocks, per skin and kind: what a page without a
+ * profile shows, and the order of every block a profile does not place. The
+ * banner of the TUI skin is no block there: it stands above the title as the
+ * page's title art (a profile can only hide it).
+ */
+const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>> = {
+  modern: {
+    plugin: [
+      'demo',
+      'shots',
+      'connections',
+      'install',
+      'docs',
+      'variants',
+      'commits',
+      'combos',
+      'banner',
+    ],
+    app: ['shots', 'connections', 'install', 'variants', 'docs', 'commits'],
+  },
+  tui: {
+    plugin: ['demo', 'shots', 'install', 'variants', 'docs', 'commits'],
+    app: ['shots', 'install', 'variants', 'docs', 'commits'],
+  },
+};
+
+/** Blocks of the modern skin that sit side by side in the columns (`m-cols`); the others span the page. */
+const COLUMN_BLOCKS: ReadonlySet<Block> = new Set([
+  'install',
+  'docs',
+  'variants',
+  'commits',
+  'combos',
+]);
+
+/** How many commits the loader reads per repository, so the most a page can show. */
+export const COMMITS_MAX = 12;
+
+/** A profile after the check: every field present, nothing left to guess. */
+export interface Profile {
+  /** blocks placed first, in this order */
+  order: Block[];
+  /** blocks moved to the end, in this order */
+  end: Block[];
+  /** blocks left out */
+  hide: Block[];
+  /** blocks made prominent: across the whole page in the modern skin, marked in both */
+  highlight: Block[];
+  head: {
+    /** the status sentence of the README (shown when true, the default) */
+    statusNote: boolean;
+    /** the `:help` link of a plugin (shown when true, the default) */
+    help: boolean;
+  };
+  commits: {
+    /** how many recent commits; null keeps each skin's own number */
+    limit: number | null;
+    /** only commits of these conventional types (`feat`, `fix`); null for all */
+    types: string[] | null;
+  };
+  docs: {
+    /** files of docs/ left out: names, `*` standing for any run of characters */
+    exclude: string[];
+    /** files of docs/ listed first, in this order (the way in) */
+    first: string[];
+  };
+}
+
+type Raw = Record<string, unknown>;
+
+function isObject(v: unknown): v is Raw {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/**
+ * Checks a parsed profile and returns it with every default applied. Throws
+ * on the first problem, naming the file and the field: a profile is written in
+ * another repository, and a typo there must fail this build with a message
+ * that says where, not ship as a page that silently ignores it.
+ */
+export function validateProfile(raw: unknown, kind: Kind, file: string): Profile {
+  const fail = (field: string, msg: string): never => {
+    throw new Error(`${file}: ${field}: ${msg}`);
+  };
+  if (!isObject(raw)) fail('(top)', 'a profile is a JSON object');
+  const r = raw as Raw;
+  const known = ['version', 'order', 'end', 'hide', 'highlight', 'head', 'commits', 'docs'];
+  for (const key of Object.keys(r)) {
+    if (!known.includes(key)) fail(key, `unknown field (known: ${known.join(', ')})`);
+  }
+  if (r.version !== PROFILE_VERSION) {
+    fail('version', `must be ${PROFILE_VERSION}, is ${JSON.stringify(r.version ?? null)}`);
+  }
+
+  const page = pageKind(kind);
+  const blockList = (field: string): Block[] => {
+    const v = r[field];
+    if (v === undefined) return [];
+    if (!Array.isArray(v)) return fail(field, 'a list of block names');
+    const out: Block[] = [];
+    for (const name of v) {
+      if (typeof name !== 'string') return fail(field, `${JSON.stringify(name)} is no block name`);
+      if ((PLANNED_BLOCKS as readonly string[]).includes(name)) {
+        return fail(field, `block "${name}" is planned, not built yet`);
+      }
+      if (!(BLOCKS as readonly string[]).includes(name)) {
+        return fail(field, `unknown block "${name}" (known: ${BLOCKS.join(', ')})`);
+      }
+      const block = name as Block;
+      if (!PAGE_BLOCKS[page].includes(block)) {
+        return fail(
+          field,
+          `the page of ${kind === 'app' ? 'an' : 'a'} ${kind} has no block "${name}"`,
+        );
+      }
+      if (out.includes(block)) return fail(field, `block "${name}" is listed twice`);
+      out.push(block);
+    }
+    return out;
+  };
+  const order = blockList('order');
+  const end = blockList('end');
+  const hide = blockList('hide');
+  const highlight = blockList('highlight');
+  for (const b of order) {
+    if (end.includes(b)) fail('end', `block "${b}" is in order too; a block has one place`);
+  }
+  for (const b of hide) {
+    for (const [field, list] of [
+      ['order', order],
+      ['end', end],
+      ['highlight', highlight],
+    ] as const) {
+      if (list.includes(b))
+        fail(field, `block "${b}" is hidden (hide); it cannot be placed or highlighted`);
+    }
+  }
+
+  const section = (field: string): Raw => {
+    const v = r[field];
+    if (v === undefined) return {};
+    if (!isObject(v)) return fail(field, 'an object');
+    return v;
+  };
+  const onlyKeys = (field: string, obj: Raw, keys: readonly string[]): void => {
+    for (const key of Object.keys(obj)) {
+      if (!keys.includes(key)) fail(`${field}.${key}`, `unknown field (known: ${keys.join(', ')})`);
+    }
+  };
+  const bool = (field: string, v: unknown): boolean => {
+    if (v === undefined) return true;
+    if (typeof v !== 'boolean') return fail(field, 'true or false');
+    return v;
+  };
+  const stringList = (field: string, v: unknown, re: RegExp, what: string): string[] => {
+    if (v === undefined) return [];
+    if (!Array.isArray(v)) return fail(field, `a list of ${what}`);
+    const out: string[] = [];
+    for (const s of v) {
+      if (typeof s !== 'string' || !re.test(s))
+        return fail(field, `${JSON.stringify(s)} is no ${what}`);
+      if (out.includes(s)) return fail(field, `${JSON.stringify(s)} is listed twice`);
+      out.push(s);
+    }
+    return out;
+  };
+
+  const head = section('head');
+  onlyKeys('head', head, ['statusNote', 'help']);
+  if (head.help !== undefined && page !== 'plugin') fail('head.help', 'only a plugin has :help');
+
+  const commits = section('commits');
+  onlyKeys('commits', commits, ['limit', 'types']);
+  let limit: number | null = null;
+  if (commits.limit !== undefined) {
+    const n = commits.limit;
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > COMMITS_MAX) {
+      fail('commits.limit', `a whole number from 1 to ${COMMITS_MAX}`);
+    }
+    limit = n as number;
+  }
+  let types: string[] | null = null;
+  if (commits.types !== undefined) {
+    types = stringList(
+      'commits.types',
+      commits.types,
+      /^[a-z]{1,20}$/,
+      'commit type (feat, fix, …)',
+    );
+    if (types.length === 0)
+      fail('commits.types', 'an empty list would hide every commit; hide the block instead');
+  }
+
+  const docs = section('docs');
+  onlyKeys('docs', docs, ['exclude', 'first']);
+  const exclude = stringList(
+    'docs.exclude',
+    docs.exclude,
+    /^[\w.*-]{1,100}$/,
+    'file name or pattern',
+  );
+  const first = stringList('docs.first', docs.first, /^[\w.-]{1,100}\.md$/, 'file name of docs/');
+  for (const f of first) {
+    if (exclude.some((p) => matchName(p, f)))
+      fail('docs.first', `"${f}" is excluded (docs.exclude)`);
+  }
+
+  return {
+    order,
+    end,
+    hide,
+    highlight,
+    head: {
+      statusNote: bool('head.statusNote', head.statusNote),
+      help: bool('head.help', head.help),
+    },
+    commits: { limit, types },
+    docs: { exclude, first },
+  };
+}
+
+/**
+ * The checks that need what the loader read from the repository: a file the
+ * profile lists first must be one of its docs/, or the profile points at
+ * nothing.
+ */
+export function checkProfileAgainst(
+  profile: Profile,
+  facts: { docs: readonly string[] },
+  file: string,
+): void {
+  for (const f of profile.docs.first) {
+    if (!facts.docs.includes(f)) {
+      throw new Error(`${file}: docs.first: "${f}" is not a file in docs/`);
+    }
+  }
+}
+
+/** Whether a file name matches a pattern of docs.exclude: the name itself, `*` for any run of characters. */
+export function matchName(pattern: string, name: string): boolean {
+  const re = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
+  return new RegExp(`^${re}$`).test(name);
+}
+
+/** The docs/ files a page lists: without the excluded ones, the profile's way in first. */
+export function shownDocs(docs: readonly string[], profile: Profile | null): string[] {
+  if (!profile) return [...docs];
+  const kept = docs.filter((f) => !profile.docs.exclude.some((p) => matchName(p, f)));
+  const first = profile.docs.first.filter((f) => kept.includes(f));
+  return [...first, ...kept.filter((f) => !first.includes(f))];
+}
+
+/** The recent commits a page lists: of the profile's types and at most its number, else the skin's own number (all when undefined). */
+export function shownCommits<T extends { type: string | null }>(
+  commits: readonly T[],
+  profile: Profile | null,
+  skinLimit: number | undefined,
+): T[] {
+  const types = profile?.commits.types;
+  const kept = types
+    ? commits.filter((c) => c.type !== null && types.includes(c.type))
+    : [...commits];
+  const limit = profile?.commits.limit ?? skinLimit;
+  return limit === undefined ? kept : kept.slice(0, limit);
+}
+
+/** Whether the page shows a part of its head. */
+export function showsHead(profile: Profile | null, part: keyof Profile['head']): boolean {
+  return profile ? profile.head[part] : true;
+}
+
+/** Whether the TUI skin shows the banner above the title (the modern skin places it as a block). */
+export function showsTuiBanner(profile: Profile | null): boolean {
+  return !profile?.hide.includes('banner');
+}
+
+/**
+ * One piece of the page: a block across the whole width, or (modern skin) a
+ * row of blocks side by side in `m-cols`. A highlighted block stands alone.
+ */
+export interface Segment {
+  cols: boolean;
+  blocks: Block[];
+  highlight: boolean;
+}
+
+/**
+ * The blocks of a page in the order they are shown, grouped as the skin lays
+ * them out. `present` names the blocks that have something to show on this
+ * page (a plugin without demos has no demo block); the others are left out
+ * here, so an empty block never opens an empty row.
+ *
+ * Without a profile this is today's fixed order. With one: the blocks of
+ * `order` first, in that order; then every other block in the skin's own
+ * order; then the blocks of `end`; the hidden ones left out. Both skins follow
+ * the profile; a block a skin does not have (the TUI skin has no connections
+ * and no combos yet) is skipped there.
+ */
+export function pageBlocks(
+  profile: Profile | null,
+  kind: Kind,
+  skin: 'modern' | 'tui',
+  present: ReadonlySet<Block>,
+): Segment[] {
+  const base = DEFAULT_ORDER[skin][pageKind(kind)].filter((b) => present.has(b));
+  let seq: Block[] = base;
+  if (profile) {
+    const first = profile.order.filter((b) => base.includes(b));
+    const last = profile.end.filter((b) => base.includes(b));
+    const rest = base.filter((b) => !first.includes(b) && !last.includes(b));
+    seq = [...first, ...rest, ...last].filter((b) => !profile.hide.includes(b));
+  }
+  const highlighted = (b: Block): boolean => profile?.highlight.includes(b) ?? false;
+  const out: Segment[] = [];
+  for (const b of seq) {
+    const hl = highlighted(b);
+    if (skin === 'modern' && COLUMN_BLOCKS.has(b)) {
+      const prev = out[out.length - 1];
+      if (!hl && prev?.cols && !prev.highlight) prev.blocks.push(b);
+      else out.push({ cols: true, blocks: [b], highlight: hl });
+    } else {
+      out.push({ cols: false, blocks: [b], highlight: hl });
+    }
+  }
+  return out;
+}

@@ -8,6 +8,14 @@ import Shots from '../../../components/Shots.astro';
 import { alsoAs, FORM_LABELS } from '../../../lib/apps';
 import { categoryLabel, lazySnippet } from '../../../lib/format';
 import { entryPage } from '../../../lib/nav';
+import {
+  type Block,
+  pageBlocks,
+  shownCommits,
+  shownDocs,
+  showsHead,
+  showsTuiBanner,
+} from '../../../lib/profile';
 import { href } from '../../../lib/site';
 import Shell from '../../../skins/tui/Shell.astro';
 
@@ -29,17 +37,29 @@ const also = alsoAs(
 // An app, a web variant or a kit had this address before it had a page of its
 // own kind under apps/; the address stays and sends on (MOVED in the build check).
 const movedTo = d.kind === 'plugin' ? null : entryPage({ kind: d.kind, slug: plugin.id });
+// The page profile (.wkd.json) places the blocks here as on the modern page
+// (src/lib/profile.ts); the banner stays on top as the title art.
+const profile = d.profile;
+const docs = shownDocs(d.docs, profile);
+const present = new Set<Block>(['install', 'commits']);
+if (d.demos.length > 0) present.add('demo');
+if (d.shots.length > 0) present.add('shots');
+if (also.length > 0) present.add('variants');
+if (docs.length > 0) present.add('docs');
+const blocks = pageBlocks(profile, d.kind, 'tui', present);
+const commits = shownCommits(d.recent, profile, undefined);
+const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
 ---
 
 {movedTo ? <Moved to={movedTo} skin="tui" /> : (
 <Shell page={`p/${plugin.id}`} title={`${d.name} — wkd`} description={d.tagline} cmd={`help ${plugin.id}`}>
-  {d.banner ? <pre class="banner" translate="no" aria-hidden="true" tabindex="-1">{d.banner}</pre> : null}
+  {d.banner && showsTuiBanner(profile) ? <pre class="banner" translate="no" aria-hidden="true" tabindex="-1">{d.banner}</pre> : null}
   <h1 class="tui-h1" translate="no">{d.name}</h1>
   <p class="tui-p">{d.description}</p>
 
   <dl class="tui-kv">
     <dt>status</dt>
-    <dd>{d.status}{d.statusNote ? <span class="tui-dim"> — {d.statusNote}</span> : null}</dd>
+    <dd>{d.status}{statusNote ? <span class="tui-dim"> — {statusNote}</span> : null}</dd>
     <dt>category</dt>
     <dd>{categoryLabel(d.category)}</dd>
     {d.nvimMin ? <dt>neovim</dt> : null}
@@ -48,48 +68,52 @@ const movedTo = d.kind === 'plugin' ? null : entryPage({ kind: d.kind, slug: plu
     <dd><a href={d.url} rel="noopener">{d.url.replace('https://', '')}</a></dd>
     <dt>commits</dt>
     <dd>{d.commitCount}</dd>
-    {d.hasVimdoc ? <dt>help</dt> : null}
-    {d.hasVimdoc ? <dd><a href={href(`p/${plugin.id}/help`, 'tui')} data-nav={`p/${plugin.id}/help`}>:help {plugin.id}</a></dd> : null}
+    {d.hasVimdoc && showsHead(profile, 'help') ? <dt>help</dt> : null}
+    {d.hasVimdoc && showsHead(profile, 'help') ? <dd><a href={href(`p/${plugin.id}/help`, 'tui')} data-nav={`p/${plugin.id}/help`}>:help {plugin.id}</a></dd> : null}
   </dl>
 
-  {d.demos.length > 0 ? <h2 class="tui-h2">demo</h2> : null}
-  {d.demos.length > 0 ? <Demo slug={plugin.id} demos={d.demos} skin="tui" /> : null}
+  {blocks.map(({ blocks: [b], highlight }) => (
+    <>
+      {b === 'demo' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>demo</h2> : null}
+      {b === 'demo' ? <Demo slug={plugin.id} demos={d.demos} skin="tui" /> : null}
 
-  {d.shots.length > 0 ? <h2 class="tui-h2">screenshots</h2> : null}
-  {d.shots.length > 0 ? <Shots slug={plugin.id} name={d.name} shots={d.shots} skin="tui" priority={d.demos.length === 0} /> : null}
+      {b === 'shots' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>screenshots</h2> : null}
+      {b === 'shots' ? <Shots slug={plugin.id} name={d.name} shots={d.shots} skin="tui" priority={d.demos.length === 0} /> : null}
 
-  <h2 class="tui-h2">install</h2>
-  <pre class="tui-code" translate="no"><code translate="no">{lazySnippet(d.owner, d.name)}</code></pre>
+      {b === 'install' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>install</h2> : null}
+      {b === 'install' ? <pre class="tui-code" translate="no"><code translate="no">{lazySnippet(d.owner, d.name)}</code></pre> : null}
 
-  {also.length > 0 ? <h2 class="tui-h2">also as</h2> : null}
-  {
-    also.length > 0 ? (
-      <ul class="tui-list">
-        {also.map((v) => (
-          <li>
-            <span class="tui-dim">{FORM_LABELS[v.role].toLowerCase()}:</span>{' '}
-            <a href={href(entryPage(v.item), 'tui')} data-nav={entryPage(v.item)}>{v.item.name}</a>{' '}
-            <span class="tui-dim">— {v.item.tagline}</span>
-          </li>
-        ))}
-      </ul>
-    ) : null
-  }
+      {b === 'variants' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>also as</h2> : null}
+      {
+        b === 'variants' ? (
+          <ul class="tui-list">
+            {also.map((v) => (
+              <li>
+                <span class="tui-dim">{FORM_LABELS[v.role].toLowerCase()}:</span>{' '}
+                <a href={href(entryPage(v.item), 'tui')} data-nav={entryPage(v.item)}>{v.item.name}</a>{' '}
+                <span class="tui-dim">— {v.item.tagline}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null
+      }
 
-  {d.docs.length > 0 ? <h2 class="tui-h2">docs/</h2> : null}
-  {
-    d.docs.length > 0 ? (
-      <ul class="tui-list">
-        {d.docs.map((f) => (
-          <li>
-            <a href={`${d.url}/blob/HEAD/docs/${encodeURIComponent(f)}`} rel="noopener">{f}</a>
-          </li>
-        ))}
-      </ul>
-    ) : null
-  }
+      {b === 'docs' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>docs/</h2> : null}
+      {
+        b === 'docs' ? (
+          <ul class="tui-list">
+            {docs.map((f) => (
+              <li>
+                <a href={`${d.url}/blob/HEAD/docs/${encodeURIComponent(f)}`} rel="noopener">{f}</a>
+              </li>
+            ))}
+          </ul>
+        ) : null
+      }
 
-  <h2 class="tui-h2">git log</h2>
-  <RecentCommits commits={d.recent} skin="tui" />
+      {b === 'commits' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>git log</h2> : null}
+      {b === 'commits' ? <RecentCommits commits={commits} skin="tui" /> : null}
+    </>
+  ))}
 </Shell>
 )}

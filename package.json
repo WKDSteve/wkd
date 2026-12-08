@@ -15,7 +15,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "node --test \"test/*.test.ts\"",
-    "test:browser": "node --test test/browser/site.browser.mjs",
+    "test:browser": "node --test --test-concurrency=1 test/browser/site.browser.mjs test/browser/profile.browser.mjs",
     "lhci": "node scripts/lhci.mjs",
     "budget": "node scripts/budget.mjs",
     "build:wasm": "node scripts/build-wasm.mjs",

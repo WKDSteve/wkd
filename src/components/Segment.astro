@@ -1,0 +1,26 @@
+---
+// One piece of a repository page in the modern skin, as pageBlocks()
+// (src/lib/profile.ts) groups them: blocks side by side in the columns, or one
+// block across the page. A block the page profile highlights is marked; a
+// plain block across the page gets no wrapper at all, so a page without a
+// profile is the page it always was.
+interface Props {
+  cols: boolean;
+  highlight: boolean;
+}
+const { cols, highlight } = Astro.props;
+---
+
+{
+  cols ? (
+    <div class="m-cols" data-highlight={highlight ? '' : undefined}>
+      <slot />
+    </div>
+  ) : highlight ? (
+    <div class="m-highlight" data-highlight="">
+      <slot />
+    </div>
+  ) : (
+    <slot />
+  )
+}

@@ -1,0 +1,8 @@
+*cascade.txt*  Fixture help of the wkd profile test
+
+==============================================================================
+INTRODUCTION                                              *cascade-fixture*
+
+A fixture.
+
+ vim:tw=78:ft=help:

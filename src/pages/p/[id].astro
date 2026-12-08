@@ -6,12 +6,14 @@ import Demo from '../../components/Demo.astro';
 import GraphPicture from '../../components/GraphPicture.astro';
 import Moved from '../../components/Moved.astro';
 import RecentCommits from '../../components/RecentCommits.astro';
+import Segment from '../../components/Segment.astro';
 import ShotComposite from '../../components/ShotComposite.astro';
 import Shots from '../../components/Shots.astro';
 import { alsoAs, FORM_LABELS } from '../../lib/apps';
 import { combosFor } from '../../lib/combos';
 import { categoryLabel, lazySnippet } from '../../lib/format';
 import { entryPage } from '../../lib/nav';
+import { type Block, pageBlocks, shownCommits, shownDocs, showsHead } from '../../lib/profile';
 import { BASE, href } from '../../lib/site';
 import Shell from '../../skins/modern/Shell.astro';
 
@@ -42,6 +44,20 @@ const also = alsoAs(
   d,
 );
 const nameOf = (slug: string): string => allPlugins.find((p) => p.id === slug)?.data.name ?? slug;
+// The page profile of the repository (.wkd.json) orders, hides and highlights
+// the blocks below the head; without one this is the page as it always was.
+const profile = d.profile;
+const present = new Set<Block>(['install', 'docs', 'commits']);
+if (d.demos.length > 0) present.add('demo');
+if (d.shots.length > 0) present.add('shots');
+if (d.connections || d.graph) present.add('connections');
+if (also.length > 0) present.add('variants');
+if (combos.length > 0) present.add('combos');
+if (d.banner) present.add('banner');
+const segments = pageBlocks(profile, d.kind, 'modern', present);
+const docs = shownDocs(d.docs, profile);
+const commits = shownCommits(d.recent, profile, 8);
+const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
 ---
 
 {movedTo ? <Moved to={movedTo} skin="modern" /> : (
@@ -70,113 +86,131 @@ const nameOf = (slug: string): string => allPlugins.find((p) => p.id === slug)?.
       <p class="m-actions" data-pagefind-ignore>
         <a class="m-btn" data-primary href={d.url} rel="noopener">Repository</a>
         <a class="m-btn" href={`${d.url}#readme`} rel="noopener">README</a>
-        {d.hasVimdoc ? <a class="m-btn" href={href(`p/${plugin.id}/help`)} data-nav={`p/${plugin.id}/help`}>:help</a> : null}
+        {d.hasVimdoc && showsHead(profile, 'help') ? <a class="m-btn" href={href(`p/${plugin.id}/help`)} data-nav={`p/${plugin.id}/help`}>:help</a> : null}
       </p>
     </header>
 
-    {d.demos.length > 0 ? <Demo slug={plugin.id} demos={d.demos} skin="modern" /> : null}
-    {
-      /* T6: ui.nvim's right-click-menu/tabline/statusline shots as one
-         composite instead of a plain gallery -- opt-in per slug, since the
-         composite is meant for a curated, matching set of shots, not any
-         plugin's arbitrary screenshot count. Empty until public/shots/ui/
-         actually has shots.json (Stefan's screenshots, not automatable). */
-      plugin.id === 'ui' ? (
-        d.shots.length > 0 && <ShotComposite slug={plugin.id} shots={d.shots} />
-      ) : d.shots.length > 0 ? (
-        <Shots slug={plugin.id} name={d.name} shots={d.shots} skin="modern" priority={d.demos.length === 0} />
-      ) : null
-    }
-
-
-    {d.connections ? (
-      <Connections
-        self={d}
-        uses={d.connections.uses}
-        usedBy={d.connections.usedBy}
-        items={allPlugins.map((p) => p.data)}
-        picture={d.graph ? `${BASE}${d.graph}` : null}
-      />
-    ) : d.graph ? (
-      <section class="m-graph" data-pagefind-ignore>
-        <h2 class="m-h2">Connections</h2>
-        <GraphPicture src={`${BASE}${d.graph}`} alt={`${d.name}: what it uses and what uses it`} />
-      </section>
-    ) : null}
-
-    <div class="m-cols">
-      <section data-pagefind-ignore>
-        <h2 class="m-h2">Install</h2>
-        <pre class="code" translate="no"><code translate="no">{lazySnippet(d.owner, d.name)}</code></pre>
-        {d.statusNote ? <p class="m-kicker">{d.statusNote}</p> : null}
-      </section>
-      <section>
-        <h2 class="m-h2">Documentation</h2>
-        <ul class="m-list">
-          {
-            d.docs.map((f) => (
-              <li>
-                <a href={`${d.url}/blob/HEAD/docs/${encodeURIComponent(f)}`} rel="noopener">docs/{f}</a>
-              </li>
-            ))
-          }
-          {d.docs.length === 0 ? <li>See the README.</li> : null}
-        </ul>
-      </section>
-      {
-        also.length > 0 ? (
-          <section>
-            <h2 class="m-h2">Also as</h2>
-            <ul class="m-list m-variants">
-              {also.map((v) => (
-                <li>
-                  <span class="m-variant-role">{FORM_LABELS[v.role]}</span>
-                  <a href={href(entryPage(v.item))} data-nav={entryPage(v.item)}>{v.item.name}</a>
-                  {' — '}
-                  {v.item.tagline}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null
-      }
-      <section data-pagefind-ignore>
-        <h2 class="m-h2">Recent commits</h2>
-        <RecentCommits commits={d.recent} skin="modern" limit={8} />
-      </section>
-      {
-        combos.length > 0 && (
-          <section data-pagefind-ignore>
-            <h2 class="m-h2">Combos</h2>
-            <ul class="m-list m-combos">
-              {combos.map((c) => (
-                <li>
-                  <span class="m-combo-chip" data-combo={c.id}>
-                    <i class="m-combo-dot" aria-hidden="true" />
-                    {c.name}
-                  </span>
-                  <p class="m-combo-blurb">{c.blurb}</p>
-                  <p class="m-combo-members">
-                    {c.members
-                      .filter((slug) => slug !== plugin.id)
-                      .map((slug, i, arr) => (
-                        <>
-                          <a href={href(`p/${slug}`)} data-nav={`p/${slug}`}>
-                            {nameOf(slug)}
-                          </a>
-                          {i < arr.length - 1 ? ', ' : ''}
-                        </>
-                      ))}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      }
-    </div>
-
-    {d.banner ? <pre class="m-banner" translate="no" aria-hidden="true" tabindex="-1" data-pagefind-ignore>{d.banner}</pre> : null}
+    {segments.map((seg) => (
+      <Segment cols={seg.cols} highlight={seg.highlight}>
+        {seg.blocks.map((b) => (
+          <>
+            {b === 'demo' ? <Demo slug={plugin.id} demos={d.demos} skin="modern" /> : null}
+            {
+              /* T6: ui.nvim's right-click-menu/tabline/statusline shots as one
+                 composite instead of a plain gallery -- opt-in per slug, since the
+                 composite is meant for a curated, matching set of shots, not any
+                 plugin's arbitrary screenshot count. Empty until public/shots/ui/
+                 actually has shots.json (Stefan's screenshots, not automatable). */
+              b === 'shots' ? (
+                plugin.id === 'ui' ? (
+                  <ShotComposite slug={plugin.id} shots={d.shots} />
+                ) : (
+                  <Shots slug={plugin.id} name={d.name} shots={d.shots} skin="modern" priority={d.demos.length === 0} />
+                )
+              ) : null
+            }
+            {
+              b === 'connections' ? (
+                d.connections ? (
+                  <Connections
+                    self={d}
+                    uses={d.connections.uses}
+                    usedBy={d.connections.usedBy}
+                    items={allPlugins.map((p) => p.data)}
+                    picture={d.graph ? `${BASE}${d.graph}` : null}
+                  />
+                ) : d.graph ? (
+                  <section class="m-graph" data-pagefind-ignore>
+                    <h2 class="m-h2">Connections</h2>
+                    <GraphPicture src={`${BASE}${d.graph}`} alt={`${d.name}: what it uses and what uses it`} />
+                  </section>
+                ) : null
+              ) : null
+            }
+            {
+              b === 'install' ? (
+                <section data-pagefind-ignore>
+                  <h2 class="m-h2">Install</h2>
+                  <pre class="code" translate="no"><code translate="no">{lazySnippet(d.owner, d.name)}</code></pre>
+                  {statusNote ? <p class="m-kicker">{statusNote}</p> : null}
+                </section>
+              ) : null
+            }
+            {
+              b === 'docs' ? (
+                <section>
+                  <h2 class="m-h2">Documentation</h2>
+                  <ul class="m-list">
+                    {docs.map((f) => (
+                      <li>
+                        <a href={`${d.url}/blob/HEAD/docs/${encodeURIComponent(f)}`} rel="noopener">docs/{f}</a>
+                      </li>
+                    ))}
+                    {docs.length === 0 ? <li>See the README.</li> : null}
+                  </ul>
+                </section>
+              ) : null
+            }
+            {
+              b === 'variants' ? (
+                <section>
+                  <h2 class="m-h2">Also as</h2>
+                  <ul class="m-list m-variants">
+                    {also.map((v) => (
+                      <li>
+                        <span class="m-variant-role">{FORM_LABELS[v.role]}</span>
+                        <a href={href(entryPage(v.item))} data-nav={entryPage(v.item)}>{v.item.name}</a>
+                        {' — '}
+                        {v.item.tagline}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null
+            }
+            {
+              b === 'commits' ? (
+                <section data-pagefind-ignore>
+                  <h2 class="m-h2">Recent commits</h2>
+                  <RecentCommits commits={commits} skin="modern" />
+                </section>
+              ) : null
+            }
+            {
+              b === 'combos' ? (
+                <section data-pagefind-ignore>
+                  <h2 class="m-h2">Combos</h2>
+                  <ul class="m-list m-combos">
+                    {combos.map((c) => (
+                      <li>
+                        <span class="m-combo-chip" data-combo={c.id}>
+                          <i class="m-combo-dot" aria-hidden="true" />
+                          {c.name}
+                        </span>
+                        <p class="m-combo-blurb">{c.blurb}</p>
+                        <p class="m-combo-members">
+                          {c.members
+                            .filter((slug) => slug !== plugin.id)
+                            .map((slug, i, arr) => (
+                              <>
+                                <a href={href(`p/${slug}`)} data-nav={`p/${slug}`}>
+                                  {nameOf(slug)}
+                                </a>
+                                {i < arr.length - 1 ? ', ' : ''}
+                              </>
+                            ))}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null
+            }
+            {b === 'banner' ? <pre class="m-banner" translate="no" aria-hidden="true" tabindex="-1" data-pagefind-ignore>{d.banner}</pre> : null}
+          </>
+        ))}
+      </Segment>
+    ))}
   </article>
 </Shell>
 )}

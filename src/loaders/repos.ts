@@ -35,6 +35,14 @@ import { pagesUrl, parseConnections } from '../lib/connections';
 import { copyGraph } from '../lib/graph-copy';
 import { collectRequires } from '../lib/lua-requires';
 import {
+  BLOCKS,
+  checkProfileAgainst,
+  PROFILE_FILE,
+  PROFILE_MAX_BYTES,
+  type Profile,
+  validateProfile,
+} from '../lib/profile';
+import {
   type Entry,
   KINDS,
   PLATFORMS,
@@ -160,6 +168,21 @@ const shotSchema = z.object({
 });
 export type Shot = z.infer<typeof shotSchema>;
 
+const blockSchema = z.enum(BLOCKS);
+/** A page profile after validateProfile() (src/lib/profile.ts); the rules live there, this only carries it. */
+const profileSchema = z.object({
+  order: z.array(blockSchema),
+  end: z.array(blockSchema),
+  hide: z.array(blockSchema),
+  highlight: z.array(blockSchema),
+  head: z.object({ statusNote: z.boolean(), help: z.boolean() }),
+  commits: z.object({
+    limit: z.number().int().positive().nullable(),
+    types: z.array(z.string()).nullable(),
+  }),
+  docs: z.object({ exclude: z.array(z.string()), first: z.array(z.string()) }),
+});
+
 export const pluginSchema = z.object({
   name: z.string(),
   slug: z.string(),
@@ -223,6 +246,8 @@ export const pluginSchema = z.object({
   demos: z.array(demoSchema),
   /** hand-picked screenshots from public/shots/<slug>/shots.json, for what a recording cannot show */
   shots: z.array(shotSchema),
+  /** the page profile of the repository (`.wkd.json`), checked; null without one: the page as it always was */
+  profile: profileSchema.nullable(),
 });
 export type PluginData = z.infer<typeof pluginSchema>;
 
@@ -262,6 +287,33 @@ export const vimdocSchema = z.object({
   text: z.string(),
 });
 export type VimdocData = z.infer<typeof vimdocSchema>;
+
+/**
+ * The page profile of a repository: `.wkd.json` at its root, checked by
+ * validateProfile() and against what was read from the repository. Absent,
+ * the page stays as it is. A profile that is there but wrong fails the build
+ * with the file and the field. Only a regular file is read (a symlink could
+ * point anywhere on the machine that builds), and only a small one.
+ */
+function readProfile(dir: string, entry: Entry, docs: readonly string[]): Profile | null {
+  const path = join(dir, PROFILE_FILE);
+  const stat = lstatSync(path, { throwIfNoEntry: false });
+  if (!stat) return null;
+  const file = `${entry.name}/${PROFILE_FILE}`;
+  if (!stat.isFile()) throw new Error(`${file}: not a regular file`);
+  if (stat.size > PROFILE_MAX_BYTES) {
+    throw new Error(`${file}: ${stat.size} bytes, a profile has at most ${PROFILE_MAX_BYTES}`);
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    throw new Error(`${file}: not valid JSON (${(e as Error).message})`);
+  }
+  const profile = validateProfile(raw, entry.kind, file);
+  checkProfileAgainst(profile, { docs }, file);
+  return profile;
+}
 
 type Logger = LoaderContext['logger'];
 interface Scanned {
@@ -623,6 +675,7 @@ async function scanOne(
 
   const demos = readDemos(slug);
   const shots = readShots(slug);
+  const profile = readProfile(dir, entry, docs);
 
   const uses: string[] = [];
   const usesOptional: string[] = [];
@@ -702,6 +755,7 @@ async function scanOne(
       usesOptional,
       demos,
       shots,
+      profile,
     },
     commits,
     vimdocs,
