@@ -7,7 +7,7 @@
 // Needs a Chrome on this machine (or $CHROME); without one every check is skipped,
 // unless WKD_BROWSER_REQUIRED is set (the deploy workflow): then that is a failure.
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -377,6 +377,70 @@ describe('the built site in a browser', { skip }, () => {
       assert.match(h, /\/apps\/(?![^/]*-(web|mobile)\/)/, h);
   });
 
+  // The families of the registry with two entries or more on the site under
+  // test, each with the pages of its entries (p/<slug>/ or apps/<slug>/). A
+  // build without some checkouts has no page for their entries.
+  const families = () => {
+    const reg = JSON.parse(
+      readFileSync(new URL('../../src/data/registry.json', import.meta.url), 'utf8'),
+    );
+    const by = new Map();
+    for (const e of reg.plugins) {
+      if (!e.family) continue;
+      const slug = e.name.replace(/\.nvim$/, '');
+      const page = (e.kind ?? 'plugin') === 'plugin' ? `p/${slug}/` : `apps/${slug}/`;
+      if (!live && !existsSync(join(dist, page, 'index.html'))) continue;
+      by.set(e.family, [...(by.get(e.family) ?? []), page]);
+    }
+    return [...by].filter(([, pages]) => pages.length >= 2);
+  };
+
+  test('the presence of a family shows exactly its repositories, in both skins', async () => {
+    const fams = families();
+    assert.ok(
+      fams.some(([f]) => f === 'tasks'),
+      fams.map(([f]) => f).join(' '),
+    );
+    for (const [family, pages] of fams) {
+      for (const skin of ['', '/tui']) {
+        await p.goto(`${B}${skin}/${family}/`);
+        const shown = JSON.parse(await p.eval(ownLinks))
+          .map((h) => h.replace(/^\/wkd\/(tui\/)?/, ''))
+          .filter((h) => /^(p|apps)\/[^/]+\/$/.test(h));
+        assert.deepEqual([...new Set(shown)].sort(), [...pages].sort(), `${skin}/${family}/`);
+        assert.equal(
+          await p.eval(`document.querySelectorAll('a[data-all-projects]').length`),
+          1,
+          `${skin}/${family}/ has its button to all projects`,
+        );
+        await p.goto(`${B}${skin}/${family}/activity/`);
+        for (const h of JSON.parse(
+          await p.eval(`JSON.stringify([...document.querySelectorAll('a.cplug')]
+            .map((a) => new URL(a.getAttribute('href'), location.href).pathname))`),
+        )) {
+          assert.ok(pages.includes(h.replace(/^\/wkd\/(tui\/)?/, '')), `${family} activity: ${h}`);
+        }
+      }
+    }
+    // the search of a family finds only its entries
+    await p.goto(`${B}/tasks/`);
+    const r = await search('tasks');
+    const hits = JSON.parse(await p.eval(hitPaths)).map((h) => h.replace(/^\/wkd\//, ''));
+    assert.ok(hits.length > 0, r.status);
+    const tasks = new Map(fams).get('tasks');
+    for (const h of hits)
+      assert.ok(
+        tasks.some((pg) => h.startsWith(pg)),
+        `/tasks/ finds ${h}`,
+      );
+    await p.escape();
+    // casedesk is private: no presence, no word of it on the pages of the families
+    assert.equal((await fetch(`${B}/casedesk/`)).status, 404);
+    for (const [family] of fams) {
+      assert.doesNotMatch(await (await fetch(`${B}/${family}/`)).text(), /casedesk/i, family);
+    }
+  });
+
   test('every page of a presence is in the sitemap once, and names the modern page as canonical', async () => {
     const here = (url) => `${new URL(B).origin}${new URL(url).pathname}`;
     const index = await (await fetch(`${B}/sitemap-index.xml`)).text();
@@ -386,7 +450,10 @@ describe('the built site in a browser', { skip }, () => {
       locs.push(...[...text.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname));
     }
     assert.equal(new Set(locs).size, locs.length, 'no address twice in the sitemap');
-    for (const art of ['native', 'desktop', 'mobile', 'web', 'nvim']) {
+    for (const art of [
+      ...['native', 'desktop', 'mobile', 'web', 'nvim'],
+      ...families().map(([f]) => f),
+    ]) {
       for (const page of [`${art}/`, `${art}/activity/`]) {
         for (const skin of ['', 'tui/']) {
           const path = `/wkd/${skin}${page}`;

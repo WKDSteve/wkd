@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
 import { distinctEntries } from './entries';
 import { byDateDesc } from './format';
 import {
-  ARTS,
+  allScopes,
   BUILD_NAMES,
   inScope,
   type Scope,
@@ -32,7 +32,9 @@ export function buildScopes(): Promise<Scope[]> {
 let built: Promise<Scope[]> | null = null;
 
 async function check(): Promise<Scope[]> {
-  const scopes = [...ARTS];
+  // The arts, and a presence per family that has two entries in this build
+  // (an entry without a checkout has no page, so it counts for no family).
+  const scopes = allScopes((await getCollection('plugins')).map((e) => e.data));
   const pages = Object.keys(import.meta.glob('../pages/**/*.astro'))
     .map(takenBy)
     .filter((n): n is string => n !== null);

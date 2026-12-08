@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import { builtAreas, MOVED, movedEntries, routeProblems } from '../lib/nav';
 import { type RawRegistry, validateRegistry } from '../lib/registry';
-import { ARTS } from '../lib/scopes';
+import { allScopes } from '../lib/scopes';
 
 /** Every .astro file under a directory, as paths relative to it with forward slashes. */
 function astroFiles(dir: string): string[] {
@@ -58,6 +58,7 @@ export function routesIntegration(): AstroIntegration {
         const moved = { ...MOVED, ...movedEntries(built) };
         const areas = builtAreas(astroFiles(join(srcDir, 'pages')).map((f) => `pages/${f}`));
 
+        const scopes = allScopes(built).map((s) => s.id);
         const problems = routeProblems({
           exists: (p) => existsSync(join(outDir, p)),
           read: (p) => readFileSync(join(outDir, p), 'utf8'),
@@ -65,7 +66,8 @@ export function routesIntegration(): AstroIntegration {
           pluginSlugs,
           areas,
           moved,
-          scopes: ARTS.map((s) => s.id),
+          // the arts and the families of the entries this build has, as the pages count them
+          scopes,
         });
         if (problems.length > 0) {
           for (const p of problems) logger.error(p);
@@ -74,7 +76,7 @@ export function routesIntegration(): AstroIntegration {
           );
         }
         logger.info(
-          `${pluginSlugs.length} plugin pages, ${areas.length} areas, ${ARTS.length} presences and ${Object.keys(moved).length} moved address(es) are in place, in both skins`,
+          `${pluginSlugs.length} plugin pages, ${areas.length} areas, ${scopes.length} presences and ${Object.keys(moved).length} moved address(es) are in place, in both skins`,
         );
       },
     },

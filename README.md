@@ -28,6 +28,8 @@ the same page in the other skin; `src/scripts/prefs.ts` remembers the choice in
 | Desktop apps | `/wkd/desktop/` | a presence: the desktop apps, appkit as their foundation at the end |
 | Phone apps | `/wkd/mobile/` | a presence: the apps for the phone (tasks mobil, testing mobil) |
 | Web variants | `/wkd/web/` | a presence: the apps as a page in the browser; a web variant is only here |
+| Families | `/wkd/<family>/` | a presence per family of two entries or more (`/wkd/tasks/`, `/wkd/testing/`, …): every form of one tool, by kind |
+| Activity of a presence | `/wkd/<presence>/activity/` | the commits of the entries of one presence only |
 | Apps | `/wkd/apps/` | tiles with icon, status, platforms and tech, by `stage`: ready to show, companions of the plugins, in the making; the kits at the end; a category filter over all of them |
 | A plugin | `/wkd/p/<slug>/` | its page, opened by its tiles (figures read from the repository), with a block "Also as" when its family has an app or a web variant; its help at `/wkd/p/<slug>/help/` |
 | An app, a web variant or a kit | `/wkd/apps/<slug>/` | screenshots first, then its tiles, then how to get it (newest version tag, the rolling build `latest`, the install block of the README), the variants (native, web, plugin) and the latest commits; its page profile (`.wkd.json`, below) can reorder all of it; no `lazy.nvim` spec, no `:help` |
@@ -40,7 +42,9 @@ but the button "All projects" (a plain link to `/wkd/`, so it works without scri
 TUI skin, lists only its own pages and entries. Which entry belongs to which art comes from its `kind` in the registry:
 `native` is `desktop` and `mobile` together, an entry has exactly one kind (a web variant is only under `web`), and a
 kit or the plugin of the category `foundation` (appkit, lib.nvim) is the foundation of its art, in a section of its
-own at the end. A presence is a list: the entries keep their one page each (`/wkd/p/<slug>/`, `/wkd/apps/<slug>/`). All
+own at the end. Besides the arts, every family of the registry with two entries or more in the build (`family`, today
+`ai`, `docmap`, `rules`, `tasks`, `testing`) has a presence at `/wkd/<family>/`: the plugin, the apps, the web and phone
+variants of one tool, grouped by kind; its name is the value of `family`. A presence is a list: the entries keep their one page each (`/wkd/p/<slug>/`, `/wkd/apps/<slug>/`). All
 presences are built in the same build as the rest (`src/pages/[scope]/`; `nvim` keeps its own page), so a presence of
 its own domain later is a question of the deploy only. The rules are in `src/lib/scopes.ts` (tested by
 `test/scopes.test.ts`). A presence whose name would cover an address the site already has (`apps`, `p`, `play`, a

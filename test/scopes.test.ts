@@ -8,6 +8,7 @@ import {
   ARTS,
   allScopes,
   BUILD_NAMES,
+  familyScopes,
   inScope,
   type Scope,
   type ScopeItem,
@@ -157,4 +158,51 @@ test('no presence of the real registry covers an address of the real site', () =
   ];
   assert.ok(taken.includes('apps') && taken.includes('nvim') && taken.includes('tui'));
   assert.deepEqual(scopeClashes(allScopes(validateRegistry(real)), taken), []);
+});
+
+// ---- families -----------------------------------------------------------------
+
+test('a family of two entries or more has a presence of its own name; a family of one has none', () => {
+  const items = [...ITEMS, item('docmap.nvim', 'plugin', { family: 'docmap' })];
+  const fams = familyScopes(items);
+  assert.deepEqual(
+    fams.map((f) => [f.id, f.kind, f.title, f.family]),
+    [['tasks', 'family', 'tasks', 'tasks']],
+  );
+  const tasks = fams[0] as Scope;
+  assert.deepEqual(slugs(inScope(items, tasks)).sort(), [
+    'tasks',
+    'tasks-desktop',
+    'tasks-mobile',
+    'tasks-web',
+  ]);
+  assert.deepEqual(scopesOf(item('tasks-web', 'web', { family: 'tasks' }), allScopes(items)), [
+    'web',
+    'tasks',
+  ]);
+});
+
+test('the page of a family groups its entries by kind and has no foundation part', () => {
+  const tasks = familyScopes(ITEMS)[0] as Scope;
+  assert.deepEqual(
+    scopeSections(ITEMS, tasks).map((s) => [s.id, slugs(s.items)]),
+    [
+      ['plugin', ['tasks']],
+      ['app', ['tasks-desktop']],
+      ['web', ['tasks-web']],
+      ['mobile', ['tasks-mobile']],
+    ],
+  );
+});
+
+test('the families of the real registry are the ones with two entries, and casedesk is none', () => {
+  const real = JSON.parse(
+    readFileSync(new URL('../src/data/registry.json', import.meta.url), 'utf8'),
+  ) as RawRegistry;
+  const ids = familyScopes(validateRegistry(real)).map((f) => f.id);
+  assert.deepEqual([...ids].sort(), ['ai', 'docmap', 'rules', 'tasks', 'testing']);
+  assert.ok(
+    !JSON.stringify(real).toLowerCase().includes('casedesk'),
+    'casedesk is in the registry',
+  );
 });
