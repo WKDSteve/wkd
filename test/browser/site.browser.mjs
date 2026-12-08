@@ -484,6 +484,12 @@ describe('the built site in a browser', { skip }, () => {
       '/tui/',
       '/tui/apps/',
       '/tui/p/ui/',
+      // the presences: an art, a family, the activity of one, in both skins
+      '/desktop/',
+      '/tasks/',
+      '/desktop/activity/',
+      '/tui/desktop/',
+      '/tui/tasks/',
     ];
     try {
       const wide = [];
@@ -786,6 +792,11 @@ describe('the built site in a browser', { skip }, () => {
       '/activity/',
       '/tui/nvim/',
       '/tui/activity/',
+      // the presences: their header with the button to all projects, an art and a family
+      '/desktop/',
+      '/tui/desktop/',
+      '/tasks/',
+      '/tui/tasks/',
     ];
     if (!live) {
       const addresses = indexPages(dist);
