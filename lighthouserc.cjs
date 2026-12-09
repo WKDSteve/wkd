@@ -52,11 +52,11 @@ module.exports = {
         ],
         'cumulative-layout-shift': ['error', { maxNumericValue: 0.1, aggregationMethod: 'median' }],
         'total-blocking-time': ['warn', { maxNumericValue: 300, aggregationMethod: 'median' }],
-        // What a page weighs on the wire. The pictures of the connections are <picture>s now (AVIF or WebP in
-        // two widths, the PNG only as fallback and link): the heaviest page of the list, an app with its
-        // screenshots and its picture, was 429 KB in a local run with all checkouts (24 Nov 2026, medians of
-        // three); the limit is that plus a tenth. A page that goes back to serving the PNG shows up here.
-        'total-byte-weight': ['warn', { maxNumericValue: 472000, aggregationMethod: 'median' }],
+        // What a page weighs on the wire. Measured in CI over five deploys (runs 47946041377 to 47992341029, the
+        // first with the narrow screenshot variants, medians of three per page): the heaviest page was /p/hover/
+        // at 234591 bytes, and no page moved by more than 2 % between deploys. The limit is that plus a tenth,
+        // 234591 * 1.1 = 258050. A page that goes back to serving the PNG or full-width screenshots fails here.
+        'total-byte-weight': ['error', { maxNumericValue: 258050, aggregationMethod: 'median' }],
       },
     },
     upload: { target: 'filesystem', outputDir: '.lighthouseci' },

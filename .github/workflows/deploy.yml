@@ -129,9 +129,9 @@ jobs:
         env:
           WKD_BROWSER_REQUIRED: '1'
 
-      # Core Web Vitals of one page per kind in both skins, 3 runs each, median (lighthouserc.cjs): LCP <= 2.5 s
-      # and CLS <= 0.1 are errors, TBT <= 300 ms a warning. It reads dist/ like the step above and runs in the
-      # runner's Chrome. Informative until a first run on the full content has confirmed the budgets (the values
+      # Core Web Vitals of one page per kind in both skins, 3 runs each, median (lighthouserc.cjs): LCP <= 2.5 s,
+      # CLS <= 0.1 and a page weight <= 258050 bytes are errors, TBT <= 300 ms a warning. It reads dist/ like the
+      # step above and runs in the runner's Chrome. Informative until a first run on the full content has confirmed the budgets (the values
       # measured on a build without the plugin checkouts are in the commit message): then the line below goes.
       - name: Lighthouse CI
         id: lhci

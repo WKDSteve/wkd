@@ -25,7 +25,7 @@ build there has only this repository's pages and the step `browser` is skipped, 
 build reads `PLUGINS_DIR`, else `REPOS_DIR`.
 
 `pnpm lhci` (after `pnpm build`, about 5 minutes): Lighthouse CI over `dist/`, one page per kind in both skins, three runs,
-median; budgets in `lighthouserc.cjs` (LCP <= 2.5 s and CLS <= 0.1 are errors, TBT <= 300 ms a warning); reports go to
+median; budgets in `lighthouserc.cjs` (LCP <= 2.5 s, CLS <= 0.1 and a page weight <= 258050 bytes are errors, TBT <= 300 ms a warning); reports go to
 `.lighthouseci/` (no service, no token). Chrome: `$CHROME_PATH` or the one `test/browser/chrome.mjs` finds. In CI the step is
 informative and uploads the reports as an artifact. Without the plugin checkouts only the pages the build has are measured.
 
