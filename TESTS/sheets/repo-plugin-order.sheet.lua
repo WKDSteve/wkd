@@ -13,15 +13,11 @@ end
 -- The files of the docs list, in order: the links that point into docs/ of the repository.
 local docs = "[...document.querySelectorAll('a[href*=\"/blob/HEAD/docs/\"]')]"
   .. ".map((a) => decodeURIComponent(a.getAttribute('href').split('/docs/')[1]))"
-local function first_docs(...)
-  local names = {}
-  for _, n in ipairs({ ... }) do
-    names[#names + 1] = ("%q"):format(n)
-  end
-  return ("JSON.stringify(%s.slice(0, %d)) === JSON.stringify([%s])"):format(
+-- `want` is a JavaScript array of file names; the sheet sandbox has no ipairs or table, so the list stays a literal.
+local function first_docs(want)
+  return ("((w) => JSON.stringify(%s.slice(0, w.length)) === JSON.stringify(w))(%s)"):format(
     docs,
-    #names,
-    table.concat(names, ",")
+    want
   )
 end
 local without = function(name)
@@ -48,7 +44,7 @@ return {
       note = "the recent commits close the page",
     },
     {
-      expect = first_docs("quickstart.md", "what-you-get.md"),
+      expect = first_docs('["quickstart.md", "what-you-get.md"]'),
       note = "the docs list starts with the way in",
     },
     { expect = without("BINDINGS.md"), note = "the files for contributors are left out" },
@@ -61,7 +57,7 @@ return {
     { expect = before(".tui-h2", "install", "connections") },
     { expect = before(".tui-h2", "docs/", "connections") },
     { expect = before(".tui-h2", "connections", "git log") },
-    { expect = first_docs("quickstart.md", "what-you-get.md") },
+    { expect = first_docs('["quickstart.md", "what-you-get.md"]') },
     { expect = without("BINDINGS.md") },
     { expect = fits },
     { shot = "hover-tui" },
@@ -71,7 +67,7 @@ return {
       note = "testing.nvim: its own docs section replaces the default",
     },
     { wait = "!!document.querySelector('.m-h2')" },
-    { expect = first_docs("CI.md", "CLI.md", "CONFIG.md"), note = "the profile's way in" },
+    { expect = first_docs('["CI.md", "CLI.md", "CONFIG.md"]'), note = "the profile's way in" },
     { expect = without("BINDINGS.md"), note = "left out by the profile itself" },
     { expect = fits },
     { shot = "testing-modern" },
