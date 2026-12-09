@@ -18,10 +18,11 @@
     "test:browser": "node --test --test-concurrency=1 test/browser/site.browser.mjs test/browser/profile.browser.mjs",
     "lhci": "node scripts/lhci.mjs",
     "budget": "node scripts/budget.mjs",
+    "dist-words": "node scripts/dist-words.mjs",
     "build:wasm": "node scripts/build-wasm.mjs",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "verify": "pnpm lint && pnpm check && pnpm test && pnpm build && pnpm budget"
+    "verify": "pnpm lint && pnpm check && pnpm test && pnpm build && pnpm budget && pnpm dist-words"
   },
   "browserslist": [
     "baseline widely available"

@@ -24,7 +24,7 @@ return {
     default = "full",
     profiles = {
       quick = { "install", "lint", "unit" },
-      full = { "quick", "check", "build", "budget", "browser" },
+      full = { "quick", "check", "build", "budget", "dist-words", "browser" },
     },
     steps = {
       install = {
@@ -36,6 +36,7 @@ return {
       check = { run = { pnpm, "check" }, timeout = "10m" },
       build = { run = { pnpm, "build" }, env = env, timeout = "20m" },
       budget = { run = { pnpm, "budget" }, timeout = "5m" },
+      ["dist-words"] = { run = { pnpm, "dist-words" }, timeout = "5m" },
       browser = {
         run = { pnpm, "test:browser" },
         -- no Chrome is a failure here, not a skipped suite (as in the CI)

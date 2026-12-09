@@ -295,6 +295,14 @@ fresh clone) the build has no plugin, app or help pages, and the checks of those
 with the real content they run exactly as in the deploy: `PLUGINS_DIR=<folder of the checkouts> pnpm build`, then
 `WKD_BROWSER_REQUIRED=1 pnpm test:browser` (that variable also makes a missing page kind a failure).
 
+### Words that must not appear
+
+`scripts/dist-words.mjs` (`pnpm dist-words`, part of `pnpm verify`, and a step of the deploy right after the size
+budget) reads every file of `dist/` (HTML, XML, JSON, the unpacked Pagefind index) and fails with the file and line when
+one holds a word it lists, without regard to case. The list is `FORBIDDEN` in the script; it holds `casedesk` (a private
+project that has no place on the site). The pages are rendered from the texts of the repositories, so the fix for a hit
+is in the text of that repository.
+
 ### Size budgets
 
 `budgets.json` holds the size budgets of the built site, checked by `scripts/budget.mjs` against `dist/` (`pnpm

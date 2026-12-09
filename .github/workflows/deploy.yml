@@ -102,6 +102,10 @@ jobs:
       - name: Size budget
         run: node scripts/budget.mjs
 
+      # A word that must not reach the site (scripts/dist-words.mjs): fails with file and line when dist/ holds it.
+      - name: Words that must not appear
+        run: node scripts/dist-words.mjs
+
       # Gate for the deploy job below: the fight engine's tests include the
       # check that the committed fight-sim.wasm still matches sim.ts bit for
       # bit, and nothing else in CI would catch a stale binary. Runs on the
