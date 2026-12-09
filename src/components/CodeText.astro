@@ -1,0 +1,13 @@
+---
+import { textParts } from '../lib/connections';
+
+// A line of plain text read from a repository (a README, a vimdoc) whose code
+// spans are in backticks: the spans become <code>, the rest stays text. Astro
+// escapes both, so nothing of the source is markup on the page.
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+---
+
+{textParts(text).map((p) => (p.code ? <code translate="no">{p.text}</code> : p.text))}

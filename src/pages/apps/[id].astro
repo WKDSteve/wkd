@@ -3,8 +3,11 @@ import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
 import Connections from '../../components/Connections.astro';
 import Diagrams from '../../components/Diagrams.astro';
+import Excerpt from '../../components/Excerpt.astro';
 import GraphPicture from '../../components/GraphPicture.astro';
+import Open from '../../components/Open.astro';
 import RecentCommits from '../../components/RecentCommits.astro';
+import Related from '../../components/Related.astro';
 import ScopeFilters from '../../components/ScopeFilters.astro';
 import Segment from '../../components/Segment.astro';
 import Shots from '../../components/Shots.astro';
@@ -21,7 +24,14 @@ import {
 import { textParts } from '../../lib/connections';
 import { categoryLabel } from '../../lib/format';
 import { entryPage } from '../../lib/nav';
-import { type Block, pageBlocks, shownCommits, shownDocs, showsHead } from '../../lib/profile';
+import {
+  asks,
+  type Block,
+  pageBlocks,
+  shownCommits,
+  shownDocs,
+  showsHead,
+} from '../../lib/profile';
 import { BASE, href } from '../../lib/site';
 import { pageTiles } from '../../lib/tiles';
 import Shell from '../../skins/modern/Shell.astro';
@@ -43,12 +53,15 @@ const page = entryPage(d);
 const meta = appMeta(d.platforms, d.tech);
 const links = getLinks(d);
 const variants = variantsOf(items, d);
-const hasGet = links.length > 0 || d.install !== null || d.open !== null;
-// A web variant is opened, a kit is depended on; only an app is downloaded (or not yet).
-const downloads = d.kind === 'app' || d.kind === 'mobile';
 // The page profile of the repository (.wkd.json) orders, hides and highlights
 // the blocks below the head; without one this is the page as it always was.
 const profile = d.profile;
+// A web variant says how it is opened under "Open" when its profile asks for that block, else under install.
+const openBlock = asks(profile, 'open') && (d.pages !== null || d.open !== null);
+const openInInstall = d.open !== null && !openBlock;
+const hasGet = links.length > 0 || d.install !== null || openInInstall;
+// A web variant is opened, a kit is depended on; only an app is downloaded (or not yet).
+const downloads = d.kind === 'app' || d.kind === 'mobile';
 const note = d.statusNote && showsHead(profile, 'statusNote') ? shortNote(d.statusNote) : null;
 const docs = shownDocs(d.docs, profile);
 const commits = shownCommits(d.recent, profile, 8);
@@ -61,6 +74,9 @@ if (variants.length > 0) present.add('variants');
 if (docs.length > 0) present.add('docs');
 const tiles = pageTiles(d, items, profile);
 if (tiles.length > 0) present.add('tiles');
+if (d.excerpt) present.add('excerpt');
+if (openBlock) present.add('open');
+if (profile?.related.length) present.add('related');
 const segments = pageBlocks(profile, d.kind, 'modern', present);
 ---
 
@@ -114,6 +130,9 @@ const segments = pageBlocks(profile, d.kind, 'modern', present);
         {seg.blocks.map((b) => (
           <>
             {b === 'tiles' ? <Tiles tiles={tiles} skin="modern" /> : null}
+            {b === 'excerpt' && d.excerpt ? <Excerpt excerpt={d.excerpt} readmeUrl={d.readmeUrl} skin="modern" /> : null}
+            {b === 'open' ? <Open d={d} skin="modern" /> : null}
+            {b === 'related' ? <Related names={profile?.related ?? []} items={items} skin="modern" /> : null}
             {b === 'shots' ? <Shots slug={d.id} name={d.name} shots={d.shots} skin="modern" priority /> : null}
             {
               b === 'connections' ? (
@@ -149,8 +168,8 @@ const segments = pageBlocks(profile, d.kind, 'modern', present);
                       </ul>
                     ) : null
                   }
-                  {d.open?.clone ? <pre class="code" translate="no"><code translate="no">{d.open.clone}</code></pre> : null}
-                  {d.open ? <p data-open-step>{textParts(d.open.step).map((p) => (p.code ? <code translate="no">{p.text}</code> : p.text))}</p> : null}
+                  {openInInstall && d.open?.clone ? <pre class="code" translate="no"><code translate="no">{d.open.clone}</code></pre> : null}
+                  {openInInstall && d.open ? <p data-open-step>{textParts(d.open.step).map((p) => (p.code ? <code translate="no">{p.text}</code> : p.text))}</p> : null}
                   {d.install ? <pre class="code" translate="no"><code translate="no">{d.install}</code></pre> : null}
                   {note ? <p class="m-status-note">{note}</p> : null}
                   {!hasGet && !note && downloads ? <p class="m-kicker">No build to download yet; the README says how to build it.</p> : null}

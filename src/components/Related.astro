@@ -1,0 +1,49 @@
+---
+import { entryPage } from '../lib/nav';
+import { href, type Skin } from '../lib/site';
+import type { PluginData } from '../loaders/repos';
+
+// The block "related": entries of the registry the page profile names as
+// belonging with this one without a code connection (a sibling app, an
+// alternative), each with its tagline. The build has checked the names.
+interface Props {
+  names: string[];
+  items: PluginData[];
+  skin: Skin;
+  highlight?: boolean;
+}
+const { names, items, skin, highlight = false } = Astro.props;
+// A name the build checked but whose checkout is missing here (a local build without it) is left out.
+const related = names
+  .map((n) => items.find((i) => i.name === n))
+  .filter((i): i is PluginData => i !== undefined);
+---
+
+{
+  related.length === 0 ? null : skin === 'tui' ? (
+    <>
+      <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>related</h2>
+      <ul class="tui-list" data-block="related">
+        {related.map((r) => (
+          <li>
+            <a href={href(entryPage(r), 'tui')} data-nav={entryPage(r)} translate="no">{r.name}</a>{' '}
+            <span class="tui-dim">— {r.tagline}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  ) : (
+    <section data-block="related">
+      <h2 class="m-h2">Related</h2>
+      <ul class="m-list m-variants">
+        {related.map((r) => (
+          <li>
+            <a href={href(entryPage(r))} data-nav={entryPage(r)} translate="no">{r.name}</a>
+            {' — '}
+            {r.tagline}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

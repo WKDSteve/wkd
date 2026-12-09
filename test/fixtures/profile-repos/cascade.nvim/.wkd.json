@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "order": ["install", "docs"],
+  "order": ["install", "docs", "commands", "open"],
   "end": ["demo"],
   "hide": ["banner"],
   "highlight": ["install"],
@@ -28,5 +28,12 @@
       "title": "The layers",
       "alt": "The api calls the core, the core keeps its data in the store."
     }
-  ]
+  ],
+  "core": {
+    "command": ":Cascade"
+  },
+  "excerpt": {
+    "section": "Why a cascade"
+  },
+  "related": ["pult"]
 }

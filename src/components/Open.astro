@@ -1,0 +1,37 @@
+---
+import { textParts } from '../lib/connections';
+import type { Skin } from '../lib/site';
+import type { PluginData } from '../loaders/repos';
+
+// The block "open": what of a repository runs in a browser. Its GitHub Pages
+// site as a link, and for a web variant (opened from disk) the clone and the
+// step its README gives. A page shows it only when its profile asks for it and
+// one of the two is there (src/lib/profile.ts).
+interface Props {
+  d: Pick<PluginData, 'name' | 'pages' | 'open'>;
+  skin: Skin;
+  highlight?: boolean;
+}
+const { d, skin, highlight = false } = Astro.props;
+const step = d.open ? textParts(d.open.step) : [];
+---
+
+{
+  skin === 'tui' ? (
+    <>
+      <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>open</h2>
+      <div data-block="open">
+        {d.pages ? <p class="tui-p"><span class="tui-dim">site:</span> <a href={d.pages} rel="noopener">{d.pages.replace('https://', '')}</a></p> : null}
+        {d.open?.clone ? <pre class="tui-code" translate="no"><code translate="no">{d.open.clone}</code></pre> : null}
+        {d.open ? <p class="tui-p" data-open-step>{step.map((p) => (p.code ? <code translate="no">{p.text}</code> : p.text))}</p> : null}
+      </div>
+    </>
+  ) : (
+    <section data-block="open" data-pagefind-ignore>
+      <h2 class="m-h2">Open</h2>
+      {d.pages ? <p><a class="m-btn" data-primary href={d.pages} rel="noopener">Open the site</a></p> : null}
+      {d.open?.clone ? <pre class="code" translate="no"><code translate="no">{d.open.clone}</code></pre> : null}
+      {d.open ? <p data-open-step>{step.map((p) => (p.code ? <code translate="no">{p.text}</code> : p.text))}</p> : null}
+    </section>
+  )
+}

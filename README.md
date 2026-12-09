@@ -166,7 +166,8 @@ five screenshots in `public/shots/<slug>/` with a `shots.json` (a list of
 A repository cuts its page here to size with a small file at its root, `.wkd.json`. Without one its page is the
 page every repository of its kind gets. The profile only chooses and orders what the site already reads from the
 repository; it holds no markup, and no text that ends up on the page but the caption and the text alternative of a
-diagram (one line of plain text each). It is checked when the site is built
+diagram (one line of plain text each). The heading of the block `excerpt` only points at a section of the README; the
+text shown is the README's own. It is checked when the site is built
 (`validateProfile` in `src/lib/profile.ts`, tested by `test/profile.test.ts`): an unknown field, block or value fails
 the build with the file and the field (`tasks.nvim/.wkd.json: order: unknown block "instal"`), so a typo in another
 repository never ships as a page that quietly ignores it. Both skins lay out the page from the same profile.
@@ -175,8 +176,8 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
 {
   "$schema": "https://wkdsteve.github.io/wkd/schema/wkd-profile.v1.json",
   "version": 1,
-  "order": ["install", "docs"],
-  "end": ["commits"],
+  "order": ["core", "install", "docs"],
+  "end": ["commits", "commands"],
   "hide": ["banner"],
   "highlight": ["install"],
   "tiles": ["version", "tests", "usedBy"],
@@ -189,7 +190,10 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
       "title": "How a commit is checked",
       "alt": "A commit goes to the queue, its steps run, and the verdict against the parent decides whether it may be pushed."
     }
-  ]
+  ],
+  "core": { "command": ":Testing" },
+  "excerpt": { "section": "How it works" },
+  "related": ["testing-desktop"]
 }
 ```
 
@@ -212,12 +216,33 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
 | `diagrams[].file` | the Mermaid file, relative to the folder of `.wkd.json`, `/` between the parts, ending in `.mmd`; no part starts with a dot, so the path cannot leave the repository |
 | `diagrams[].title` | the caption: one line of plain text, at most 80 characters, no `<` |
 | `diagrams[].alt` | the text alternative: what the diagram says, in a sentence or two on one line, at most 400 characters, no `<` |
+| `core.command` | the command of the block `core`, as its help tag (`:Git`, `:File-new`); it must be a `*tag*` of `doc/*.txt`. `"core": {}` shows the first command of the main help file (plugins only) |
+| `excerpt.section` | the README section of the block `excerpt`: its heading as it reads, without the `#`s and without markup; it must exist |
+| `related` | up to 8 names of the registry for the block `related` (`tasks-desktop`, `mdview.nvim`); each must be there and not the repository itself |
 
 The blocks: `tiles`, `demo`, `shots`, `connections`, `install` (the lazy.nvim spec of a plugin, "Get it" of an app), `docs`,
-`variants` ("Also as", "Variants"), `commits`, `combos`, `banner` and `diagrams`. The page of an app, a web variant or a kit has
-no `demo`, `combos` and `banner`; naming one of them there fails. The TUI skin has the same blocks, one under the other, and keeps the banner above the
-title (`hide` hides it there too). Blocks that are planned (`core`, `highlight`,
-`related`, `commands`, `open`) are known by name and refused as "not built yet" until they are.
+`variants` ("Also as", "Variants"), `commits`, `combos`, `banner`, `diagrams`, `core`, `commands`, `excerpt`, `open` and
+`related`. The page of an app, a web variant or a kit has no `demo`, `combos`, `banner`, `core` and `commands`; naming one of
+them there fails. The TUI skin has the same blocks, one under the other, and keeps the banner above the title (`hide`
+hides it there too).
+
+Five blocks appear only when the profile asks for them: it names them in `order`, `end` or `highlight`, or gives their
+section (`core`, `excerpt`, `related`). Without a profile, and with one that does not name them, a page stays as it was.
+Named without a place, a block stands where it belongs: the core under the head, the commands after the recordings,
+the excerpt after the pictures, open next to install, related next to the variants.
+
+| Block | Shows | Read from |
+|---|---|---|
+| `core` | the one command of a plugin, how it is called and the sentence about it, linked to its `:help` (the tagline when the vimdoc has no sentence) | the `*:Name*` tags of `doc/*.txt` (`src/lib/commands.ts`) |
+| `commands` | every Ex command of a plugin with its usage and first sentence, each linked to its place in `:help` | the same tags |
+| `excerpt` | one section of the README as text: paragraphs, items, rows of a table, code; no HTML, no images; at most 12 parts, then a link to the rest | the README (`src/lib/excerpt.ts`) |
+| `open` | the repository's GitHub Pages site as a link, and for a web variant the clone and the step that opens it (it then leaves "Open it" under install) | a workflow that deploys Pages, the README of the web variant |
+| `related` | entries that belong with this one without a code connection (a sibling app, an alternative), with their taglines | the names in the profile, checked against the registry |
+
+The build fails when the profile asks for `core` or `commands` and the vimdoc defines no command, names a command,
+a heading or a registry entry that is not there, or places `excerpt` or `related` without their section. A page that
+asks for `open` but has neither a site nor a way to open it in a browser shows no block. The README section was
+planned as the block `highlight`; that is the field that makes blocks prominent, so the block is `excerpt`.
 
 **Diagrams** stand under the connections (`src/lib/diagrams.ts`): each a [Mermaid](https://mermaid.js.org/) file kept
 in the repository, drawn when the site is built by [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid)

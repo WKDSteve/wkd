@@ -2606,4 +2606,68 @@
   .shot-composite-captions li {
     flex: 1 1 10rem;
   }
+  /* The blocks core, commands and excerpt (Core.astro, Commands.astro,
+     Excerpt.astro): text read from the repository, code spans wrap anywhere so
+     a long usage line never widens a phone's page. As items of the page's
+     grid they may shrink below their content; a code block of the README
+     scrolls in its own box (Excerpt.astro makes it keyboard-reachable). */
+  .m-plugin > [data-block],
+  .m-highlight > [data-block] {
+    min-inline-size: 0;
+  }
+  .m-excerpt .code {
+    max-inline-size: 100%;
+    overscroll-behavior-x: contain;
+  }
+  .m-core .m-core-cmd code {
+    font-size: clamp(1.1rem, 1rem + 1vw, 1.6rem);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  .m-core-text,
+  .m-excerpt p,
+  .m-excerpt li {
+    max-width: var(--measure);
+    text-wrap: pretty;
+  }
+  .m-core > * + *,
+  .m-excerpt > * + * {
+    margin-top: var(--s-2);
+  }
+  .m-core code[translate],
+  .m-commands code[translate],
+  .m-excerpt code[translate] {
+    font-family: var(--font-mono), monospace;
+    overflow-wrap: anywhere;
+  }
+  .m-core-help a,
+  .m-commands dt a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-size);
+  }
+  .m-commands div {
+    padding: var(--s-1) 0;
+    border-bottom: 1px dashed color-mix(in oklab, var(--ink) 25%, transparent);
+  }
+  .m-commands div:last-child {
+    border-bottom: 0;
+  }
+  .m-commands dt a:hover {
+    background: var(--acid);
+    color: var(--acid-ink);
+  }
+  .m-commands dd {
+    font-size: 0.95rem;
+    color: var(--muted);
+    max-width: var(--measure);
+    text-wrap: pretty;
+  }
+  .m-excerpt-list {
+    padding-inline-start: 2ch;
+    list-style: square;
+  }
+  .m-excerpt h3 {
+    font-weight: 700;
+  }
 }

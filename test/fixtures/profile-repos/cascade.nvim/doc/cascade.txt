@@ -5,4 +5,15 @@ INTRODUCTION                                              *cascade-fixture*
 
 A fixture.
 
+==============================================================================
+COMMANDS                                                  *cascade-commands*
+
+                                                                  *:Cascade*
+:Cascade {action} [args]
+
+Runs one step of the cascade, with `<Tab>` completion of the actions.
+
+:Cascade run [file]                                           *:Cascade-run*
+  Runs the whole cascade over `[file]`, the current buffer without one.
+
  vim:tw=78:ft=help:

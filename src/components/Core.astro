@@ -1,0 +1,44 @@
+---
+import { helpPage } from '../lib/commands';
+import { href, type Skin } from '../lib/site';
+import type { Command } from '../loaders/repos';
+import CodeText from './CodeText.astro';
+
+// The block "core" of a plugin page: the one command of the plugin, as its
+// vimdoc writes it, and the sentence that describes it there; without one the
+// tagline of the README. Plain markup, no script.
+interface Props {
+  slug: string;
+  core: Command;
+  /** the README's first sentence, when the vimdoc has no sentence for the command */
+  tagline: string;
+  skin: Skin;
+  highlight?: boolean;
+}
+const { slug, core, tagline, skin, highlight = false } = Astro.props;
+const page = helpPage(slug, core);
+const link = `${href(page, skin)}#${encodeURIComponent(core.tag)}`;
+const text = core.text || tagline;
+---
+
+{
+  skin === 'tui' ? (
+    <>
+      <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>core</h2>
+      <p class="tui-core" data-block="core">
+        <code class="tui-core-cmd" translate="no">{core.usage}</code>
+        <span class="tui-dim">— <CodeText text={text} /></span>
+        <a href={link} data-nav={page} translate="no">:help {core.tag}</a>
+      </p>
+    </>
+  ) : (
+    <section class="m-core" data-block="core">
+      <h2 class="m-h2">The command</h2>
+      <p class="m-core-cmd"><code translate="no">{core.usage}</code></p>
+      <p class="m-core-text"><CodeText text={text} /></p>
+      <p class="m-core-help" data-pagefind-ignore>
+        <a href={link} data-nav={page} translate="no">:help {core.tag}</a>
+      </p>
+    </section>
+  )
+}

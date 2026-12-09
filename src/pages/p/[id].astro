@@ -1,12 +1,17 @@
 ---
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
+import Commands from '../../components/Commands.astro';
 import Connections from '../../components/Connections.astro';
+import Core from '../../components/Core.astro';
 import Demo from '../../components/Demo.astro';
 import Diagrams from '../../components/Diagrams.astro';
+import Excerpt from '../../components/Excerpt.astro';
 import GraphPicture from '../../components/GraphPicture.astro';
 import Moved from '../../components/Moved.astro';
+import Open from '../../components/Open.astro';
 import RecentCommits from '../../components/RecentCommits.astro';
+import Related from '../../components/Related.astro';
 import ScopeFilters from '../../components/ScopeFilters.astro';
 import Segment from '../../components/Segment.astro';
 import ShotComposite from '../../components/ShotComposite.astro';
@@ -59,6 +64,11 @@ if (d.diagrams.length > 0) present.add('diagrams');
 if (also.length > 0) present.add('variants');
 if (combos.length > 0) present.add('combos');
 if (d.banner) present.add('banner');
+if (d.core) present.add('core');
+if (d.commands.length > 0) present.add('commands');
+if (d.excerpt) present.add('excerpt');
+if (d.pages || d.open) present.add('open');
+if (profile?.related.length) present.add('related');
 const tiles = pageTiles(
   d,
   allPlugins.map((p) => p.data),
@@ -107,6 +117,11 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
         {seg.blocks.map((b) => (
           <>
             {b === 'tiles' ? <Tiles tiles={tiles} skin="modern" /> : null}
+            {b === 'core' && d.core ? <Core slug={plugin.id} core={d.core} tagline={d.tagline} skin="modern" /> : null}
+            {b === 'commands' ? <Commands slug={plugin.id} commands={d.commands} skin="modern" /> : null}
+            {b === 'excerpt' && d.excerpt ? <Excerpt excerpt={d.excerpt} readmeUrl={d.readmeUrl} skin="modern" /> : null}
+            {b === 'open' ? <Open d={d} skin="modern" /> : null}
+            {b === 'related' ? <Related names={profile?.related ?? []} items={allPlugins.map((p) => p.data)} skin="modern" /> : null}
             {b === 'demo' ? <Demo slug={plugin.id} demos={d.demos} skin="modern" /> : null}
             {
               /* T6: ui.nvim's right-click-menu/tabline/statusline shots as one

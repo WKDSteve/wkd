@@ -1,0 +1,50 @@
+---
+import { helpPage } from '../lib/commands';
+import { href, type Skin } from '../lib/site';
+import type { Command } from '../loaders/repos';
+import CodeText from './CodeText.astro';
+
+// The block "commands" of a plugin page: every Ex command its vimdoc defines,
+// how it is called and the first sentence about it, each linked to its place
+// in :help. A description list: the usage is the term, the sentence its
+// description. Plain markup, no script.
+interface Props {
+  slug: string;
+  commands: Command[];
+  skin: Skin;
+  highlight?: boolean;
+}
+const { slug, commands, skin, highlight = false } = Astro.props;
+const items = commands.map((c) => {
+  const page = helpPage(slug, c);
+  return { ...c, page, link: `${href(page, skin)}#${encodeURIComponent(c.tag)}` };
+});
+---
+
+{
+  skin === 'tui' ? (
+    <>
+      <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>commands</h2>
+      <dl class="tui-commands" data-block="commands">
+        {items.map((c) => (
+          <div>
+            <dt><a href={c.link} data-nav={c.page} translate="no">{c.usage}</a></dt>
+            {c.text ? <dd><CodeText text={c.text} /></dd> : null}
+          </div>
+        ))}
+      </dl>
+    </>
+  ) : (
+    <section data-block="commands">
+      <h2 class="m-h2">Commands</h2>
+      <dl class="m-commands">
+        {items.map((c) => (
+          <div>
+            <dt><a href={c.link} data-nav={c.page}><code translate="no">{c.usage}</code></a></dt>
+            {c.text ? <dd><CodeText text={c.text} /></dd> : null}
+          </div>
+        ))}
+      </dl>
+    </section>
+  )
+}

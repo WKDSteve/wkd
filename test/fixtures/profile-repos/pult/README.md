@@ -9,3 +9,7 @@ A fixture repository for the page profile test of wkd: an app whose profile puts
 ```
 pult install --fixture
 ```
+
+## Legal note
+
+The fixture plays no sound of its own; whatever it plays is yours to have the rights to.

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "order": ["docs", "install"],
-  "end": ["shots"],
+  "end": ["shots", "open"],
   "highlight": ["docs"],
   "head": {
     "statusNote": false
@@ -20,5 +20,9 @@
       "title": "Cannot be drawn",
       "alt": "This file is no Mermaid."
     }
-  ]
+  ],
+  "excerpt": {
+    "section": "Legal note"
+  },
+  "related": ["cascade.nvim"]
 }

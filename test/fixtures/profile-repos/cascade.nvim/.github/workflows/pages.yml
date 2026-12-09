@@ -1,0 +1,9 @@
+# A fixture of the wkd page profile test: a workflow that deploys a GitHub Pages site gives the repository one
+# (src/lib/connections.ts, pagesUrl), so its page can show the block "open". Never run: it is no workflow of wkd.
+name: pages
+on: workflow_dispatch
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/deploy-pages@v4

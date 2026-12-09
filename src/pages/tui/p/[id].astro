@@ -1,9 +1,14 @@
 ---
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
+import Commands from '../../../components/Commands.astro';
+import Core from '../../../components/Core.astro';
 import Demo from '../../../components/Demo.astro';
+import Excerpt from '../../../components/Excerpt.astro';
 import Moved from '../../../components/Moved.astro';
+import Open from '../../../components/Open.astro';
 import RecentCommits from '../../../components/RecentCommits.astro';
+import Related from '../../../components/Related.astro';
 import Shots from '../../../components/Shots.astro';
 import Tiles from '../../../components/Tiles.astro';
 import TuiConnections from '../../../components/TuiConnections.astro';
@@ -56,6 +61,11 @@ if (d.diagrams.length > 0) present.add('diagrams');
 if (also.length > 0) present.add('variants');
 if (docs.length > 0) present.add('docs');
 if (combos.length > 0) present.add('combos');
+if (d.core) present.add('core');
+if (d.commands.length > 0) present.add('commands');
+if (d.excerpt) present.add('excerpt');
+if (d.pages || d.open) present.add('open');
+if (profile?.related.length) present.add('related');
 const tiles = pageTiles(
   d,
   allPlugins.map((p) => p.data),
@@ -91,6 +101,11 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
   {blocks.map(({ blocks: [b], highlight }) => (
     <>
       {b === 'tiles' ? <Tiles tiles={tiles} skin="tui" highlight={highlight} /> : null}
+      {b === 'core' && d.core ? <Core slug={plugin.id} core={d.core} tagline={d.tagline} skin="tui" highlight={highlight} /> : null}
+      {b === 'commands' ? <Commands slug={plugin.id} commands={d.commands} skin="tui" highlight={highlight} /> : null}
+      {b === 'excerpt' && d.excerpt ? <Excerpt excerpt={d.excerpt} readmeUrl={d.readmeUrl} skin="tui" highlight={highlight} /> : null}
+      {b === 'open' ? <Open d={d} skin="tui" highlight={highlight} /> : null}
+      {b === 'related' ? <Related names={profile?.related ?? []} items={allPlugins.map((p) => p.data)} skin="tui" highlight={highlight} /> : null}
 
       {b === 'demo' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>demo</h2> : null}
       {b === 'demo' ? <Demo slug={plugin.id} demos={d.demos} skin="tui" /> : null}

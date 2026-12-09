@@ -1016,4 +1016,42 @@
     min-block-size: var(--target-size);
     min-inline-size: var(--target-size);
   }
+  /* The blocks core, commands and excerpt: text of the repository, a long usage line wraps instead of widening
+     the page. */
+  .tui-core,
+  .tui-excerpt p {
+    max-width: var(--measure);
+    margin-block: 0.5lh;
+    overflow-wrap: anywhere;
+  }
+  .tui-core-cmd {
+    color: var(--green);
+  }
+  .tui-core a[href],
+  .tui-commands a[href] {
+    color: var(--cyan);
+  }
+  .tui-core > * + * {
+    margin-inline-start: 1ch;
+  }
+  .tui-commands {
+    margin-block: 0.25lh 0.5lh;
+  }
+  .tui-commands div + div {
+    margin-top: 0.25lh;
+  }
+  .tui-commands dt {
+    overflow-wrap: anywhere;
+  }
+  .tui-commands[data-block] dd {
+    padding-inline-start: 2ch;
+    color: var(--fg-dim);
+    overflow-wrap: anywhere;
+  }
+  .tui-core a:hover,
+  .tui-core a:focus-visible,
+  .tui-commands a:hover,
+  .tui-commands a:focus-visible {
+    background: var(--bg-hl);
+  }
 }

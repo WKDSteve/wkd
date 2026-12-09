@@ -56,6 +56,12 @@ return {
         run = { "node", "scripts/serve-dist.mjs" },
         ready = { stdout = "^http", as = "link" },
       },
+      -- the site built from the fixture repositories of the page profile (blocks no real repository asks for yet)
+      fixtures = {
+        run = { "node", "scripts/serve-fixtures.mjs" },
+        -- it builds first (about half a minute), then serves
+        ready = { stdout = "^http", as = "link", timeout_ms = 180000 },
+      },
     },
   },
 }

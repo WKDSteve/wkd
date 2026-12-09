@@ -191,6 +191,11 @@ export function pluginCommands(
   return out;
 }
 
+/** The help page of a command (without base and skin): the main help file is `p/<slug>/help`, another one below it. */
+export function helpPage(slug: string, c: Pick<VimCommand, 'file' | 'main'>): string {
+  return c.main ? `p/${slug}/help` : `p/${slug}/help/${c.file}`;
+}
+
 /**
  * The command of the block "core": the one the profile names, else the first
  * command of the main help file that is no subcommand (`:Git` before

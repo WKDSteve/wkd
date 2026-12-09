@@ -7,17 +7,13 @@
 //
 // Needs a Chrome on this machine (or $CHROME); without one the checks are skipped, unless WKD_BROWSER_REQUIRED is set.
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
 import { chromePath, launch, serve } from './chrome.mjs';
+import { buildProfileFixtures } from './profile-fixtures.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const fixtures = join(root, 'test', 'fixtures', 'profile-repos');
 const out = join(root, 'node_modules', '.wkd-profile', 'dist');
 const skip = chromePath() ? false : 'no Chrome on this machine';
 
@@ -25,7 +21,7 @@ const skip = chromePath() ? false : 'no Chrome on this machine';
 let p;
 /** @type {{ url: string, close: () => Promise<void> } | undefined} */
 let server;
-let tmp = '';
+let cleanup = () => {};
 let B = '';
 let buildLog = '';
 
@@ -35,7 +31,8 @@ const $ = (sel) => `document.querySelector(${JSON.stringify(sel)})`;
 const modernBlocks = `JSON.stringify((() => {
   const names = { Install: 'install', 'Get it': 'install', Status: 'install', Documentation: 'docs',
     'Also as': 'variants', Variants: 'variants', 'Recent commits': 'commits', Combos: 'combos', Connections: 'connections',
-    Diagrams: 'diagrams' };
+    Diagrams: 'diagrams', 'The command': 'core', Commands: 'commands', Open: 'open', Related: 'related',
+    'Why a cascade': 'excerpt', 'Legal note': 'excerpt' };
   const out = [];
   for (const e of document.querySelectorAll('article.m-plugin h2, article.m-plugin .m-demo, article.m-plugin .m-shots, article.m-plugin .m-banner, article.m-plugin .m-tiles')) {
     const name = e.matches('h2') ? names[e.textContent.trim()] ?? e.textContent.trim()
@@ -65,30 +62,9 @@ test('the profile checks can run here', { skip: !process.env.WKD_BROWSER_REQUIRE
 describe('a page profile in the browser', { skip }, () => {
   before(
     async () => {
-      tmp = mkdtempSync(join(tmpdir(), 'wkd-profile-'));
-      const repos = join(tmp, 'repos');
-      cpSync(fixtures, repos, { recursive: true });
-      // The loader takes a folder with .git as a checkout; git itself then finds no commits, which the loader allows.
-      for (const name of readdirSync(repos)) mkdirSync(join(repos, name, '.git'));
-      // Astro moves its files into the output by renaming them, which works on one drive only: the output stays below
-      // the checkout (node_modules is ignored), the fixtures may live anywhere.
-      rmSync(out, { recursive: true, force: true });
-      try {
-        const built = await promisify(execFile)(
-          process.execPath,
-          [join(root, 'node_modules', 'astro', 'bin', 'astro.mjs'), 'build', '--outDir', out],
-          {
-            cwd: root,
-            // Without the cache of the drawn diagrams: the warnings of a file that cannot be drawn come every time.
-            env: { ...process.env, PLUGINS_DIR: repos, WKD_DIAGRAM_CACHE: '0' },
-            maxBuffer: 64 * 1024 * 1024,
-            windowsHide: true,
-          },
-        );
-        buildLog = `${built.stdout}\n${built.stderr}`;
-      } catch (e) {
-        throw new Error(`the build of the fixtures failed: ${e.stderr || e.message}`);
-      }
+      const built = await buildProfileFixtures(out);
+      buildLog = built.log;
+      cleanup = built.cleanup;
       server = await serve(out);
       B = server.url;
       p = await launch();
@@ -98,8 +74,7 @@ describe('a page profile in the browser', { skip }, () => {
   after(async () => {
     await p?.close();
     await server?.close();
-    if (tmp) rmSync(tmp, { recursive: true, force: true });
-    rmSync(out, { recursive: true, force: true });
+    cleanup();
   });
 
   test('the plugin page follows its profile in the modern skin', async () => {
@@ -109,12 +84,24 @@ describe('a page profile in the browser', { skip }, () => {
     // cascade is in a combo of src/data/combos.json: that block keeps its own place after the commits.
     assert.deepEqual(
       blocks.filter((b) => b !== 'demo'),
-      ['!install', 'docs', 'tiles', 'diagrams', 'commits', 'combos'],
+      [
+        '!install',
+        'docs',
+        'commands',
+        'open',
+        'core',
+        'tiles',
+        'diagrams',
+        'excerpt',
+        'related',
+        'commits',
+        'combos',
+      ],
     );
     if (blocks.includes('demo')) assert.equal(blocks.at(-1), 'demo');
     assert.equal(await p.eval(`!!${$('.m-banner')}`), false, 'the banner is hidden');
     assert.equal(
-      await p.eval(`!!${$('a[data-nav="p/cascade/help"]')}`),
+      await p.eval(`!!${$('.m-actions a[data-nav="p/cascade/help"]')}`),
       false,
       'the :help link is hidden',
     );
@@ -134,10 +121,22 @@ describe('a page profile in the browser', { skip }, () => {
     await p.goto(`${B}/tui/p/cascade/`);
     const blocks = JSON.parse(await p.eval(tuiBlocks)).filter((b) => b !== 'demo');
     // The same blocks as the modern page, combos included (after the commits, as there).
-    assert.deepEqual(blocks, ['!install', 'docs/', 'tiles', 'diagrams', 'git log', 'combos']);
+    assert.deepEqual(blocks, [
+      '!install',
+      'docs/',
+      'commands',
+      'open',
+      'core',
+      'tiles',
+      'diagrams',
+      'Why a cascade',
+      'related',
+      'git log',
+      'combos',
+    ]);
     assert.equal(await p.eval(`!!${$('pre.banner')}`), false, 'the banner is hidden');
     assert.equal(
-      await p.eval(`!!${$('a[data-nav="p/cascade/help"]')}`),
+      await p.eval(`!!${$('.tui-kv a[data-nav="p/cascade/help"]')}`),
       false,
       'the :help row is hidden',
     );
@@ -152,8 +151,17 @@ describe('a page profile in the browser', { skip }, () => {
   test('the app page follows its profile in both skins', async () => {
     await p.goto(`${B}/apps/pult/`);
     const modern = JSON.parse(await p.eval(modernBlocks));
-    // pult has screenshots in this repository (public/shots/pult): the profile sends them to the end.
-    assert.deepEqual(modern, ['!docs', 'install', 'tiles', 'commits', 'shots']);
+    // pult has screenshots in this repository (public/shots/pult): the profile sends them to the end. It asks for
+    // the block open too, but has no site and is no web variant: the block is left out.
+    assert.deepEqual(modern, [
+      '!docs',
+      'install',
+      'tiles',
+      'excerpt',
+      'related',
+      'commits',
+      'shots',
+    ]);
     assert.equal(
       await p.eval(`${text}.includes('PHASE-0')`),
       false,
@@ -165,6 +173,8 @@ describe('a page profile in the browser', { skip }, () => {
       '!docs/',
       'install',
       'tiles',
+      'Legal note',
+      'related',
       'git log',
       'screenshots',
     ]);
@@ -177,7 +187,7 @@ describe('a page profile in the browser', { skip }, () => {
       await p.goto(`${B}/${skin}p/cascade/`);
       assert.deepEqual(
         JSON.parse(await p.eval(tiles)),
-        ['features=2', 'help topics=2'],
+        ['features=2', 'help topics=5'],
         `${skin}p/cascade`,
       );
       await p.goto(`${B}/${skin}apps/pult/`);
@@ -366,6 +376,91 @@ describe('a page profile in the browser', { skip }, () => {
         url,
       );
       assert.equal(await p.eval(`${text}.includes('Cannot be drawn')`), false, url);
+    }
+  });
+
+  /** What the blocks core, commands, excerpt, open and related of a page show, by their data-block. */
+  const newBlocks = `JSON.stringify((() => {
+    const b = (name) => document.querySelector('[data-block="' + name + '"]');
+    const links = (e) => e ? [...e.querySelectorAll('a')].map((a) => a.getAttribute('href')) : null;
+    const ex = b('excerpt');
+    const pre = ex?.querySelector('pre');
+    return {
+      core: b('core')?.textContent.replace(/\\s+/g, ' ').trim() ?? null,
+      coreLinks: links(b('core')),
+      commands: b('commands') ? [...b('commands').querySelectorAll('dt')].map((d) => d.textContent.trim()) : null,
+      commandLinks: links(b('commands')),
+      excerpt: ex ? ex.textContent.replace(/\\s+/g, ' ').trim() : null,
+      excerptMarkup: ex ? ex.querySelectorAll('img, script, strong, b, [onerror]').length : null,
+      excerptCode: pre ? { tab: pre.tabIndex, role: pre.getAttribute('role'), name: pre.getAttribute('aria-label') } : null,
+      open: links(b('open')),
+      related: links(b('related')),
+    };
+  })())`;
+
+  test('the blocks core, commands, excerpt, open and related show what the repository says, in both skins', async () => {
+    for (const skin of ['', 'tui/']) {
+      await p.goto(`${B}/${skin}p/cascade/`);
+      const x = JSON.parse(await p.eval(newBlocks));
+      const help = `${new URL(B).pathname.replace(/\/$/, '')}/${skin}p/cascade/help/`;
+      assert.match(x.core, /:Cascade \{action\} \[args\]/, `${skin}: the usage`);
+      assert.match(x.core, /Runs one step of the cascade, with <Tab> completion of the actions\./);
+      assert.deepEqual(x.coreLinks, [`${help}#%3ACascade`], `${skin}: core links its :help`);
+      assert.deepEqual(x.commands, [':Cascade {action} [args]', ':Cascade run [file]']);
+      assert.deepEqual(x.commandLinks, [`${help}#%3ACascade`, `${help}#%3ACascade-run`]);
+      assert.match(x.excerpt, /Each step hands its result to the next/);
+      assert.match(x.excerpt, /:Cascade run takes the current buffer/);
+      assert.doesNotMatch(
+        x.excerpt,
+        /Not part of the excerpt/,
+        'the section ends at the next heading',
+      );
+      assert.equal(x.excerptMarkup, 0, `${skin}: no markup of the README on the page`);
+      assert.deepEqual(x.excerptCode, {
+        tab: 0,
+        role: 'region',
+        name: 'Code from the README section Why a cascade',
+      });
+      assert.deepEqual(x.open, ['https://wkdsteve.github.io/cascade.nvim/']);
+      assert.equal(x.related?.length, 1);
+      assert.match(x.related[0], new RegExp(`/${skin}apps/pult/$`));
+    }
+    // The anchors exist on the help page.
+    await p.goto(`${B}/p/cascade/help/`);
+    assert.equal(
+      await p.eval(
+        `!!document.getElementById(':Cascade') && !!document.getElementById(':Cascade-run')`,
+      ),
+      true,
+    );
+    for (const skin of ['', 'tui/']) {
+      await p.goto(`${B}/${skin}apps/pult/`);
+      const x = JSON.parse(await p.eval(newBlocks));
+      assert.equal(x.core, null, 'an app has no core');
+      assert.equal(x.open, null, 'nothing to open: no block');
+      assert.match(x.excerpt, /The fixture plays no sound of its own/);
+      assert.match(x.related[0], new RegExp(`/${skin}p/cascade/$`));
+    }
+  });
+
+  test('the new blocks fit a phone without script', async () => {
+    try {
+      await p.noScript(true);
+      await p.viewport(375, 800, true);
+      for (const url of ['/p/cascade/', '/tui/p/cascade/', '/apps/pult/', '/tui/apps/pult/']) {
+        await p.goto(`${B}${url}`);
+        assert.equal(await p.eval(fits), true, `${url}: nothing sticks out sideways`);
+        const out = JSON.parse(
+          await p.eval(`JSON.stringify([...document.querySelectorAll('[data-block]')].map((e) => {
+            const r = e.getBoundingClientRect();
+            return { block: e.dataset.block, left: Math.round(r.left), right: Math.round(r.right), h: Math.round(r.height) };
+          }).filter((b) => b.left < 0 || b.right > 375 || b.h === 0))`),
+        );
+        assert.deepEqual(out, [], `${url}: every block inside the screen`);
+      }
+    } finally {
+      await p.noScript(false);
+      await p.viewport(1280, 900, false);
     }
   });
 

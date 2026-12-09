@@ -1,7 +1,10 @@
 ---
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
+import Excerpt from '../../../components/Excerpt.astro';
+import Open from '../../../components/Open.astro';
 import RecentCommits from '../../../components/RecentCommits.astro';
+import Related from '../../../components/Related.astro';
 import Shots from '../../../components/Shots.astro';
 import Tiles from '../../../components/Tiles.astro';
 import TuiConnections from '../../../components/TuiConnections.astro';
@@ -17,7 +20,14 @@ import {
 import { textParts } from '../../../lib/connections';
 import { categoryLabel } from '../../../lib/format';
 import { entryPage } from '../../../lib/nav';
-import { type Block, pageBlocks, shownCommits, shownDocs, showsHead } from '../../../lib/profile';
+import {
+  asks,
+  type Block,
+  pageBlocks,
+  shownCommits,
+  shownDocs,
+  showsHead,
+} from '../../../lib/profile';
 import { BASE, href } from '../../../lib/site';
 import { pageTiles } from '../../../lib/tiles';
 import Shell from '../../../skins/tui/Shell.astro';
@@ -47,7 +57,13 @@ const present = new Set<Block>(['commits']);
 if (d.shots.length > 0) present.add('shots');
 if (d.connections || d.graph) present.add('connections');
 if (d.diagrams.length > 0) present.add('diagrams');
-if (d.install || d.open) present.add('install');
+// A web variant says how it is opened under "open" when its profile asks for that block, else under install.
+const openBlock = asks(profile, 'open') && (d.pages !== null || d.open !== null);
+const openInInstall = d.open !== null && !openBlock;
+if (d.install || openInInstall) present.add('install');
+if (openBlock) present.add('open');
+if (d.excerpt) present.add('excerpt');
+if (profile?.related.length) present.add('related');
 if (variants.length > 0) present.add('variants');
 if (docs.length > 0) present.add('docs');
 const tiles = pageTiles(d, items, profile);
@@ -85,6 +101,9 @@ const blocks = pageBlocks(profile, d.kind, 'tui', present);
   {blocks.map(({ blocks: [b], highlight }) => (
     <>
       {b === 'tiles' ? <Tiles tiles={tiles} skin="tui" highlight={highlight} /> : null}
+      {b === 'excerpt' && d.excerpt ? <Excerpt excerpt={d.excerpt} readmeUrl={d.readmeUrl} skin="tui" highlight={highlight} /> : null}
+      {b === 'open' ? <Open d={d} skin="tui" highlight={highlight} /> : null}
+      {b === 'related' ? <Related names={profile?.related ?? []} items={items} skin="tui" highlight={highlight} /> : null}
 
       {b === 'shots' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>screenshots</h2> : null}
       {b === 'shots' ? <Shots slug={d.id} name={d.name} shots={d.shots} skin="tui" priority /> : null}
@@ -106,8 +125,8 @@ const blocks = pageBlocks(profile, d.kind, 'tui', present);
       {b === 'diagrams' ? <TuiDiagrams diagrams={d.diagrams} /> : null}
 
       {b === 'install' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>{d.kind === 'web' ? 'open' : d.kind === 'kit' ? 'use' : 'install'}</h2> : null}
-      {b === 'install' && d.open?.clone ? <pre class="tui-code" translate="no"><code translate="no">{d.open.clone}</code></pre> : null}
-      {b === 'install' && d.open ? <p class="tui-p" data-open-step>{textParts(d.open.step).map((p) => (p.code ? <code translate="no">{p.text}</code> : p.text))}</p> : null}
+      {b === 'install' && openInInstall && d.open?.clone ? <pre class="tui-code" translate="no"><code translate="no">{d.open.clone}</code></pre> : null}
+      {b === 'install' && openInInstall && d.open ? <p class="tui-p" data-open-step>{textParts(d.open.step).map((p) => (p.code ? <code translate="no">{p.text}</code> : p.text))}</p> : null}
       {b === 'install' && d.install ? <pre class="tui-code" translate="no"><code translate="no">{d.install}</code></pre> : null}
 
       {b === 'variants' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>variants</h2> : null}

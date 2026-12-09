@@ -1,0 +1,53 @@
+---
+import type { Skin } from '../lib/site';
+import type { PluginData } from '../loaders/repos';
+import CodeText from './CodeText.astro';
+
+// The block "excerpt": a section of the README the page profile names, as
+// text (src/lib/excerpt.ts). Items in a row become one list, a code block
+// scrolls in its own box (keyboard-reachable) instead of widening the page.
+// The heading is the README's; a link leads to the rest of it.
+interface Props {
+  excerpt: NonNullable<PluginData['excerpt']>;
+  readmeUrl: string;
+  skin: Skin;
+  highlight?: boolean;
+}
+const { excerpt, readmeUrl, skin, highlight = false } = Astro.props;
+type Part = (typeof excerpt.parts)[number];
+type Group = { kind: 'list'; items: Part[] } | Part;
+const groups: Group[] = [];
+for (const p of excerpt.parts) {
+  const last = groups[groups.length - 1];
+  if (p.kind === 'li') {
+    if (last && last.kind === 'list') last.items.push(p);
+    else groups.push({ kind: 'list', items: [p] });
+  } else groups.push(p);
+}
+const tui = skin === 'tui';
+---
+
+{tui ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>{excerpt.section}</h2> : null}
+<section class={tui ? 'tui-excerpt' : 'm-excerpt'} data-block="excerpt">
+  {tui ? null : <h2 class="m-h2">{excerpt.section}</h2>}
+  {
+    groups.map((g) =>
+      g.kind === 'list' ? (
+        <ul class={tui ? 'tui-lines' : 'm-excerpt-list'}>
+          {g.items.map((i) => (
+            <li><CodeText text={i.text} /></li>
+          ))}
+        </ul>
+      ) : g.kind === 'code' ? (
+        <pre class={tui ? 'tui-code' : 'code'} tabindex="0" role="region" aria-label={`Code from the README section ${excerpt.section}`} translate="no"><code translate="no">{g.text}</code></pre>
+      ) : g.kind === 'h' ? (
+        <h3 class={tui ? 'tui-h3' : 'm-h3'}>{g.text}</h3>
+      ) : (
+        <p class={tui ? 'tui-p' : undefined}><CodeText text={g.text} /></p>
+      ),
+    )
+  }
+  <p class={tui ? 'tui-p tui-dim' : 'm-kicker'} data-pagefind-ignore>
+    <a href={readmeUrl} rel="noopener">{excerpt.more ? 'Read on in the README' : 'From the README'}</a>
+  </p>
+</section>
