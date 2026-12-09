@@ -180,12 +180,13 @@ export function readmeExcerpt(md: string, section: string): Excerpt | null {
   }
   // A first part longer than the whole excerpt is shown cut, rather than nothing at all.
   const first = parts[0];
-  if (shown.length === 0 && first) {
+  const cutFirst = shown.length === 0 && first !== undefined;
+  if (cutFirst) {
     const cut = first.text.slice(0, EXCERPT_CHARS_MAX);
     shown.push({
       ...first,
       text: first.kind === 'code' ? cut : `${cut.slice(0, cut.lastIndexOf(' '))}…`,
     });
   }
-  return { section, parts: shown, more: shown.length < parts.length };
+  return { section, parts: shown, more: cutFirst || shown.length < parts.length };
 }

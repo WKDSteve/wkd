@@ -94,5 +94,5 @@ test('an excerpt is short: the rest is a link away', () => {
   assert.equal(h?.parts.length, 1);
   assert.ok((h?.parts[0]?.text.length ?? 0) <= EXCERPT_CHARS_MAX + 1);
   assert.ok(h?.parts[0]?.text.endsWith('…'));
-  assert.equal(h?.more, false);
+  assert.equal(h?.more, true, 'a cut part leaves the rest a link away');
 });
