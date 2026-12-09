@@ -81,7 +81,7 @@ describe('a page profile in the browser', { skip }, () => {
     await p.goto(`${B}/p/cascade/`);
     const blocks = JSON.parse(await p.eval(modernBlocks));
     // The deploy has the recordings (demo-assets), a local build may not: the profile puts the demo last either way.
-    // cascade is in a combo of src/data/combos.json: that block keeps its own place after the commits.
+    // cascade is in a combo of src/data/combos.json: that block keeps its own place before the commits.
     assert.deepEqual(
       blocks.filter((b) => b !== 'demo'),
       [
@@ -94,8 +94,8 @@ describe('a page profile in the browser', { skip }, () => {
         'diagrams',
         'excerpt',
         'related',
-        'commits',
         'combos',
+        'commits',
       ],
     );
     if (blocks.includes('demo')) assert.equal(blocks.at(-1), 'demo');
@@ -120,7 +120,7 @@ describe('a page profile in the browser', { skip }, () => {
   test('the plugin page follows the same profile in the TUI skin', async () => {
     await p.goto(`${B}/tui/p/cascade/`);
     const blocks = JSON.parse(await p.eval(tuiBlocks)).filter((b) => b !== 'demo');
-    // The same blocks as the modern page, combos included (after the commits, as there).
+    // The same blocks as the modern page, combos included (before the commits, as there).
     assert.deepEqual(blocks, [
       '!install',
       'docs/',
@@ -131,8 +131,8 @@ describe('a page profile in the browser', { skip }, () => {
       'diagrams',
       'Why a cascade',
       'related',
-      'git log',
       'combos',
+      'git log',
     ]);
     assert.equal(await p.eval(`!!${$('pre.banner')}`), false, 'the banner is hidden');
     assert.equal(
