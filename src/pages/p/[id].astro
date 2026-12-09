@@ -76,7 +76,7 @@ const tiles = pageTiles(
 );
 if (tiles.length > 0) present.add('tiles');
 const segments = pageBlocks(profile, d.kind, 'modern', present);
-const docs = shownDocs(d.docs, profile);
+const docs = shownDocs(d.docs, profile, d.kind);
 const commits = shownCommits(d.recent, profile, 8);
 const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
 ---

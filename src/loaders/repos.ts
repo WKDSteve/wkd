@@ -192,7 +192,7 @@ const profileSchema = z.object({
     limit: z.number().int().positive().nullable(),
     types: z.array(z.string()).nullable(),
   }),
-  docs: z.object({ exclude: z.array(z.string()), first: z.array(z.string()) }),
+  docs: z.object({ exclude: z.array(z.string()), first: z.array(z.string()) }).nullable(),
   diagrams: z.array(z.object({ file: z.string(), title: z.string(), alt: z.string() })),
   core: z.object({ command: z.string().nullable() }).nullable(),
   excerpt: z.object({ section: z.string() }).nullable(),

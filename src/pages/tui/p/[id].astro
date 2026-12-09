@@ -50,7 +50,7 @@ const movedTo = d.kind === 'plugin' ? null : entryPage({ kind: d.kind, slug: plu
 // The page profile (.wkd.json) places the blocks here as on the modern page
 // (src/lib/profile.ts); the banner stays on top as the title art.
 const profile = d.profile;
-const docs = shownDocs(d.docs, profile);
+const docs = shownDocs(d.docs, profile, d.kind);
 const combos = combosFor(plugin.id);
 const nameOf = (slug: string): string => allPlugins.find((p) => p.id === slug)?.data.name ?? slug;
 const present = new Set<Block>(['install', 'commits']);
