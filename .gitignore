@@ -41,3 +41,6 @@ public/graphs/**/*.webp
 
 # the narrow variants of the screenshots: made by scripts/shot-images.mjs on every build
 public/shots/**/*-800.webp
+
+# Agent worktrees (marksman reads only .gitignore)
+.claude/worktrees/
