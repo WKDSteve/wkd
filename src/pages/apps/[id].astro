@@ -50,7 +50,7 @@ const downloads = d.kind === 'app' || d.kind === 'mobile';
 // the blocks below the head; without one this is the page as it always was.
 const profile = d.profile;
 const note = d.statusNote && showsHead(profile, 'statusNote') ? shortNote(d.statusNote) : null;
-const docs = shownDocs(d.docs, profile);
+const docs = shownDocs(d.docs, profile, d.kind);
 const commits = shownCommits(d.recent, profile, 8);
 const present = new Set<Block>(['commits']);
 if (hasGet || note || downloads) present.add('install');

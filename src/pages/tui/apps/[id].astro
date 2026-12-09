@@ -41,7 +41,7 @@ const variants = variantsOf(items, d);
 // The page profile (.wkd.json) places the blocks here as on the modern page (src/lib/profile.ts).
 const profile = d.profile;
 const note = d.statusNote && showsHead(profile, 'statusNote') ? shortNote(d.statusNote) : null;
-const docs = shownDocs(d.docs, profile);
+const docs = shownDocs(d.docs, profile, d.kind);
 const commits = shownCommits(d.recent, profile, undefined);
 const present = new Set<Block>(['commits']);
 if (d.shots.length > 0) present.add('shots');

@@ -50,14 +50,16 @@ const rows = (segs: Segment[]): string[] =>
     (s) => `${s.highlight ? '!' : ''}${s.cols ? `[${s.blocks.join(' ')}]` : s.blocks.join(' ')}`,
   );
 
-test('without a profile every page keeps today’s order and rows', () => {
-  // What src/pages/p/[id].astro, apps/[id].astro and their TUI twins showed
+test('without a profile a plugin shows what it does and how to get it before its relations, apps keep their order', () => {
+  // A plugin page: recordings and pictures, then install, docs and variants side by side, then the connections,
+  // then combos and the recent commits side by side, the banner last. An app page is what apps/[id].astro showed
   // before the profile existed, block for block.
   assert.deepEqual(rows(pageBlocks(null, 'plugin', 'modern', all('plugin'))), [
     'demo',
     'shots',
+    '[install docs variants]',
     'connections',
-    '[install docs variants commits combos]',
+    '[combos commits]',
     'banner',
   ]);
   assert.deepEqual(rows(pageBlocks(null, 'app', 'modern', all('app'))), [
@@ -75,12 +77,12 @@ test('without a profile every page keeps today’s order and rows', () => {
   assert.deepEqual(rows(pageBlocks(null, 'plugin', 'tui', all('plugin'))), [
     'demo',
     'shots',
-    'connections',
     'install',
     'variants',
     'docs',
-    'commits',
+    'connections',
     'combos',
+    'commits',
   ]);
   assert.deepEqual(rows(pageBlocks(null, 'app', 'tui', all('app'))), [
     'shots',
@@ -97,8 +99,9 @@ test('without a profile the tiles open a plugin page and follow the screenshots 
     'tiles',
     'demo',
     'shots',
+    '[install docs variants]',
     'connections',
-    '[install docs variants commits combos]',
+    '[combos commits]',
     'banner',
   ]);
   assert.deepEqual(rows(pageBlocks(null, 'app', 'modern', withTiles('app'))), [
@@ -121,11 +124,11 @@ test('without a profile the tiles open a plugin page and follow the screenshots 
     'install',
     'demo',
     'shots',
-    'connections',
     'variants',
     'docs',
-    'commits',
+    'connections',
     'combos',
+    'commits',
     '!tiles',
   ]);
 });
@@ -172,16 +175,17 @@ test('a profile places blocks first and last, hides and highlights them, in both
     '![install]',
     'demo',
     'shots',
+    '[variants]',
     'connections',
-    '[variants commits docs]',
+    '[commits docs]',
   ]);
   // The TUI skin follows the same profile, block for block.
   assert.deepEqual(rows(pageBlocks(p, 'plugin', 'tui', all('plugin'))), [
     '!install',
     'demo',
     'shots',
-    'connections',
     'variants',
+    'connections',
     'commits',
     'docs',
   ]);
@@ -205,7 +209,7 @@ test('an empty profile is the page without a profile', () => {
   }
   assert.equal(showsHead(p, 'statusNote'), true);
   assert.equal(showsHead(p, 'help'), true);
-  assert.deepEqual(shownDocs(['a.md', 'b.md'], p), ['a.md', 'b.md']);
+  assert.deepEqual(shownDocs(['a.md', 'b.md'], p, 'plugin'), ['a.md', 'b.md']);
 });
 
 test('a highlighted column block stands alone, the columns around it stay together', () => {
@@ -250,10 +254,45 @@ test('head, commits and docs settings', () => {
     shownCommits(commits, typesOnly, 1).map((c) => c.n),
     [2],
   );
-  assert.deepEqual(shownDocs(['BINDINGS.md', 'CONTRIBUTING.md', 'api.md', 'quickstart.md'], p), [
-    'quickstart.md',
+  assert.deepEqual(
+    shownDocs(['BINDINGS.md', 'CONTRIBUTING.md', 'api.md', 'quickstart.md'], p, 'plugin'),
+    ['quickstart.md', 'api.md'],
+  );
+});
+
+test('a plugin without a docs section lists docs/ without the contributor files, the way in first', () => {
+  const files = [
+    'BINDINGS.md',
+    'CONTRIBUTING.md',
+    'README.md',
+    'WORKFLOW.md',
     'api.md',
+    'quickstart.md',
+    'what-you-get.md',
+  ];
+  const plugin = ['quickstart.md', 'what-you-get.md', 'api.md'];
+  assert.deepEqual(shownDocs(files, null, 'plugin'), plugin);
+  assert.deepEqual(shownDocs(files, ok({ version: 1, order: ['docs'] }), 'plugin'), plugin);
+  // A way in the plugin lacks is skipped, not an error.
+  assert.deepEqual(shownDocs(['BINDINGS.md', 'api.md'], null, 'plugin'), ['api.md']);
+  // Every other kind lists all its files.
+  for (const kind of ['app', 'web', 'kit'] as const) {
+    assert.deepEqual(shownDocs(files, null, kind), files);
+    assert.deepEqual(shownDocs(files, ok({ version: 1 }, kind), kind), files);
+  }
+  // A docs section of the profile replaces the default whole: what it does not exclude stays, even an empty one.
+  const own = ok({ version: 1, docs: { first: ['api.md'] } });
+  assert.deepEqual(shownDocs(files, own, 'plugin'), [
+    'api.md',
+    'BINDINGS.md',
+    'CONTRIBUTING.md',
+    'README.md',
+    'WORKFLOW.md',
+    'quickstart.md',
+    'what-you-get.md',
   ]);
+  assert.deepEqual(shownDocs(files, ok({ version: 1, docs: {} }), 'plugin'), files);
+  assert.equal(ok({ version: 1 }).docs, null);
 });
 
 test('docs patterns match whole names, * for any run, and nothing else is special', () => {
@@ -457,11 +496,11 @@ test('diagrams: the list itself', () => {
   );
 });
 
-test('diagrams stand under the connections and span the page in both skins', () => {
+test('diagrams stand above install on a plugin, under the connections on an app, and span the page', () => {
   const present = new Set<Block>(['connections', 'diagrams', 'install', 'docs', 'commits']);
   assert.deepEqual(
     rows(pageBlocks(ok({ version: 1, diagrams: [D] }), 'plugin', 'modern', present)),
-    ['connections', 'diagrams', '[install docs commits]'],
+    ['diagrams', '[install docs]', 'connections', '[commits]'],
   );
   assert.deepEqual(rows(pageBlocks(ok({ version: 1, diagrams: [D] }), 'app', 'tui', present)), [
     'connections',

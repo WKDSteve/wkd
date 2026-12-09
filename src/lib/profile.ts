@@ -157,13 +157,19 @@ export const PAGE_BLOCKS: Record<PageKind, readonly Block[]> = {
 /**
  * The order of the blocks, per skin and kind: what a page without a profile
  * shows, and the order of every block a profile does not place. The tiles
- * open a plugin page and follow the screenshots of an app; the rest is the
- * order the pages had before there were profiles. The banner of the TUI skin
- * is no block there: it stands above the title as the page's title art (a
- * profile can only hide it). The blocks of ASKED_BLOCKS are in here too, at the
- * place they take when a profile asks for them without placing them: the core
- * right under the head, the commands after the recordings, the excerpt after
- * the pictures, open next to install, related next to the variants.
+ * open a plugin page and follow the screenshots of an app. A plugin page then
+ * says what the plugin does (recordings, pictures, its own diagrams), how to
+ * get it and read up on it, and only then how it relates to the others: the
+ * connections run to dozens of cards on some plugins (43 on ui.nvim) and
+ * pushed install and docs far down; the recent commits are mostly upkeep and
+ * close the page. Blocks without content are left out anyway (pageBlocks), so
+ * this order matters for the blocks almost every plugin has. The banner of the
+ * TUI skin is no block there: it stands above the title as the page's title art
+ * (a profile can only hide it). The blocks of ASKED_BLOCKS are in here too, at
+ * the place they take when a profile asks for them without placing them: the
+ * core right under the head, the commands after the recordings, the excerpt
+ * after the pictures, open next to install, related next to the connections of
+ * a plugin and next to the variants of an app.
  */
 const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>> = {
   modern: {
@@ -173,16 +179,16 @@ const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>
       'demo',
       'shots',
       'commands',
-      'connections',
       'diagrams',
       'excerpt',
       'open',
       'install',
       'docs',
       'variants',
+      'connections',
       'related',
-      'commits',
       'combos',
+      'commits',
       'banner',
     ],
     app: [
@@ -206,16 +212,16 @@ const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>
       'demo',
       'shots',
       'commands',
-      'connections',
       'diagrams',
       'excerpt',
       'open',
       'install',
       'variants',
-      'related',
       'docs',
-      'commits',
+      'connections',
+      'related',
       'combos',
+      'commits',
     ],
     app: [
       'shots',
@@ -283,6 +289,24 @@ const COLUMN_BLOCKS: ReadonlySet<Block> = new Set<Block>([
 /** How many commits the loader reads per repository, so the most a page can show. */
 export const COMMITS_MAX = 12;
 
+/** Which files of docs/ a page lists, and which first. */
+export interface DocsSettings {
+  /** files of docs/ left out: names, `*` standing for any run of characters */
+  exclude: string[];
+  /** files of docs/ listed first, in this order (the way in); one the repository lacks is skipped */
+  first: string[];
+}
+
+/**
+ * The docs list of a plugin whose profile has no `docs` section (or that has no profile): the files for
+ * contributors and agents left out, the way in first where the plugin has one. Almost every plugin keeps the same
+ * four such files and a quickstart.md; a section of its own replaces all of this.
+ */
+export const PLUGIN_DOCS: DocsSettings = {
+  exclude: ['BINDINGS.md', 'CONTRIBUTING.md', 'WORKFLOW.md', 'README.md'],
+  first: ['quickstart.md', 'what-you-get.md'],
+};
+
 /** A profile after the check: every field present, nothing left to guess. */
 export interface Profile {
   /** blocks placed first, in this order */
@@ -307,12 +331,8 @@ export interface Profile {
     /** only commits of these conventional types (`feat`, `fix`); null for all */
     types: string[] | null;
   };
-  docs: {
-    /** files of docs/ left out: names, `*` standing for any run of characters */
-    exclude: string[];
-    /** files of docs/ listed first, in this order (the way in) */
-    first: string[];
-  };
+  /** the list of docs/; null without the section, which leaves a plugin with PLUGIN_DOCS */
+  docs: DocsSettings | null;
   /** the diagrams of the block "diagrams", in this order; empty without one */
   diagrams: ProfileDiagram[];
   /** the block "core": which command it shows (null: the first of the main help file); null without the section */
@@ -487,14 +507,20 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
       fail('commits.types', 'an empty list would hide every commit; hide the block instead');
   }
 
-  const docs = section('docs');
-  onlyKeys('docs', docs, DOCS_FIELDS);
-  const exclude = stringList('docs.exclude', docs.exclude, DOCS_EXCLUDE_RE, 'file name or pattern');
-  const first = stringList('docs.first', docs.first, DOCS_FIRST_RE, 'file name of docs/');
+  const docsRaw = section('docs');
+  onlyKeys('docs', docsRaw, DOCS_FIELDS);
+  const exclude = stringList(
+    'docs.exclude',
+    docsRaw.exclude,
+    DOCS_EXCLUDE_RE,
+    'file name or pattern',
+  );
+  const first = stringList('docs.first', docsRaw.first, DOCS_FIRST_RE, 'file name of docs/');
   for (const f of first) {
     if (exclude.some((p) => matchName(p, f)))
       fail('docs.first', `"${f}" is excluded (docs.exclude)`);
   }
+  const docs: DocsSettings | null = r.docs === undefined ? null : { exclude, first };
 
   const diagrams: ProfileDiagram[] = [];
   if (r.diagrams !== undefined) {
@@ -606,7 +632,7 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
       help: bool('head.help', head.help),
     },
     commits: { limit, types },
-    docs: { exclude, first },
+    docs,
     diagrams,
     core,
     excerpt,
@@ -652,7 +678,7 @@ export function checkProfileAgainst(profile: Profile, facts: ProfileFacts, file:
   const fail = (field: string, msg: string): never => {
     throw new Error(`${file}: ${field}: ${msg}`);
   };
-  for (const f of profile.docs.first) {
+  for (const f of profile.docs?.first ?? []) {
     if (!facts.docs.includes(f)) fail('docs.first', `"${f}" is not a file in docs/`);
   }
   for (const block of ['core', 'commands'] as const) {
@@ -717,11 +743,15 @@ export function matchName(pattern: string, name: string): boolean {
   return p === pattern.length;
 }
 
-/** The docs/ files a page lists: without the excluded ones, the profile's way in first. */
-export function shownDocs(docs: readonly string[], profile: Profile | null): string[] {
-  if (!profile) return [...docs];
-  const kept = docs.filter((f) => !profile.docs.exclude.some((p) => matchName(p, f)));
-  const first = profile.docs.first.filter((f) => kept.includes(f));
+/**
+ * The docs/ files a page lists: without the excluded ones, the way in first. The settings are the profile's
+ * `docs` section; without one a plugin takes PLUGIN_DOCS and every other kind lists all its files.
+ */
+export function shownDocs(docs: readonly string[], profile: Profile | null, kind: Kind): string[] {
+  const settings = profile?.docs ?? (pageKind(kind) === 'plugin' ? PLUGIN_DOCS : null);
+  if (!settings) return [...docs];
+  const kept = docs.filter((f) => !settings.exclude.some((p) => matchName(p, f)));
+  const first = settings.first.filter((f) => kept.includes(f));
   return [...first, ...kept.filter((f) => !first.includes(f))];
 }
 

@@ -208,6 +208,7 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
 | `commits.types` | only commits of these conventional types, such as `feat` and `fix` |
 | `docs.exclude` | files of `docs/` not listed: names, `*` for any run of characters (`PHASE-*`) |
 | `docs.first` | files of `docs/` listed first, the way in; each must exist |
+| (no `docs`) | a plugin leaves out `BINDINGS.md`, `CONTRIBUTING.md`, `WORKFLOW.md` and `README.md` and lists `quickstart.md` and `what-you-get.md` first where it has them; other kinds list every file. A `docs` section replaces this whole |
 | `diagrams` | up to 3 diagrams of the block `diagrams`, in this order (below) |
 | `diagrams[].file` | the Mermaid file, relative to the folder of `.wkd.json`, `/` between the parts, ending in `.mmd`; no part starts with a dot, so the path cannot leave the repository |
 | `diagrams[].title` | the caption: one line of plain text, at most 80 characters, no `<` |
@@ -219,7 +220,7 @@ no `demo`, `combos` and `banner`; naming one of them there fails. The TUI skin h
 title (`hide` hides it there too). Blocks that are planned (`core`, `highlight`,
 `related`, `commands`, `open`) are known by name and refused as "not built yet" until they are.
 
-**Diagrams** stand under the connections (`src/lib/diagrams.ts`): each a [Mermaid](https://mermaid.js.org/) file kept
+**Diagrams** stand above install on a plugin page and under the connections on an app page (`src/lib/diagrams.ts`): each a [Mermaid](https://mermaid.js.org/) file kept
 in the repository, drawn when the site is built by [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid)
 (no browser). The modern skin inlines the picture in the colours of the page (light and dark), with the caption and
 the text alternative above it and the text form behind "As text"; a diagram wider than the column scrolls sideways
