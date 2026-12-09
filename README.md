@@ -212,7 +212,6 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
 | `commits.types` | only commits of these conventional types, such as `feat` and `fix` |
 | `docs.exclude` | files of `docs/` not listed: names, `*` for any run of characters (`PHASE-*`) |
 | `docs.first` | files of `docs/` listed first, the way in; each must exist |
-| (no `docs`) | a plugin leaves out `BINDINGS.md`, `CONTRIBUTING.md`, `WORKFLOW.md` and `README.md` and lists `quickstart.md` and `what-you-get.md` first where it has them; other kinds list every file. A `docs` section replaces this whole |
 | `diagrams` | up to 3 diagrams of the block `diagrams`, in this order (below) |
 | `diagrams[].file` | the Mermaid file, relative to the folder of `.wkd.json`, `/` between the parts, ending in `.mmd`; no part starts with a dot, so the path cannot leave the repository |
 | `diagrams[].title` | the caption: one line of plain text, at most 80 characters, no `<` |
@@ -225,7 +224,10 @@ The blocks: `tiles`, `demo`, `shots`, `connections`, `install` (the lazy.nvim sp
 `variants` ("Also as", "Variants"), `commits`, `combos`, `banner`, `diagrams`, `core`, `commands`, `excerpt`, `open` and
 `related`. The page of an app, a web variant or a kit has no `demo`, `combos`, `banner`, `core` and `commands`; naming one of
 them there fails. The TUI skin has the same blocks, one under the other, and keeps the banner above the title (`hide`
-hides it there too).
+hides it there too). A plugin page lists install and the docs before its connections, and the combos before the
+commits. Without a `docs` section a plugin leaves out `BINDINGS.md`, `CONTRIBUTING.md`, `WORKFLOW.md` and `README.md`
+and lists `quickstart.md` and `what-you-get.md` first where it has them; a `docs` section replaces this whole, and
+other kinds list every file.
 
 Five blocks appear only when the profile asks for them: it names them in `order`, `end` or `highlight`, or gives their
 section (`core`, `excerpt`, `related`). Without a profile, and with one that does not name them, a page stays as it was.
@@ -245,9 +247,9 @@ a heading or a registry entry that is not there, or places `excerpt` or `related
 asks for `open` but has neither a site nor a way to open it in a browser shows no block. The README section was
 planned as the block `highlight`; that is the field that makes blocks prominent, so the block is `excerpt`.
 
-**Diagrams** stand above install on a plugin page and under the connections on an app page (`src/lib/diagrams.ts`): each a [Mermaid](https://mermaid.js.org/) file kept
-in the repository, drawn when the site is built by [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid)
-(no browser). The modern skin inlines the picture in the colours of the page (light and dark), with the caption and
+**Diagrams** stand above install on a plugin page and under the connections on an app page
+(`src/lib/diagrams.ts`): each a [Mermaid](https://mermaid.js.org/) file kept in the repository, drawn when the site
+is built by [beautiful-mermaid](https://github.com/lukilabs/beautiful-mermaid) (no browser). The modern skin inlines the picture in the colours of the page (light and dark), with the caption and
 the text alternative above it and the text form behind "As text"; a diagram wider than the column scrolls sideways
 in its own box. The TUI skin shows the text form (box drawing) and keeps the picture behind `[picture]`. Both work
 without script. A file that is missing or cannot be drawn costs its diagram, with a warning in the build, never the
