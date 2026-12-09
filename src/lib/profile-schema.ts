@@ -10,10 +10,13 @@
 // The descriptions name those limits, the build still enforces them.
 
 import {
+  ASKED_BLOCKS,
   BLOCKS,
+  COMMAND_TAG_RE,
   COMMIT_TYPE_RE,
   type COMMITS_FIELDS,
   COMMITS_MAX,
+  type CORE_FIELDS,
   DIAGRAM_ALT_MAX,
   type DIAGRAM_FIELDS,
   DIAGRAM_FILE_MAX,
@@ -24,12 +27,15 @@ import {
   DOCS_EXCLUDE_RE,
   type DOCS_FIELDS,
   DOCS_FIRST_RE,
+  type EXCERPT_FIELDS,
+  EXCERPT_SECTION_MAX,
   type HEAD_FIELDS,
   PAGE_BLOCKS,
-  PLANNED_BLOCKS,
   type PROFILE_FIELDS,
   PROFILE_SCHEMA_URL,
   PROFILE_VERSION,
+  RELATED_MAX,
+  RELATED_NAME_RE,
   TILE_KINDS,
   TILES,
 } from './profile.ts';
@@ -45,7 +51,7 @@ const tilesOf = (kind: 'plugin' | 'app'): string[] =>
 
 function blockList(description: string): Schema {
   return {
-    description: `${description} Blocks: ${BLOCKS.join(', ')}. The page of an app, a web variant or a kit has no ${pluginOnlyBlocks.join(', ')}. Planned and refused until built: ${PLANNED_BLOCKS.join(', ')}.`,
+    description: `${description} Blocks: ${BLOCKS.join(', ')}. The page of an app, a web variant or a kit has no ${pluginOnlyBlocks.join(', ')}. Shown only when the profile asks for them (names them in order, end or highlight, or gives their section): ${ASKED_BLOCKS.join(', ')}; excerpt and related need their section.`,
     type: 'array',
     items: { enum: [...BLOCKS] },
     uniqueItems: true,
@@ -163,6 +169,44 @@ export function profileSchema(): Schema {
           },
         } satisfies Record<(typeof DIAGRAM_FIELDS)[number], Schema>,
       },
+    },
+    core: {
+      description:
+        'The block "core" (plugins only): one command of the vimdoc and the sentence that describes it there. Giving the section shows the block.',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        command: {
+          description:
+            'The help tag of the command (":Git", ":File-new"); it must be a *tag* of doc/*.txt. Without it the first command of the main help file.',
+          type: 'string',
+          pattern: COMMAND_TAG_RE.source,
+        },
+      } satisfies Record<(typeof CORE_FIELDS)[number], Schema>,
+    },
+    excerpt: {
+      description:
+        'The block "excerpt": a section of the README, shown as plain text (no markup of the README reaches the page). Giving the section shows the block.',
+      type: 'object',
+      required: ['section'],
+      additionalProperties: false,
+      properties: {
+        section: {
+          description:
+            'The heading of the section as the README reads it, without the #s and without markup ("Why no bundled rules"); it must exist.',
+          type: 'string',
+          pattern: DIAGRAM_TEXT_RE.source,
+          maxLength: EXCERPT_SECTION_MAX,
+        },
+      } satisfies Record<(typeof EXCERPT_FIELDS)[number], Schema>,
+    },
+    related: {
+      description: `The block "related": entries of the registry that belong with this one without a code connection (a sibling app, an alternative), in this order; at most ${RELATED_MAX}. Each must be in the registry and not this repository. Giving the list shows the block.`,
+      type: 'array',
+      items: { type: 'string', pattern: RELATED_NAME_RE.source },
+      uniqueItems: true,
+      minItems: 1,
+      maxItems: RELATED_MAX,
     },
   };
   return {

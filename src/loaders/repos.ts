@@ -34,16 +34,20 @@ import {
   useSnippet,
   webOpen,
 } from '../lib/app-facts';
+import { coreCommand, pluginCommands } from '../lib/commands';
 import { pagesUrl, parseConnections } from '../lib/connections';
 import { loadDiagrams } from '../lib/diagrams';
+import { readmeExcerpt, readmeHeadings } from '../lib/excerpt';
 import { copyGraph } from '../lib/graph-copy';
 import { collectRequires } from '../lib/lua-requires';
 import {
+  asks,
   BLOCKS,
   checkProfileAgainst,
   PROFILE_FILE,
   PROFILE_MAX_BYTES,
   type Profile,
+  type ProfileFacts,
   parseProfile,
   TILES,
 } from '../lib/profile';
@@ -62,6 +66,8 @@ const RECENT_PER_REPO = 12;
 // The registry is checked once, when this module loads: an unknown kind, a
 // category from the wrong list or a variant of nothing fails the build here.
 const ENTRIES: Entry[] = validateRegistry(registry as RawRegistry);
+/** The names a profile may list under "related". */
+const ENTRY_NAMES: readonly string[] = ENTRIES.map((e) => e.name);
 const CATEGORY_IDS = [
   ...Object.keys(registry.categories),
   ...Object.keys(registry.appCategories),
@@ -188,7 +194,20 @@ const profileSchema = z.object({
   }),
   docs: z.object({ exclude: z.array(z.string()), first: z.array(z.string()) }),
   diagrams: z.array(z.object({ file: z.string(), title: z.string(), alt: z.string() })),
+  core: z.object({ command: z.string().nullable() }).nullable(),
+  excerpt: z.object({ section: z.string() }).nullable(),
+  related: z.array(z.string()),
 });
+
+/** A command of the vimdoc (src/lib/commands.ts). */
+const commandSchema = z.object({
+  tag: z.string(),
+  usage: z.string(),
+  text: z.string(),
+  file: z.string(),
+  main: z.boolean(),
+});
+export type Command = z.infer<typeof commandSchema>;
 
 /** A diagram of the profile, drawn at build time (src/lib/diagrams.ts). */
 const diagramSchema = z.object({
@@ -276,6 +295,18 @@ export const pluginSchema = z.object({
   profile: profileSchema.nullable(),
   /** the diagrams the profile names, drawn; empty without (and for each one that is missing or cannot be drawn) */
   diagrams: z.array(diagramSchema),
+  /** the Ex commands of the vimdoc (`*:Name*` tags), the main help file first; empty without */
+  commands: z.array(commandSchema),
+  /** the block "core": the command the profile names (or the first one) and its sentence; null unless the profile asks */
+  core: commandSchema.nullable(),
+  /** the block "excerpt": the README section the profile names, as plain text; null without */
+  excerpt: z
+    .object({
+      section: z.string(),
+      parts: z.array(z.object({ kind: z.enum(['p', 'li', 'h', 'code']), text: z.string() })),
+      more: z.boolean(),
+    })
+    .nullable(),
 });
 export type PluginData = z.infer<typeof pluginSchema>;
 
@@ -323,7 +354,11 @@ export type VimdocData = z.infer<typeof vimdocSchema>;
  * with the file and the field. Only a regular file is read (a symlink could
  * point anywhere on the machine that builds), and only a small one.
  */
-function readProfile(dir: string, entry: Entry, docs: readonly string[]): Profile | null {
+function readProfile(
+  dir: string,
+  entry: Entry,
+  facts: Omit<ProfileFacts, 'names' | 'self'>,
+): Profile | null {
   const path = join(dir, PROFILE_FILE);
   const stat = lstatSync(path, { throwIfNoEntry: false });
   if (!stat) return null;
@@ -333,7 +368,7 @@ function readProfile(dir: string, entry: Entry, docs: readonly string[]): Profil
     throw new Error(`${file}: ${stat.size} bytes, a profile has at most ${PROFILE_MAX_BYTES}`);
   }
   const profile = parseProfile(readFileSync(path, 'utf8'), entry.kind, file);
-  checkProfileAgainst(profile, { docs }, file);
+  checkProfileAgainst(profile, { ...facts, names: ENTRY_NAMES, self: entry.name }, file);
   return profile;
 }
 
@@ -716,7 +751,14 @@ async function scanOne(
 
   const demos = readDemos(slug);
   const shots = readShots(slug);
-  const profile = readProfile(dir, entry, docs);
+  const commands = pluginCommands(vimdocs);
+  const profile = readProfile(dir, entry, {
+    docs,
+    commands: commands.map((c) => c.tag),
+    headings: readmeHeadings(readme),
+  });
+  const core = asks(profile, 'core') ? coreCommand(commands, profile?.core?.command ?? null) : null;
+  const excerpt = profile?.excerpt ? readmeExcerpt(readme, profile.excerpt.section) : null;
   const diagrams = profile?.diagrams.length
     ? await loadDiagrams(dir, slug, profile.diagrams, (m) => logger.warn(m))
     : [];
@@ -819,6 +861,9 @@ async function scanOne(
       shots,
       profile,
       diagrams,
+      commands,
+      core,
+      excerpt,
     },
     commits,
     vimdocs,

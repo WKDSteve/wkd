@@ -6,8 +6,10 @@ import { fileURLToPath } from 'node:url';
 import {
   BLOCKS,
   COMMITS_FIELDS,
+  CORE_FIELDS,
   DIAGRAM_FIELDS,
   DOCS_FIELDS,
+  EXCERPT_FIELDS,
   HEAD_FIELDS,
   PROFILE_FIELDS,
   PROFILE_SCHEMA_PATH,
@@ -121,6 +123,8 @@ test('the schema names the fields, blocks and tiles of validateProfile', () => {
   assert.deepEqual(Object.keys(sub('head')), [...HEAD_FIELDS]);
   assert.deepEqual(Object.keys(sub('commits')), [...COMMITS_FIELDS]);
   assert.deepEqual(Object.keys(sub('docs')), [...DOCS_FIELDS]);
+  assert.deepEqual(Object.keys(sub('core')), [...CORE_FIELDS]);
+  assert.deepEqual(Object.keys(sub('excerpt')), [...EXCERPT_FIELDS]);
   const diagramItem = props.diagrams?.items as Schema;
   assert.deepEqual(Object.keys(diagramItem.properties as Schema), [...DIAGRAM_FIELDS]);
   assert.deepEqual(diagramItem.required, [...DIAGRAM_FIELDS]);
@@ -194,6 +198,23 @@ const CASES: unknown[] = [
   { version: 1, diagrams: [{ file: 'a.mmd', title: 'x'.repeat(81), alt: 'B' }] },
   { version: 1, diagrams: [{ file: 'a.mmd', title: `${'x'.repeat(79)}😀`, alt: 'B' }] },
   { version: 1, diagrams: [{ file: 'a.mmd', title: 'A', alt: 'y'.repeat(401) }] },
+  { version: 1, core: {} },
+  { version: 1, core: { command: ':File-new' } },
+  { version: 1, core: { command: 'Git' } },
+  { version: 1, core: { command: ':Git', other: 1 } },
+  { version: 1, core: true },
+  { version: 1, order: ['commands', 'open'], highlight: ['core'] },
+  { version: 1, excerpt: { section: 'Why no bundled rules' } },
+  { version: 1, excerpt: {} },
+  { version: 1, excerpt: { section: '<b>Why</b>' } },
+  { version: 1, excerpt: { section: 'x'.repeat(121) } },
+  { version: 1, excerpt: { section: 'Why', level: 2 } },
+  { version: 1, related: ['tasks-desktop', 'mdview.nvim'] },
+  { version: 1, related: [] },
+  { version: 1, related: ['a', 'a'] },
+  { version: 1, related: ['../a'] },
+  { version: 1, related: Array.from({ length: 9 }, (_, i) => `r${i}`) },
+  { version: 1, order: ['highlight'] },
 ];
 
 for (const raw of CASES) {
@@ -219,6 +240,11 @@ const BUILD_ONLY: unknown[] = [
     ],
   },
   { version: 1, hide: ['diagrams'], diagrams: [{ file: 'a.mmd', title: 'A', alt: 'B' }] },
+  { version: 1, order: ['excerpt'] },
+  { version: 1, end: ['related'] },
+  { version: 1, hide: ['core'], core: {} },
+  { version: 1, hide: ['excerpt'], excerpt: { section: 'Why' } },
+  { version: 1, hide: ['related'], related: ['pult'] },
 ];
 
 for (const raw of BUILD_ONLY) {

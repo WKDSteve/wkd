@@ -179,7 +179,7 @@ function snippetUnder(md: string, heading: RegExp): string | null {
 }
 
 /** Inline markdown down to text, but code spans keep their backticks (the page shows them as code). */
-function plainKeepCode(s: string): string {
+export function plainKeepCode(s: string): string {
   return s
     .split('`')
     .map((part, i) =>

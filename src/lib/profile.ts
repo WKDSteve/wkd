@@ -9,10 +9,12 @@
 //
 // A profile only chooses and orders what the site already reads from the
 // repository. It carries no markup: every value is a block name, a number, a
-// boolean, a commit type or a file name, and anything else fails the build with
-// the file and the field. The one text it brings to the page is the caption and
-// the text alternative of a diagram: a line of plain text each, which the page
-// escapes.
+// boolean, a commit type, a file name, a help tag, a README heading or a
+// registry name, and anything else fails the build with the file and the
+// field. The one text it brings to the page is the caption and the text
+// alternative of a diagram: a line of plain text each, which the page escapes.
+// The README heading of the block "excerpt" only points at a section; the
+// text the page shows is the README's own, read as plain text.
 
 import type { Kind } from './registry';
 
@@ -43,9 +45,22 @@ export const PROFILE_FIELDS = [
   'commits',
   'docs',
   'diagrams',
+  'core',
+  'excerpt',
+  'related',
 ] as const;
 /** The fields of the sections of a profile. */
 export const HEAD_FIELDS = ['statusNote', 'help'] as const;
+export const CORE_FIELDS = ['command'] as const;
+export const EXCERPT_FIELDS = ['section'] as const;
+/** A command of the block "core": the help tag of an Ex command, as the vimdoc defines it (`:Git`, `:File-new`). */
+export const COMMAND_TAG_RE = /^:[A-Za-z][\w-]{0,59}$/;
+/** The heading of the README section the block "excerpt" shows: one line of plain text, as the heading reads. */
+export const EXCERPT_SECTION_MAX = 120;
+/** A name of `related`: a name of the registry (`mdview.nvim`, `tasks-desktop`). */
+export const RELATED_NAME_RE = /^[\w][\w.-]{0,59}$/;
+/** How many related entries a page lists at most: a few pointers, not a second index. */
+export const RELATED_MAX = 8;
 export const COMMITS_FIELDS = ['limit', 'types'] as const;
 export const DOCS_FIELDS = ['exclude', 'first'] as const;
 /** What a commit type, a pattern of docs.exclude and a name of docs.first may look like. */
@@ -89,15 +104,29 @@ export const BLOCKS = [
   'combos',
   'banner',
   'diagrams',
+  'core',
+  'commands',
+  'excerpt',
+  'open',
+  'related',
 ] as const;
 export type Block = (typeof BLOCKS)[number];
 
 /**
- * Blocks the page does not have yet. The schema knows their names so that a
- * profile naming one gets a clear message instead of "unknown block"; each
- * one moves to BLOCKS when it is built.
+ * Blocks a page shows only when its profile asks for them: named in `order`,
+ * `end` or `highlight`, or given their own section (`core`, `excerpt`,
+ * `related`). Without a profile, and with one that does not name them, a page
+ * stays as it was. `excerpt` and `related` need their section (the README
+ * heading, the names); naming them without it is a mistake the check refuses.
  */
-export const PLANNED_BLOCKS = ['core', 'highlight', 'related', 'commands', 'open'] as const;
+export const ASKED_BLOCKS: readonly Block[] = ['core', 'commands', 'excerpt', 'open', 'related'];
+
+/**
+ * Block names that are no block (any more), with what to use instead: the
+ * README section was planned as "highlight", which is the field that makes
+ * blocks prominent, so the block is called "excerpt".
+ */
+export const RENAMED_BLOCKS: Readonly<Record<string, Block>> = { highlight: 'excerpt' };
 
 /** The two layouts a repository page has: the plugin page and the page of an app, a web variant or a kit. */
 export type PageKind = 'plugin' | 'app';
@@ -109,7 +138,20 @@ export function pageKind(kind: Kind): PageKind {
 /** The blocks each kind of page has; a profile that names another one is wrong. */
 export const PAGE_BLOCKS: Record<PageKind, readonly Block[]> = {
   plugin: BLOCKS,
-  app: ['tiles', 'shots', 'connections', 'diagrams', 'install', 'docs', 'variants', 'commits'],
+  // No core and no commands: both are read from the vimdoc, which only a plugin has.
+  app: [
+    'tiles',
+    'shots',
+    'connections',
+    'diagrams',
+    'excerpt',
+    'open',
+    'install',
+    'docs',
+    'variants',
+    'related',
+    'commits',
+  ],
 };
 
 /**
@@ -118,39 +160,76 @@ export const PAGE_BLOCKS: Record<PageKind, readonly Block[]> = {
  * open a plugin page and follow the screenshots of an app; the rest is the
  * order the pages had before there were profiles. The banner of the TUI skin
  * is no block there: it stands above the title as the page's title art (a
- * profile can only hide it).
+ * profile can only hide it). The blocks of ASKED_BLOCKS are in here too, at the
+ * place they take when a profile asks for them without placing them: the core
+ * right under the head, the commands after the recordings, the excerpt after
+ * the pictures, open next to install, related next to the variants.
  */
 const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>> = {
   modern: {
     plugin: [
+      'core',
       'tiles',
       'demo',
       'shots',
+      'commands',
       'connections',
       'diagrams',
+      'excerpt',
+      'open',
       'install',
       'docs',
       'variants',
+      'related',
       'commits',
       'combos',
       'banner',
     ],
-    app: ['shots', 'tiles', 'connections', 'diagrams', 'install', 'variants', 'docs', 'commits'],
+    app: [
+      'shots',
+      'tiles',
+      'connections',
+      'diagrams',
+      'excerpt',
+      'open',
+      'install',
+      'variants',
+      'related',
+      'docs',
+      'commits',
+    ],
   },
   tui: {
     plugin: [
+      'core',
       'tiles',
       'demo',
       'shots',
+      'commands',
       'connections',
       'diagrams',
+      'excerpt',
+      'open',
       'install',
       'variants',
+      'related',
       'docs',
       'commits',
       'combos',
     ],
-    app: ['shots', 'tiles', 'connections', 'diagrams', 'install', 'variants', 'docs', 'commits'],
+    app: [
+      'shots',
+      'tiles',
+      'connections',
+      'diagrams',
+      'excerpt',
+      'open',
+      'install',
+      'variants',
+      'related',
+      'docs',
+      'commits',
+    ],
   },
 };
 
@@ -191,7 +270,9 @@ export const DEFAULT_TILES: Record<Kind, readonly Tile[]> = {
 };
 
 /** Blocks of the modern skin that sit side by side in the columns (`m-cols`); the others span the page. */
-const COLUMN_BLOCKS: ReadonlySet<Block> = new Set([
+const COLUMN_BLOCKS: ReadonlySet<Block> = new Set<Block>([
+  'open',
+  'related',
   'install',
   'docs',
   'variants',
@@ -234,6 +315,12 @@ export interface Profile {
   };
   /** the diagrams of the block "diagrams", in this order; empty without one */
   diagrams: ProfileDiagram[];
+  /** the block "core": which command it shows (null: the first of the main help file); null without the section */
+  core: { command: string | null } | null;
+  /** the block "excerpt": the heading of the README section it shows; null without one */
+  excerpt: { section: string } | null;
+  /** the block "related": registry names, in this order; empty without one */
+  related: string[];
 }
 
 /** One diagram a profile asks for: a Mermaid file of the repository, drawn at build time (src/lib/diagrams.ts). */
@@ -285,8 +372,12 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
     const out: Block[] = [];
     for (const name of v) {
       if (typeof name !== 'string') return fail(field, `${JSON.stringify(name)} is no block name`);
-      if ((PLANNED_BLOCKS as readonly string[]).includes(name)) {
-        return fail(field, `block "${name}" is planned, not built yet`);
+      const renamed = Object.hasOwn(RENAMED_BLOCKS, name) ? RENAMED_BLOCKS[name] : undefined;
+      if (renamed) {
+        return fail(
+          field,
+          `there is no block "${name}"; the README section is the block "${renamed}"`,
+        );
       }
       if (!(BLOCKS as readonly string[]).includes(name)) {
         return fail(field, `unknown block "${name}" (known: ${BLOCKS.join(', ')})`);
@@ -441,6 +532,69 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
     }
   }
 
+  // The sections of the blocks that need a setting: each one only where the page has the block, never
+  // for a hidden one, and a block that needs its section cannot be placed without it.
+  const blockSection = (block: Block): void => {
+    if (!PAGE_BLOCKS[page].includes(block)) {
+      fail(block, `the page of ${kind === 'app' ? 'an' : 'a'} ${kind} has no block "${block}"`);
+    }
+    if (hide.includes(block)) fail(block, `the block "${block}" is hidden (hide)`);
+  };
+  const needsSection = (block: Block, what: string): void => {
+    for (const [field, list] of [
+      ['order', order],
+      ['end', end],
+      ['highlight', highlight],
+    ] as const) {
+      if (list.includes(block)) fail(field, `block "${block}" needs ${what}`);
+    }
+  };
+
+  let core: Profile['core'] = null;
+  if (r.core !== undefined) {
+    const c = section('core');
+    onlyKeys('core', c, CORE_FIELDS);
+    blockSection('core');
+    let command: string | null = null;
+    if (c.command !== undefined) {
+      if (typeof c.command !== 'string' || !COMMAND_TAG_RE.test(c.command)) {
+        fail(
+          'core.command',
+          `the help tag of a command (":Git", ":File-new"), is ${JSON.stringify(c.command)}`,
+        );
+      }
+      command = c.command as string;
+    }
+    core = { command };
+  }
+
+  let excerpt: Profile['excerpt'] = null;
+  if (r.excerpt === undefined) {
+    needsSection('excerpt', 'the section "excerpt" ({ "section": "<README heading>" })');
+  } else {
+    const x = section('excerpt');
+    onlyKeys('excerpt', x, EXCERPT_FIELDS);
+    blockSection('excerpt');
+    const s = x.section;
+    if (typeof s !== 'string' || [...s].length > EXCERPT_SECTION_MAX || !DIAGRAM_TEXT_RE.test(s)) {
+      fail(
+        'excerpt.section',
+        `the heading of a README section, one line of plain text, at most ${EXCERPT_SECTION_MAX} characters; is ${JSON.stringify(s ?? null)}`,
+      );
+    }
+    excerpt = { section: s as string };
+  }
+
+  let related: string[] = [];
+  if (r.related === undefined) {
+    needsSection('related', 'the list "related" (registry names)');
+  } else {
+    related = stringList('related', r.related, RELATED_NAME_RE, 'registry name');
+    if (related.length === 0) fail('related', 'an empty list shows nothing; leave it out');
+    if (related.length > RELATED_MAX) fail('related', `at most ${RELATED_MAX} names`);
+    blockSection('related');
+  }
+
   return {
     order,
     end,
@@ -454,6 +608,9 @@ export function validateProfile(raw: unknown, kind: Kind, file: string): Profile
     commits: { limit, types },
     docs: { exclude, first },
     diagrams,
+    core,
+    excerpt,
+    related,
   };
 }
 
@@ -472,21 +629,65 @@ export function parseProfile(text: string, kind: Kind, file: string): Profile {
   return validateProfile(raw, kind, file);
 }
 
+/** What the loader read from a repository that a profile is checked against. */
+export interface ProfileFacts {
+  /** the files of docs/ */
+  docs: readonly string[];
+  /** the help tags of the commands its vimdoc defines (`:Git`, `:File-new`) */
+  commands: readonly string[];
+  /** the headings of its README, as plain text */
+  headings: readonly string[];
+  /** the names of the registry */
+  names: readonly string[];
+  /** its own name in the registry */
+  self: string;
+}
+
 /**
  * The checks that need what the loader read from the repository: a file the
- * profile lists first must be one of its docs/, or the profile points at
- * nothing.
+ * profile lists first must be one of its docs/, a command, a README heading and
+ * a related name must exist, or the profile points at nothing.
  */
-export function checkProfileAgainst(
-  profile: Profile,
-  facts: { docs: readonly string[] },
-  file: string,
-): void {
+export function checkProfileAgainst(profile: Profile, facts: ProfileFacts, file: string): void {
+  const fail = (field: string, msg: string): never => {
+    throw new Error(`${file}: ${field}: ${msg}`);
+  };
   for (const f of profile.docs.first) {
-    if (!facts.docs.includes(f)) {
-      throw new Error(`${file}: docs.first: "${f}" is not a file in docs/`);
+    if (!facts.docs.includes(f)) fail('docs.first', `"${f}" is not a file in docs/`);
+  }
+  for (const block of ['core', 'commands'] as const) {
+    if (asks(profile, block) && facts.commands.length === 0) {
+      fail(block, 'the vimdoc (doc/*.txt) defines no command (no *:Name* tag)');
     }
   }
+  const command = profile.core?.command;
+  if (command && !facts.commands.includes(command)) {
+    fail('core.command', `the vimdoc has no command tag *${command}*`);
+  }
+  const heading = profile.excerpt?.section;
+  if (heading !== undefined && !facts.headings.includes(heading)) {
+    fail('excerpt.section', `the README has no heading "${heading}"`);
+  }
+  for (const name of profile.related) {
+    if (name === facts.self) fail('related', `"${name}" is this repository itself`);
+    if (!facts.names.includes(name)) fail('related', `"${name}" is not in the registry`);
+  }
+}
+
+/**
+ * Whether a profile asks for a block of ASKED_BLOCKS: names it in order, end
+ * or highlight, or gives its section. Every other block is shown without
+ * being asked for, so this is true for it.
+ */
+export function asks(profile: Profile | null, block: Block): boolean {
+  if (!ASKED_BLOCKS.includes(block)) return true;
+  if (!profile) return false;
+  if (profile.hide.includes(block)) return false;
+  if ([profile.order, profile.end, profile.highlight].some((l) => l.includes(block))) return true;
+  if (block === 'core') return profile.core !== null;
+  if (block === 'excerpt') return profile.excerpt !== null;
+  if (block === 'related') return profile.related.length > 0;
+  return false;
 }
 
 /** Whether a file name matches a pattern of docs.exclude: the name itself, `*` for any run of characters. */
@@ -576,7 +777,9 @@ export function pageBlocks(
   skin: 'modern' | 'tui',
   present: ReadonlySet<Block>,
 ): Segment[] {
-  const base = DEFAULT_ORDER[skin][pageKind(kind)].filter((b) => present.has(b));
+  const base = DEFAULT_ORDER[skin][pageKind(kind)].filter(
+    (b) => present.has(b) && asks(profile, b),
+  );
   let seq: Block[] = base;
   if (profile) {
     const first = profile.order.filter((b) => base.includes(b));

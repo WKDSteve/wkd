@@ -4,12 +4,14 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  ASKED_BLOCKS,
+  asks,
   BLOCKS,
   type Block,
   checkProfileAgainst,
   matchName,
-  PLANNED_BLOCKS,
   type Profile,
+  type ProfileFacts,
   pageBlocks,
   parseProfile,
   type Segment,
@@ -21,6 +23,7 @@ import {
 } from '../src/lib/profile.ts';
 
 const FILE = 'x.nvim/.wkd.json';
+const FACTS: ProfileFacts = { docs: [], commands: [], headings: [], names: [], self: 'x.nvim' };
 const ok = (raw: unknown, kind: 'plugin' | 'app' | 'web' | 'kit' = 'plugin'): Profile =>
   validateProfile(raw, kind, FILE);
 const fails = (
@@ -286,9 +289,9 @@ test('a pattern of many stars does not stall the build', () => {
 
 test('a file listed first must be in docs/', () => {
   const p = ok({ version: 1, docs: { first: ['quickstart.md'] } });
-  checkProfileAgainst(p, { docs: ['quickstart.md'] }, FILE);
+  checkProfileAgainst(p, { ...FACTS, docs: ['quickstart.md'] }, FILE);
   assert.throws(
-    () => checkProfileAgainst(p, { docs: ['api.md'] }, FILE),
+    () => checkProfileAgainst(p, { ...FACTS, docs: ['api.md'] }, FILE),
     /x\.nvim\/\.wkd\.json: docs\.first: "quickstart\.md" is not a file in docs\//,
   );
 });
@@ -335,10 +338,13 @@ test('no text and no markup get in: a value is a name, a number or a switch', ()
   fails({ version: 1, docs: { first: ['a b.md'] } }, /docs\.first/);
 });
 
-test('a planned block is named as planned, not as unknown', () => {
-  for (const b of PLANNED_BLOCKS) {
-    fails({ version: 1, order: [b] }, new RegExp(`order: block "${b}" is planned, not built yet`));
-  }
+test('the README section is the block "excerpt": "highlight" names the field, not a block', () => {
+  fails(
+    { version: 1, order: ['highlight'] },
+    /order: there is no block "highlight"; the README section is the block "excerpt"/,
+  );
+  // An object key named like a prototype member is no renamed block.
+  fails({ version: 1, order: ['constructor'] }, /order: unknown block "constructor"/);
 });
 
 test('a block the kind of page does not have is refused', () => {
@@ -464,4 +470,175 @@ test('diagrams stand under the connections and span the page in both skins', () 
     'docs',
     'commits',
   ]);
+});
+
+test('the asked blocks stay off a page whose profile does not name them', () => {
+  const every = new Set<Block>(BLOCKS);
+  const shown = (p: Profile | null, kind: 'plugin' | 'app' = 'plugin') =>
+    pageBlocks(p, kind, 'modern', every).flatMap((s) => s.blocks);
+  for (const b of ASKED_BLOCKS) {
+    assert.ok(!shown(null).includes(b), `${b} without a profile`);
+    assert.ok(!shown(ok({ version: 1, order: ['docs'] })).includes(b), `${b} not named`);
+    assert.equal(asks(null, b), false);
+  }
+  assert.equal(asks(null, 'docs'), true);
+  // Named in order, end or highlight, a block is asked for and takes that place.
+  assert.deepEqual(shown(ok({ version: 1, order: ['commands', 'core'] })).slice(0, 3), [
+    'commands',
+    'core',
+    'tiles',
+  ]);
+  assert.equal(shown(ok({ version: 1, end: ['open'] })).at(-1), 'open');
+  assert.ok(shown(ok({ version: 1, highlight: ['commands'] })).includes('commands'));
+  // A section asks for its block, which then stands at its own place: the core right under the head.
+  assert.equal(shown(ok({ version: 1, core: {} }))[0], 'core');
+  const x = ok({ version: 1, excerpt: { section: 'Why' }, related: ['a.nvim'] });
+  assert.deepEqual(
+    shown(x).filter((b) => ASKED_BLOCKS.includes(b)),
+    ['excerpt', 'related'],
+  );
+  // The modern skin sets open and related in the columns, next to install and the variants.
+  const present = new Set<Block>(['open', 'install', 'variants', 'related', 'excerpt']);
+  const rest = { excerpt: { section: 'Why' }, related: ['a'] };
+  assert.deepEqual(
+    rows(pageBlocks(ok({ version: 1, order: ['open'], ...rest }), 'app', 'modern', present)),
+    ['[open]', 'excerpt', '[install variants related]'],
+  );
+  assert.deepEqual(
+    rows(pageBlocks(ok({ version: 1, end: ['open'], ...rest }), 'app', 'modern', present)),
+    ['excerpt', '[install variants related open]'],
+  );
+  // A block that is asked for but has nothing to show (no site, nothing to open) is still left out.
+  assert.deepEqual(
+    pageBlocks(
+      ok({ version: 1, order: ['open'] }),
+      'plugin',
+      'tui',
+      new Set<Block>(['install']),
+    ).flatMap((s) => s.blocks),
+    ['install'],
+  );
+});
+
+test('core and commands are plugin blocks; excerpt, open and related have both kinds', () => {
+  for (const kind of ['app', 'web', 'kit'] as const) {
+    for (const b of ['core', 'commands']) {
+      fails(
+        { version: 1, order: [b] },
+        new RegExp(`order: the page of an? ${kind} has no block "${b}"`),
+        kind,
+      );
+    }
+    fails(
+      { version: 1, core: {} },
+      new RegExp(`core: the page of an? ${kind} has no block "core"`),
+      kind,
+    );
+    ok(
+      { version: 1, order: ['open'], excerpt: { section: 'Legal note' }, related: ['pult'] },
+      kind,
+    );
+  }
+});
+
+test('core: an optional help tag of a command', () => {
+  assert.equal(ok({ version: 1 }).core, null);
+  assert.deepEqual(ok({ version: 1, core: {} }).core, { command: null });
+  assert.deepEqual(ok({ version: 1, core: { command: ':File-new' } }).core, {
+    command: ':File-new',
+  });
+  for (const command of ['Git', ':', ':1x', ':Git x', ':<b>', 3, `:${'a'.repeat(61)}`]) {
+    fails({ version: 1, core: { command } }, /core\.command: the help tag of a command/);
+  }
+  fails({ version: 1, core: true }, /core: an object/);
+  fails({ version: 1, core: { cmd: ':Git' } }, /core\.cmd: unknown field \(known: command\)/);
+  fails({ version: 1, core: {}, hide: ['core'] }, /core: the block "core" is hidden/);
+});
+
+test('excerpt: the heading of a README section, one line of plain text', () => {
+  assert.equal(ok({ version: 1 }).excerpt, null);
+  assert.deepEqual(ok({ version: 1, excerpt: { section: 'It syncs both ways' } }).excerpt, {
+    section: 'It syncs both ways',
+  });
+  for (const section of ['', ' Why', 'two\nlines', '<b>Why</b>', 'x'.repeat(121), 7, null]) {
+    fails(
+      { version: 1, excerpt: { section } },
+      /excerpt\.section: the heading of a README section/,
+    );
+  }
+  fails({ version: 1, excerpt: {} }, /excerpt\.section: .* is null/);
+  fails({ version: 1, excerpt: { section: 'Why', level: 2 } }, /excerpt\.level: unknown field/);
+  fails(
+    { version: 1, excerpt: { section: 'Why' }, hide: ['excerpt'] },
+    /excerpt: the block "excerpt" is hidden/,
+  );
+  // Placed without the section, it would point at nothing.
+  fails({ version: 1, order: ['excerpt'] }, /order: block "excerpt" needs the section "excerpt"/);
+  fails({ version: 1, highlight: ['excerpt'] }, /highlight: block "excerpt" needs the section/);
+  ok({ version: 1, highlight: ['excerpt'], excerpt: { section: 'Why' } });
+});
+
+test('related: a short list of registry names', () => {
+  assert.deepEqual(ok({ version: 1 }).related, []);
+  assert.deepEqual(ok({ version: 1, related: ['tasks-desktop', 'mdview.nvim'] }).related, [
+    'tasks-desktop',
+    'mdview.nvim',
+  ]);
+  fails({ version: 1, related: 'pult' }, /related: a list of registry name/);
+  fails({ version: 1, related: [] }, /related: an empty list shows nothing/);
+  fails({ version: 1, related: ['a', 'a'] }, /related: "a" is listed twice/);
+  fails({ version: 1, related: ['../x'] }, /related: "\.\.\/x" is no registry name/);
+  fails({ version: 1, related: ['<a>'] }, /related: "<a>" is no registry name/);
+  fails(
+    { version: 1, related: Array.from({ length: 9 }, (_, i) => `r${i}`) },
+    /related: at most 8 names/,
+  );
+  fails(
+    { version: 1, related: ['a'], hide: ['related'] },
+    /related: the block "related" is hidden/,
+  );
+  fails({ version: 1, end: ['related'] }, /end: block "related" needs the list "related"/);
+});
+
+test('the check against the repository: the command, the heading and the names must be there', () => {
+  const facts: ProfileFacts = {
+    docs: [],
+    commands: [':Git', ':File-new'],
+    headings: ['Install', 'Why no bundled rules'],
+    names: ['x.nvim', 'tasks-desktop', 'mdview.nvim'],
+    self: 'x.nvim',
+  };
+  const check = (raw: unknown, f: ProfileFacts = facts) => checkProfileAgainst(ok(raw), f, FILE);
+  check({ version: 1, core: { command: ':File-new' }, order: ['commands'] });
+  check({
+    version: 1,
+    excerpt: { section: 'Why no bundled rules' },
+    related: ['mdview.nvim', 'tasks-desktop'],
+  });
+  assert.throws(
+    () => check({ version: 1, core: { command: ':Debug' } }),
+    /x\.nvim\/\.wkd\.json: core\.command: the vimdoc has no command tag \*:Debug\*/,
+  );
+  assert.throws(
+    () => check({ version: 1, core: {} }, { ...facts, commands: [] }),
+    /core: the vimdoc \(doc\/\*\.txt\) defines no command/,
+  );
+  assert.throws(
+    () => check({ version: 1, end: ['commands'] }, { ...facts, commands: [] }),
+    /commands: the vimdoc/,
+  );
+  assert.throws(
+    () => check({ version: 1, excerpt: { section: 'why no bundled rules' } }),
+    /excerpt\.section: the README has no heading "why no bundled rules"/,
+  );
+  assert.throws(
+    () => check({ version: 1, related: ['x.nvim'] }),
+    /related: "x\.nvim" is this repository itself/,
+  );
+  assert.throws(
+    () => check({ version: 1, related: ['nosuch'] }),
+    /related: "nosuch" is not in the registry/,
+  );
+  // A plugin without commands is fine as long as its profile does not ask for them.
+  check({ version: 1, order: ['docs'] }, { ...facts, commands: [] });
 });
