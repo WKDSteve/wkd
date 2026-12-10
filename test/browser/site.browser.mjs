@@ -919,6 +919,12 @@ describe('the built site in a browser', { skip }, () => {
         if (of.length === 0) missing.push(kind);
         for (const a of new Set([of[0], of.at(-1)])) if (a !== undefined) pages.push(`/${a}`);
       }
+      // One plugin page measured by name, whatever the alphabet brings: testing has a diagram (its [picture]
+      // toggle) and a short name in its docs list (CI.md). The guard below checks that it still has both.
+      for (const a of ['p/testing/', 'tui/p/testing/'])
+        if (addresses.includes(a)) pages.push(`/${a}`);
+      if (process.env.WKD_BROWSER_REQUIRED)
+        assert.ok(addresses.includes('tui/p/testing/'), 'the testing page in the build');
       // The deploy build has the content of every repository; a build without it measures what it has.
       if (process.env.WKD_BROWSER_REQUIRED)
         assert.deepEqual(missing, [], 'page kinds in the build');
@@ -936,6 +942,14 @@ describe('the built site in a browser', { skip }, () => {
         await p.goto(`${B}${page}`);
         if (label === 'touch')
           assert.equal(await p.eval(`matchMedia('(pointer: coarse)').matches`), true);
+        // The fixed plugin page measures what it is there for: a diagram toggle and a docs link of a short name.
+        if (page === '/tui/p/testing/')
+          assert.equal(
+            await p.eval(`!!document.querySelector('.tui-diagram-pic summary') &&
+              [...document.querySelectorAll('.tui-list li > a:only-child')].some((a) => a.textContent.trim().length <= 6)`),
+            true,
+            'the testing page has a diagram and a short docs name',
+          );
         for (const [what, w, h] of JSON.parse(await p.eval(measure)))
           if (w < min || h < min) small.add(`${page} ${what} ${w}x${h}`);
       }

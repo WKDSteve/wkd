@@ -1125,6 +1125,10 @@
     font-weight: 400;
     color: var(--muted);
   }
+  /* The "As text" toggle: padded to the target size, so it keeps its marker (display: list-item). */
+  .m-diagram-text summary {
+    padding-block: max(0px, calc((var(--target-size) - 1lh) / 2));
+  }
   .m-diagram-text pre {
     overflow-x: auto;
     font-size: 0.8rem;

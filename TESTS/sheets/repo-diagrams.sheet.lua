@@ -21,6 +21,21 @@ local clean = figs
   .. " return [s, ...s.querySelectorAll('*')].every((e) => !e.hasAttribute('style') && e.localName !== 'style'"
   .. " && !e.getAttributeNames().some((a) => a.startsWith('on'))); })"
 local fits = "document.documentElement.scrollWidth <= innerWidth"
+-- the least size of a target here (tokens.css: 24px for a pointer, 44px on a touch screen), rounded like the
+-- touch test of test/browser/site.browser.mjs
+local target =
+  "parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--target-size'))"
+local toggles_sized = "[...document.querySelectorAll('figure[data-diagram] summary')].every((s) => "
+  .. "Math.round(s.getBoundingClientRect().height) >= "
+  .. target
+  .. ")"
+-- a docs link of a short name (CI.md) is as wide as a target, not only as tall
+local docs_sized = "[...document.querySelectorAll('.tui-list li > a:only-child')].every((a) => { "
+  .. "const r = a.getBoundingClientRect(); return Math.round(r.width) >= "
+  .. target
+  .. " && Math.round(r.height) >= "
+  .. target
+  .. "; })"
 
 local function modern(path, name)
   return {
@@ -28,6 +43,7 @@ local function modern(path, name)
     { wait = has_figure, note = "its diagram" },
     { expect = svg_named, note = "the picture is an image with a text alternative" },
     { expect = clean, note = "no style, no <style>, no on… handler in the SVG" },
+    { expect = toggles_sized, note = "the toggle As text is at least as tall as a target" },
     { expect = fits, note = "the page is no wider than the screen" },
     { shot = name .. "-modern" },
   }
@@ -40,6 +56,11 @@ local function tui(path, name)
     { expect = svg_named, note = "the picture is an image with a text alternative" },
     { expect = text_named, note = "the drawing as text has its text alternative too" },
     { expect = clean, note = "no style, no <style>, no on… handler in the SVG" },
+    { expect = toggles_sized, note = "the toggle [picture] is at least as tall as a target" },
+    {
+      expect = docs_sized,
+      note = "every docs link, a short name too, is at least a target wide and tall",
+    },
     { expect = fits, note = "the page is no wider than the screen" },
     { shot = name .. "-tui" },
   }

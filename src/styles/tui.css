@@ -1000,11 +1000,16 @@
   .tui-kv dt {
     align-self: center;
   }
-  /* A line that is only a link (the docs list) is a target of its own. */
+  /* A line that is only a link (the docs list) is a target of its own, also when its name is short (CI.md). */
   .tui-list li > a:only-child {
     display: inline-flex;
     align-items: center;
     min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
+  }
+  /* The [picture] toggle of a diagram: padded to the target size, so it keeps its marker (display: list-item). */
+  .tui-diagram-pic summary {
+    padding-block: max(0px, calc((var(--target-size) - 1lh) / 2));
   }
   /* The chapters of a demo: the summary and every clock are targets of their own. */
   .tui-demo .demo-chapters summary {
