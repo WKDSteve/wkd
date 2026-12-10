@@ -17,6 +17,7 @@
     "test": "node --test \"test/*.test.ts\"",
     "test:browser": "node --test --test-concurrency=1 test/browser/site.browser.mjs test/browser/profile.browser.mjs",
     "lhci": "node scripts/lhci.mjs",
+    "profile": "node scripts/profile-check.ts",
     "budget": "node scripts/budget.mjs",
     "dist-words": "node scripts/dist-words.mjs",
     "build:wasm": "node scripts/build-wasm.mjs",

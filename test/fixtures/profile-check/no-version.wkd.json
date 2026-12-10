@@ -1,0 +1,10 @@
+{
+  "order": ["install", "docs"],
+  "diagrams": [
+    {
+      "file": "docs/diagrams/layers.mmd",
+      "title": "The layers",
+      "alt": "The api calls the core, the core keeps its data in the store."
+    }
+  ]
+}

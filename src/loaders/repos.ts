@@ -34,23 +34,13 @@ import {
   useSnippet,
   webOpen,
 } from '../lib/app-facts';
-import { coreCommand, pluginCommands } from '../lib/commands';
+import { coreCommand } from '../lib/commands';
 import { pagesUrl, parseConnections } from '../lib/connections';
 import { loadDiagrams } from '../lib/diagrams';
-import { readmeExcerpt, readmeHeadings } from '../lib/excerpt';
+import { readmeExcerpt } from '../lib/excerpt';
 import { copyGraph } from '../lib/graph-copy';
 import { collectRequires } from '../lib/lua-requires';
-import {
-  asks,
-  BLOCKS,
-  checkProfileAgainst,
-  PROFILE_FILE,
-  PROFILE_MAX_BYTES,
-  type Profile,
-  type ProfileFacts,
-  parseProfile,
-  TILES,
-} from '../lib/profile';
+import { asks, BLOCKS, TILES } from '../lib/profile';
 import {
   type Entry,
   KINDS,
@@ -59,6 +49,7 @@ import {
   STAGES,
   validateRegistry,
 } from '../lib/registry';
+import { entryDir, readProfile, readRepoBasics } from '../lib/repo-profile';
 import { collectTags } from '../lib/vimdoc';
 
 const OWNER = registry.owner;
@@ -347,46 +338,11 @@ export const vimdocSchema = z.object({
 });
 export type VimdocData = z.infer<typeof vimdocSchema>;
 
-/**
- * The page profile of a repository: `.wkd.json` at its root, checked by
- * validateProfile() and against what was read from the repository. Absent,
- * the page stays as it is. A profile that is there but wrong fails the build
- * with the file and the field. Only a regular file is read (a symlink could
- * point anywhere on the machine that builds), and only a small one.
- */
-function readProfile(
-  dir: string,
-  entry: Entry,
-  facts: Omit<ProfileFacts, 'names' | 'self'>,
-): Profile | null {
-  const path = join(dir, PROFILE_FILE);
-  const stat = lstatSync(path, { throwIfNoEntry: false });
-  if (!stat) return null;
-  const file = `${entry.name}/${PROFILE_FILE}`;
-  if (!stat.isFile()) throw new Error(`${file}: not a regular file`);
-  if (stat.size > PROFILE_MAX_BYTES) {
-    throw new Error(`${file}: ${stat.size} bytes, a profile has at most ${PROFILE_MAX_BYTES}`);
-  }
-  const profile = parseProfile(readFileSync(path, 'utf8'), entry.kind, file);
-  checkProfileAgainst(profile, { ...facts, names: ENTRY_NAMES, self: entry.name }, file);
-  return profile;
-}
-
 type Logger = LoaderContext['logger'];
 interface Scanned {
   plugin: PluginData;
   commits: Commit[];
   vimdocs: VimdocData[];
-}
-
-/** First line of a help file: `*name.txt*  Description  *tag*` -> description. */
-function vimdocTitle(text: string, fallback: string): string {
-  const first = text.split(/\r?\n/, 1)[0] ?? '';
-  const t = first
-    .replace(/\*[^\s*]+\*/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return t || fallback;
 }
 
 // Everything under lua/ is on the runtimepath, so every file counts: the
@@ -705,7 +661,7 @@ async function scanOne(
   // read from that folder; its icon, its README and its commits from the
   // repository around it. Everything else reads its own checkout as before.
   const repoDir = join(root, entry.repo);
-  const dir = entry.dir === null ? repoDir : join(repoDir, ...entry.dir.split('/'));
+  const dir = entryDir(repoDir, entry);
   if (!existsSync(join(repoDir, '.git'))) {
     logger.warn(`skip ${entry.name}: no checkout at ${repoDir}`);
     return null;
@@ -714,49 +670,22 @@ async function scanOne(
     // The registry says it is there: a folder that moved must not ship as an empty page.
     throw new Error(`${entry.name}: ${entry.repo} has no folder ${entry.dir}`);
   }
-  const readmePath = join(repoDir, ...(entry.readme ?? 'README.md').split('/'));
-  const readme = existsSync(readmePath) ? readFileSync(readmePath, 'utf8') : '';
+  // README, docs/, doc/*.txt and the profile: read the way `pnpm profile` reads them (src/lib/repo-profile.ts).
+  const basics = readRepoBasics(repoDir, entry);
+  const { readme, docs, commands } = basics;
   const facts = parseReadme(readme);
 
   const slug = entry.slug;
-  const docsDir = join(dir, 'docs');
-  const docs = existsSync(docsDir)
-    ? readdirSync(docsDir)
-        .filter((f) => f.endsWith('.md') && statSync(join(docsDir, f)).isFile())
-        .sort()
-    : [];
-  const docDir = join(dir, 'doc');
-  const txtFiles = existsSync(docDir)
-    ? readdirSync(docDir)
-        .filter((f) => f.endsWith('.txt'))
-        .sort()
-    : [];
-  const hasVimdoc = txtFiles.length > 0;
-  // The primary help file is the one named after the plugin (cascade.txt,
-  // lib.nvim.txt); otherwise the first one.
-  const mainFile =
-    txtFiles.find((f) => f === `${slug}.txt` || f === `${entry.name}.txt`) ?? txtFiles[0];
-  const vimdocs: VimdocData[] = txtFiles.map((f) => {
-    const text = readFileSync(join(docDir, f), 'utf8').replace(/\r\n/g, '\n');
-    const file = f.replace(/\.txt$/, '');
-    return {
-      plugin: slug,
-      pluginName: entry.name,
-      file,
-      title: vimdocTitle(text, file),
-      main: f === mainFile,
-      text,
-    };
-  });
+  const hasVimdoc = basics.help.length > 0;
+  const vimdocs: VimdocData[] = basics.help.map((h) => ({
+    plugin: slug,
+    pluginName: entry.name,
+    ...h,
+  }));
 
   const demos = readDemos(slug);
   const shots = readShots(slug);
-  const commands = pluginCommands(vimdocs);
-  const profile = readProfile(dir, entry, {
-    docs,
-    commands: commands.map((c) => c.tag),
-    headings: readmeHeadings(readme),
-  });
+  const profile = readProfile(basics, entry, ENTRY_NAMES);
   const core = asks(profile, 'core') ? coreCommand(commands, profile?.core?.command ?? null) : null;
   const excerpt = profile?.excerpt ? readmeExcerpt(readme, profile.excerpt.section) : null;
   const diagrams = profile?.diagrams.length

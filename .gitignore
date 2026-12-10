@@ -25,6 +25,9 @@ public/app-icons/
 # app-icons tool: graphs.mjs install-repos)
 public/graphs/repo/
 
+# the pictures `pnpm profile` draws from another repository's diagrams (scripts/profile-check.ts)
+.profile-check/
+
 # pictures the test sheets take (TESTS/sheets, `shot` steps): written on every run
 TESTS/sheets/out/
 

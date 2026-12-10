@@ -36,6 +36,12 @@ export interface PageDiagram extends ProfileDiagram {
 /** A Mermaid file is a few dozen lines; a larger one is a mistake, not a diagram. */
 export const DIAGRAM_MAX_BYTES = 16 * 1024;
 
+/**
+ * Wider than this (CSS pixels), a diagram scrolls in its own box rather than shrinks: shrunk to a phone's column its
+ * labels could not be read. Read by the page (src/components/Diagrams.astro) and by `pnpm profile`, which warns.
+ */
+export const DIAGRAM_WIDE = 720;
+
 // ---- cache --------------------------------------------------------------------------------------------------
 
 // Keyed by the source text, the renderer and its version and the cleaning below, so a new renderer, a changed
@@ -237,6 +243,24 @@ export function diagramId(slug: string, n: number): string {
 }
 
 /**
+ * The n-th diagram (from 1) a profile asks for, read from `dir` and drawn, or null with a warning where it is missing
+ * or cannot be drawn.
+ */
+export async function drawDiagram(
+  dir: string,
+  slug: string,
+  n: number,
+  want: ProfileDiagram,
+  warn: (msg: string) => void,
+): Promise<PageDiagram | null> {
+  const source = readDiagramSource(dir, want.file, (m) => warn(`${slug}: ${m}`));
+  if (source === null) return null;
+  const id = diagramId(slug, n);
+  const drawn = await renderMermaid(source, id, (m) => warn(`${slug}: ${m} (${want.file})`));
+  return drawn ? { ...want, id, ...drawn } : null;
+}
+
+/**
  * The diagrams a profile asks for, drawn, in its order. One that is missing or cannot be drawn is left out with a
  * warning; the others stay.
  */
@@ -248,11 +272,8 @@ export async function loadDiagrams(
 ): Promise<PageDiagram[]> {
   const out: PageDiagram[] = [];
   for (const [i, want] of wanted.entries()) {
-    const source = readDiagramSource(dir, want.file, (m) => warn(`${slug}: ${m}`));
-    if (source === null) continue;
-    const id = diagramId(slug, i + 1);
-    const drawn = await renderMermaid(source, id, (m) => warn(`${slug}: ${m} (${want.file})`));
-    if (drawn) out.push({ ...want, id, ...drawn });
+    const d = await drawDiagram(dir, slug, i + 1, want, warn);
+    if (d) out.push(d);
   }
   return out;
 }

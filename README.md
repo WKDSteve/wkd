@@ -286,6 +286,24 @@ from the repository like everything else, and left out where the repository has 
 Without `tiles` in the profile a plugin shows `features`, `help`, `tests`, `usedBy`, `updated`; an app `version`,
 `platforms`, `tech`, `updated`; a web variant `updated`, `commits`; a kit `usedBy`, `updated`.
 
+**Check a profile before its repository commits it**, from a checkout of wkd (`pnpm install` once):
+
+```bash
+pnpm profile ../pult
+pnpm profile E:/repos/testing-desktop --name=testing-mobile --out=../check
+```
+
+`pnpm profile` (`scripts/profile-check.ts`, `pnpm profile --help`) takes the kind of the repository from the registry
+(the folder name, or `--name=` for a checkout under another name or an entry in a folder of another repository) and
+checks its `.wkd.json` with the code of the build: the same functions read the README, `docs/` and the help files
+(`src/lib/repo-profile.ts`), check the profile and draw the diagrams. It prints the width of each diagram's SVG and
+of its text form, warns about a diagram wider than the column of the page (720 px, `DIAGRAM_WIDE` in
+`src/lib/diagrams.ts`, which the page reads too), and writes each diagram as `<n>-<file>.svg` (in the colours of the
+modern skin) and `<n>-<file>.txt` to `.profile-check/<entry>/` in wkd (ignored by git). The checked repository is
+only read. Exit code 0: valid, every diagram drawn (a wide one is only a warning); 1: the profile is wrong (the build
+would fail) or a diagram is missing or cannot be drawn (the build would leave it out); 2: wrong use, such as a name
+the registry does not know.
+
 `pnpm test:browser` builds the two example repositories in `test/fixtures/profile-repos` (a plugin and an app, each
 with a profile) into a folder of their own and checks both skins, wide, narrow and without script; the plugin has a
 wide and a narrow diagram, the app one that is missing and one that cannot be drawn.
@@ -301,6 +319,7 @@ pnpm verify     # biome + astro check + tests + build
 pnpm test       # node --test over test/*.test.ts (the fight engine, the registry, the app readers)
 pnpm test:browser # the built site in a headless Chrome (test/browser/), after pnpm build
 pnpm build:wasm # rebuild src/lib/fight-engine/fight-sim.wasm from wasm/fight-sim (Rust)
+pnpm profile <repo> # check the .wkd.json and the diagrams of another repository (see the page profile above)
 ```
 
 Requires Node ≥ 22.22.1 and pnpm ≥ 10 (`pnpm test` runs the TypeScript sources directly; the sitemap needs 22.22.1).

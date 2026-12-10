@@ -4,16 +4,16 @@
 // Above each picture its caption and its text alternative (the svg is labelled by it); the box-drawing form waits
 // behind "As text" for anyone who wants to copy it. A diagram wider than the column keeps a readable size and
 // scrolls sideways in its own box (focusable, so a keyboard can scroll it) instead of shrinking or widening the page.
+import { DIAGRAM_WIDE } from '../lib/diagrams';
 import type { Diagram } from '../loaders/repos';
 
 interface Props {
   diagrams: Diagram[];
 }
 const { diagrams } = Astro.props;
-/** Wider than this, a diagram scrolls rather than shrinks: shrunk to a phone's column its labels could not be read. */
-const WIDE = 720;
+// Wider than DIAGRAM_WIDE, a diagram scrolls rather than shrinks (src/lib/diagrams.ts; `pnpm profile` warns).
 const shown = diagrams.map((d) => {
-  const wide = d.width > WIDE;
+  const wide = d.width > DIAGRAM_WIDE;
   return {
     ...d,
     wide,
