@@ -73,13 +73,31 @@ export function leadingQuote(md: string): string | null {
 }
 
 /**
- * The status text a page may show, given the one found in the README. A README
- * with an `**English.**` paragraph is written in another language, so its
- * status is too, and this site is English: it shows none rather than a German
- * paragraph. The status word (alpha, beta) is read from the raw text regardless.
+ * The status quote most plugin READMEs share word for word, as plain text. It
+ * comes from the README template of the plugins (tasks-vault,
+ * `TEMPLATES/README-NVIM-PLUGIN/CHECKLIST.md`, "Wortlaut wiederverwenden") and
+ * says nothing about the single plugin; the status word above the title already
+ * says "beta".
+ */
+export const STANDARD_STATUS =
+  'Beta stage — active development. This repository is past its first shape and in active use, but the surface is not frozen: breaking changes are still possible. Pin a commit or tag if you depend on it.';
+
+/**
+ * The status text a page may show, given the one found in the README (plain
+ * text). A README with an `**English.**` paragraph is written in another
+ * language, so its status is too, and this site is English: it shows none
+ * rather than a German paragraph. The shared standard quote (STANDARD_STATUS)
+ * is no note either: alone it gives none, followed by a sentence of the
+ * plugin's own it gives only that sentence. A text that merely opens like it
+ * ("Beta stage — ...") is the plugin's own and stays. The status word (alpha,
+ * beta) is read from the raw text regardless.
  */
 export function shownStatusNote(md: string, statusText: string | null): string | null {
-  return englishParagraph(md) ? null : statusText;
+  if (englishParagraph(md) || statusText == null) return null;
+  const text = statusText.replace(/\s+/g, ' ').trim();
+  if (text === STANDARD_STATUS) return null;
+  if (text.startsWith(`${STANDARD_STATUS} `)) return text.slice(STANDARD_STATUS.length + 1);
+  return statusText;
 }
 
 /**

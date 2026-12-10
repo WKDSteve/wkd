@@ -13,6 +13,7 @@ import {
   leadingQuote,
   mentionsRolling,
   plainMarkdown,
+  STANDARD_STATUS,
   shownStatusNote,
   statusParagraph,
   statusWord,
@@ -43,6 +44,21 @@ test('a README in another language shows no status, an English one shows its own
   const english = md('> **Beta stage.** In use.', '', '# x', '', 'A plugin.');
   assert.equal(shownStatusNote(english, 'Beta stage. In use.'), 'Beta stage. In use.');
   assert.equal(shownStatusNote(english, null), null);
+});
+
+test('the shared standard status quote is no note; an own sentence stays', () => {
+  const page = md('> **Beta stage.** In use.', '', '# x', '', 'A plugin.');
+  // As parseReadme hands it over: plain text, the quote's lines joined.
+  const standard = plainMarkdown(
+    '**Beta stage — active development.** This repository is past its first shape and in\nactive use, but the surface is not frozen: breaking changes are still possible. Pin a\ncommit or tag if you depend on it.',
+  );
+  assert.equal(standard, STANDARD_STATUS);
+  assert.equal(shownStatusNote(page, standard), null);
+  assert.equal(shownStatusNote(page, `${standard} Needs Neovim 0.12.`), 'Needs Neovim 0.12.');
+  const own = 'Alpha — small, working surface. Pin a commit if you depend on this.';
+  assert.equal(shownStatusNote(page, own), own);
+  const opensLikeIt = 'Beta stage — active development. The parser is being rewritten.';
+  assert.equal(shownStatusNote(page, opensLikeIt), opensLikeIt);
 });
 
 test('text that looks like a placeholder stays what it is', () => {
