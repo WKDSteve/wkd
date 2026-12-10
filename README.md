@@ -229,10 +229,12 @@ commits. Without a `docs` section a plugin leaves out `BINDINGS.md`, `CONTRIBUTI
 and lists `quickstart.md` and `what-you-get.md` first where it has them; a `docs` section replaces this whole, and
 other kinds list every file.
 
-Five blocks appear only when the profile asks for them: it names them in `order`, `end` or `highlight`, or gives their
-section (`core`, `excerpt`, `related`). Without a profile, and with one that does not name them, a page stays as it was.
-Named without a place, a block stands where it belongs: the core under the head, the commands after the recordings,
-the excerpt after the pictures, open next to install, related next to the variants.
+The core comes by itself: a plugin page shows the first command of its main help file right under the head whenever
+its vimdoc has one, with or without a profile; `hide: ["core"]` takes it off, `core.command` picks another command. Four
+blocks appear only when the profile asks for them: it names them in `order`, `end` or `highlight`, or gives their
+section (`excerpt`, `related`). Without a profile, and with one that does not name them, a page goes without them.
+Named without a place, a block stands where it belongs: the commands after the recordings, the excerpt after the
+pictures, open next to install, related next to the variants.
 
 | Block | Shows | Read from |
 |---|---|---|
@@ -242,7 +244,7 @@ the excerpt after the pictures, open next to install, related next to the varian
 | `open` | the repository's GitHub Pages site as a link, and for a web variant the clone and the step that opens it (it then leaves "Open it" under install) | a workflow that deploys Pages, the README of the web variant |
 | `related` | entries that belong with this one without a code connection (a sibling app, an alternative), with their taglines | the names in the profile, checked against the registry |
 
-The build fails when the profile asks for `core` or `commands` and the vimdoc defines no command, names a command,
+The build fails when the profile names `core` or `commands` and the vimdoc defines no command, names a command,
 a heading or a registry entry that is not there, or places `excerpt` or `related` without their section. A page that
 asks for `open` but has neither a site nor a way to open it in a browser shows no block. The README section was
 planned as the block `highlight`; that is the field that makes blocks prominent, so the block is `excerpt`.

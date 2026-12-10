@@ -51,10 +51,11 @@ const rows = (segs: Segment[]): string[] =>
   );
 
 test('without a profile a plugin shows what it does and how to get it before its relations, apps keep their order', () => {
-  // A plugin page: recordings and pictures, then install, docs and variants side by side, then the connections,
+  // A plugin page: its core command under the head, recordings and pictures, then install, docs and variants side by side, then the connections,
   // then combos and the recent commits side by side, the banner last. An app page is what apps/[id].astro showed
   // before the profile existed, block for block.
   assert.deepEqual(rows(pageBlocks(null, 'plugin', 'modern', all('plugin'))), [
+    'core',
     'demo',
     'shots',
     '[install docs variants]',
@@ -75,6 +76,7 @@ test('without a profile a plugin shows what it does and how to get it before its
   }
   // The TUI skin has the same blocks (the banner is its title art, no block), one under the other.
   assert.deepEqual(rows(pageBlocks(null, 'plugin', 'tui', all('plugin'))), [
+    'core',
     'demo',
     'shots',
     'install',
@@ -96,6 +98,7 @@ test('without a profile a plugin shows what it does and how to get it before its
 
 test('without a profile the tiles open a plugin page and follow the screenshots of an app', () => {
   assert.deepEqual(rows(pageBlocks(null, 'plugin', 'modern', withTiles('plugin'))), [
+    'core',
     'tiles',
     'demo',
     'shots',
@@ -110,7 +113,8 @@ test('without a profile the tiles open a plugin page and follow the screenshots 
     'connections',
     '[install variants docs commits]',
   ]);
-  assert.deepEqual(rows(pageBlocks(null, 'plugin', 'tui', withTiles('plugin'))).slice(0, 2), [
+  assert.deepEqual(rows(pageBlocks(null, 'plugin', 'tui', withTiles('plugin'))).slice(0, 3), [
+    'core',
     'tiles',
     'demo',
   ]);
@@ -122,6 +126,7 @@ test('without a profile the tiles open a plugin page and follow the screenshots 
   const p = ok({ version: 1, order: ['install'], end: ['tiles'], highlight: ['tiles'] });
   assert.deepEqual(rows(pageBlocks(p, 'plugin', 'tui', withTiles('plugin'))), [
     'install',
+    'core',
     'demo',
     'shots',
     'variants',
@@ -174,6 +179,7 @@ test('a profile places blocks first and last, hides and highlights them, in both
   assert.deepEqual(rows(pageBlocks(p, 'plugin', 'modern', all('plugin'))), [
     '![install]',
     'demo',
+    'core',
     'shots',
     '[variants]',
     'connections',
@@ -183,6 +189,7 @@ test('a profile places blocks first and last, hides and highlights them, in both
   assert.deepEqual(rows(pageBlocks(p, 'plugin', 'tui', all('plugin'))), [
     '!install',
     'demo',
+    'core',
     'shots',
     'variants',
     'connections',
@@ -509,6 +516,29 @@ test('diagrams stand above install on a plugin, under the connections on an app,
     'docs',
     'commits',
   ]);
+});
+
+test('a plugin page shows its core without a profile; a profile hides it or picks the command', () => {
+  const has = (p: Profile | null, kind: 'plugin' | 'app' = 'plugin') =>
+    pageBlocks(p, kind, 'modern', new Set<Block>(['core', 'install'])).flatMap((s) => s.blocks);
+  // Without a profile, and with one that does not name it, the core stands right under the head.
+  assert.equal(asks(null, 'core'), true);
+  assert.deepEqual(has(null), ['core', 'install']);
+  assert.deepEqual(has(ok({ version: 1 })), ['core', 'install']);
+  assert.deepEqual(has(ok({ version: 1, order: ['docs'] })), ['core', 'install']);
+  assert.ok(!ASKED_BLOCKS.includes('core'));
+  // An app page has no core block, whatever it was handed.
+  assert.deepEqual(has(null, 'app'), ['install']);
+  // hide takes it off; a profile without commands in the vimdoc does not fail for a core it never named.
+  assert.equal(asks(ok({ version: 1, hide: ['core'] }), 'core'), false);
+  assert.deepEqual(has(ok({ version: 1, hide: ['core'] })), ['install']);
+  checkProfileAgainst(ok({ version: 1, order: ['docs'] }), FACTS, FILE);
+  checkProfileAgainst(ok({ version: 1, hide: ['core'] }), FACTS, FILE);
+  // A plugin without a command shows no core: the loader has none to hand, so the block is not present.
+  assert.deepEqual(
+    pageBlocks(null, 'plugin', 'modern', new Set<Block>(['install'])).flatMap((s) => s.blocks),
+    ['install'],
+  );
 });
 
 test('the asked blocks stay off a page whose profile does not name them', () => {

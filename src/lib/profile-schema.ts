@@ -172,7 +172,7 @@ export function profileSchema(): Schema {
     },
     core: {
       description:
-        'The block "core" (plugins only): one command of the vimdoc and the sentence that describes it there. Giving the section shows the block.',
+        'The block "core" (plugins only): one command of the vimdoc and the sentence that describes it there. A plugin page shows it whenever the vimdoc has a command; the section picks another one, hide takes it off.',
       type: 'object',
       additionalProperties: false,
       properties: {

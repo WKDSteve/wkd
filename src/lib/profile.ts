@@ -114,12 +114,14 @@ export type Block = (typeof BLOCKS)[number];
 
 /**
  * Blocks a page shows only when its profile asks for them: named in `order`,
- * `end` or `highlight`, or given their own section (`core`, `excerpt`,
- * `related`). Without a profile, and with one that does not name them, a page
- * stays as it was. `excerpt` and `related` need their section (the README
- * heading, the names); naming them without it is a mistake the check refuses.
+ * `end` or `highlight`, or given their own section (`excerpt`, `related`).
+ * Without a profile, and with one that does not name them, a page stays as it
+ * was. `excerpt` and `related` need their section (the README heading, the
+ * names); naming them without it is a mistake the check refuses. The core is
+ * not one of them: a plugin page shows it whenever its vimdoc has a command,
+ * and a profile hides it or picks another command (`core.command`).
  */
-export const ASKED_BLOCKS: readonly Block[] = ['core', 'commands', 'excerpt', 'open', 'related'];
+export const ASKED_BLOCKS: readonly Block[] = ['commands', 'excerpt', 'open', 'related'];
 
 /**
  * Block names that are no block (any more), with what to use instead: the
@@ -165,9 +167,10 @@ export const PAGE_BLOCKS: Record<PageKind, readonly Block[]> = {
  * close the page. Blocks without content are left out anyway (pageBlocks), so
  * this order matters for the blocks almost every plugin has. The banner of the
  * TUI skin is no block there: it stands above the title as the page's title art
- * (a profile can only hide it). The blocks of ASKED_BLOCKS are in here too, at
- * the place they take when a profile asks for them without placing them: the
- * core right under the head, the commands after the recordings, the excerpt
+ * (a profile can only hide it). The core stands right under the head of every
+ * plugin with a command. The blocks of ASKED_BLOCKS are in here too, at the
+ * place they take when a profile asks for them without placing them: the
+ * commands after the recordings, the excerpt
  * after the pictures, open next to install, related next to the connections of
  * a plugin and next to the variants of an app.
  */
@@ -682,7 +685,8 @@ export function checkProfileAgainst(profile: Profile, facts: ProfileFacts, file:
     if (!facts.docs.includes(f)) fail('docs.first', `"${f}" is not a file in docs/`);
   }
   for (const block of ['core', 'commands'] as const) {
-    if (asks(profile, block) && facts.commands.length === 0) {
+    // Only a block the profile names: the core it does not name stays off a plugin without commands.
+    if (names(profile, block) && facts.commands.length === 0) {
       fail(block, 'the vimdoc (doc/*.txt) defines no command (no *:Name* tag)');
     }
   }
@@ -701,19 +705,26 @@ export function checkProfileAgainst(profile: Profile, facts: ProfileFacts, file:
 }
 
 /**
- * Whether a profile asks for a block of ASKED_BLOCKS: names it in order, end
- * or highlight, or gives its section. Every other block is shown without
- * being asked for, so this is true for it.
+ * Whether a profile names a block outright: in order, end or highlight, or by
+ * giving its section. A hidden block is not named.
  */
-export function asks(profile: Profile | null, block: Block): boolean {
-  if (!ASKED_BLOCKS.includes(block)) return true;
-  if (!profile) return false;
-  if (profile.hide.includes(block)) return false;
+export function names(profile: Profile | null, block: Block): boolean {
+  if (!profile || profile.hide.includes(block)) return false;
   if ([profile.order, profile.end, profile.highlight].some((l) => l.includes(block))) return true;
   if (block === 'core') return profile.core !== null;
   if (block === 'excerpt') return profile.excerpt !== null;
   if (block === 'related') return profile.related.length > 0;
   return false;
+}
+
+/**
+ * Whether a page shows a block as far as the profile goes: a block of
+ * ASKED_BLOCKS only when the profile names it, every other block (the core
+ * included) unless the profile hides it.
+ */
+export function asks(profile: Profile | null, block: Block): boolean {
+  if (!ASKED_BLOCKS.includes(block)) return !profile?.hide.includes(block);
+  return names(profile, block);
 }
 
 /** Whether a file name matches a pattern of docs.exclude: the name itself, `*` for any run of characters. */
