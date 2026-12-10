@@ -161,7 +161,7 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
                 <section data-pagefind-ignore>
                   <h2 class="m-h2">Install</h2>
                   <pre class="code" translate="no"><code translate="no">{lazySnippet(d.owner, d.name)}</code></pre>
-                  {statusNote ? <p class="m-kicker">{statusNote}</p> : null}
+                  {statusNote ? <p class="m-kicker m-plugin-note">{statusNote}</p> : null}
                 </section>
               ) : null
             }

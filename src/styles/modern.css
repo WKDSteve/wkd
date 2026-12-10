@@ -558,6 +558,11 @@
     color: var(--ink);
     font-weight: 600;
   }
+  /* The status note of a plugin page is README text: it may hold a long run without a space (a list of commands
+     joined by slashes), which would make the page wider than a phone. Only this note, not every kicker. */
+  .m-plugin-note {
+    overflow-wrap: anywhere;
+  }
   .m-h2 {
     font-size: 0.8rem;
     text-transform: uppercase;
