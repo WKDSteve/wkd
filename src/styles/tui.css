@@ -596,6 +596,12 @@
     block-size: auto;
     font-family: Arial, Helvetica, sans-serif;
   }
+  /* The [picture] toggle of a diagram: padded to the target size, so it keeps its marker (display: list-item). It
+     stands here, before the more specific `.tui-demo .demo-chapters summary`, so no rule for a summary loses
+     specificity further down (lint/style/noDescendingSpecificity); nothing else styles this summary. */
+  .tui-diagram-pic summary {
+    padding-block: max(0px, calc((var(--target-size) - 1lh) / 2));
+  }
   .tui-code--lazy::before {
     content: "-- lazy.nvim" / "lazy.nvim spec";
     display: block;
@@ -1007,10 +1013,7 @@
     min-block-size: var(--target-size);
     min-inline-size: var(--target-size);
   }
-  /* The [picture] toggle of a diagram: padded to the target size, so it keeps its marker (display: list-item). */
-  .tui-diagram-pic summary {
-    padding-block: max(0px, calc((var(--target-size) - 1lh) / 2));
-  }
+  /* The [picture] toggle of a diagram is a target too: see `.tui-diagram-pic summary` with the diagram rules above. */
   /* The chapters of a demo: the summary and every clock are targets of their own. */
   .tui-demo .demo-chapters summary {
     display: flex;
