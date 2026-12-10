@@ -126,6 +126,16 @@ test('the kind comes from the registry: another folder name needs --name, an unk
   assert.match(asApp.out, /pult\/\.wkd\.json: .*the page of an app has no block/);
 });
 
+test('one diagram is "the diagram", not "all 1 diagrams"', async () => {
+  const repo = copyRepo('cascade.nvim');
+  const profile = JSON.parse(readFileSync(join(repo, '.wkd.json'), 'utf8'));
+  profile.diagrams = profile.diagrams.slice(1);
+  writeFileSync(join(repo, '.wkd.json'), JSON.stringify(profile));
+  const r = await runProfileCheck([repo, `--out=${outDir()}`], tmp);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /\nthe diagram drawn\n$/);
+});
+
 test('without a profile there is nothing to check, exit code 0', async () => {
   const repo = copyRepo('cascade.nvim');
   rmSync(join(repo, '.wkd.json'));

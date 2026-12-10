@@ -244,7 +244,9 @@ export async function runProfileCheck(argv: readonly string[], cwd: string): Pro
   say(
     errors > 0
       ? `${errors} diagram${errors > 1 ? 's' : ''} not drawn${warned}`
-      : `all ${profile.diagrams.length} diagrams drawn${warned}`,
+      : profile.diagrams.length === 1
+        ? `the diagram drawn${warned}`
+        : `all ${profile.diagrams.length} diagrams drawn${warned}`,
   );
   return done(errors > 0 ? 1 : 0);
 }
