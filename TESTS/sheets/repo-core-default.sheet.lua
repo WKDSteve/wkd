@@ -1,7 +1,7 @@
 -- The block "core" on a plugin page without a profile: a plugin whose vimdoc has a command shows its core command
 -- right under the head, one without a command shows none. On the real build: hover.nvim has no .wkd.json and the
--- command :Hover; lib.nvim has a profile and no command. Both skins, a phone and a tablet. Needs the build with the
--- plugin checkouts (PLUGINS_DIR).
+-- command :Hover; filetree.nvim has neither a profile nor a command. Both skins, a phone and a tablet. Needs the
+-- build with the plugin checkouts (PLUGINS_DIR).
 --   testing sheets step repo-core-default --headed
 local block = [[document.querySelector('[data-block="core"]')]]
 local fits = "document.documentElement.scrollWidth <= innerWidth"
@@ -35,14 +35,17 @@ return {
     { open = "${link}/tui/p/hover/", note = "the same page in the TUI skin" },
     { wait = "!!" .. block },
     { expect = block .. ".textContent.includes(':Hover')" },
-    { expect = first(".tui-h2") },
+    {
+      expect = "document.querySelector('.tui-h2').textContent.trim() === 'core'",
+      note = "the first heading of the page is the core (the TUI skin sets it above the block)",
+    },
     { expect = fits },
     { shot = "hover-core-tui" },
 
-    { open = "${link}/p/lib/", note = "lib.nvim: no command in its vimdoc" },
+    { open = "${link}/p/filetree/", note = "filetree.nvim: no command in its vimdoc" },
     { wait = "!!document.querySelector('.m-h2')" },
     { expect = "!" .. block, note = "no core block" },
-    { open = "${link}/tui/p/lib/" },
+    { open = "${link}/tui/p/filetree/" },
     { wait = "!!document.querySelector('.tui-h2')" },
     { expect = "!" .. block },
   },
