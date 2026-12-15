@@ -1041,13 +1041,18 @@
     gap: var(--s-4);
   }
   /* ---- app page: icon beside the name, the forms as a list --------------- */
-  /* The icon goes above the name where both do not fit in one line (recommender.nvim on a phone). */
+  /* The icon goes above the name only where not even the longest word of the name fits beside it (recommender.nvim
+     on a phone): the name starts from no width and its minimum is that word, so the line breaks on that, not on the
+     whole name; else the name wraps beside the icon (markdown / .nvim). */
   .m-apppage-title {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s-4);
     min-width: 0;
+  }
+  .m-apppage-title > h1 {
+    flex: 1 1 0;
   }
   .m-apppage-icon {
     flex: none;

@@ -620,7 +620,23 @@ describe('the built site in a browser', { skip }, () => {
   // The fixed list above takes one page of a kind; the text of a plugin or an app page comes from its repository (a
   // status note, the sentence of a connection, a docs name), so a long run without a space shows on one page only
   // (gitsuite: require("diff").run("target=git:HEAD") in a connection). Every one of them is measured, in both skins.
-  test('no plugin or app page scrolls sideways on a phone', {
+  // The icon of the name goes above it only where not even the longest word of the name fits beside it.
+  const iconPlace = `(() => {
+    const t = document.querySelector('.m-apppage-title');
+    const icon = t?.querySelector('.m-apppage-icon');
+    if (!icon) return null;
+    const h1 = t.querySelector('h1');
+    const probe = h1.cloneNode(true);
+    probe.style.cssText = 'position: absolute; visibility: hidden; inline-size: min-content; flex: none';
+    t.append(probe);
+    const word = probe.getBoundingClientRect().width;
+    probe.remove();
+    const gap = parseFloat(getComputedStyle(t).columnGap) || 0;
+    const fits = icon.getBoundingClientRect().width + gap + word <= t.clientWidth + 0.5;
+    const beside = icon.getBoundingClientRect().right <= h1.getBoundingClientRect().left;
+    return beside === fits ? null : (beside ? 'beside, though the word does not fit' : 'above, though the word fits');
+  })()`;
+  test('no plugin or app page scrolls sideways on a phone, and its icon stays beside a name that can wrap', {
     skip: live && 'needs the built dist',
   }, async () => {
     const pages = indexPages(dist)
@@ -640,6 +656,8 @@ describe('the built site in a browser', { skip }, () => {
           await p.eval(`JSON.stringify([document.documentElement.scrollWidth, innerWidth])`),
         );
         if (scroll > 375 || inner !== 375) wide.push(`/${a} ${scroll}/${inner}`);
+        const place = await p.eval(iconPlace);
+        if (place) wide.push(`/${a} icon ${place}`);
       }
       assert.deepEqual(wide, []);
     } finally {
