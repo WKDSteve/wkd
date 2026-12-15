@@ -166,7 +166,9 @@ describe('the app pages follow their profiles', { skip }, () => {
         );
 
         const listed = JSON.parse(await p.eval(docsShown(skin)));
-        if (profile.docs) {
+        if (profile.hide.includes('docs')) {
+          assert.deepEqual(listed, [], `${where}: the hidden docs block lists nothing`);
+        } else if (profile.docs) {
           const res = profile.docs.exclude.map(excludeRe);
           assert.deepEqual(
             listed.filter((f) => res.some((re) => re.test(f))),
