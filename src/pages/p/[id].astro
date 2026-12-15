@@ -46,6 +46,8 @@ const movedTo = d.kind === 'plugin' ? null : entryPage({ kind: d.kind, slug: plu
 const [nameBase, nameSuffix] = d.name.endsWith('.nvim')
   ? [d.name.slice(0, -5), '.nvim']
   : [d.name, ''];
+// A name of words joined by underscores (color_my_ascii) may also break after each underscore, never inside a word.
+const nameWords = nameBase.split(/(?<=_)/);
 const combos = combosFor(plugin.id);
 // The same product in another form: the app and the web variant of the family.
 const also = alsoAs(
@@ -101,7 +103,7 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
       <div class="m-apppage-title">
         {d.icon ? <img class="m-apppage-icon" src={`${BASE}${d.icon}`} alt="" width="128" height="128" /> : null}
         <h1 class="display display--name" data-kinetic translate="no">
-          {nameBase}<wbr /><span class="m-suffix">{nameSuffix}</span>
+          {nameWords.map((w, i) => (i ? [<wbr />, w] : w))}<wbr /><span class="m-suffix">{nameSuffix}</span>
         </h1>
       </div>
       <p class="m-lede">{d.description}</p>

@@ -617,6 +617,36 @@ describe('the built site in a browser', { skip }, () => {
     }
   });
 
+  // The fixed list above takes one page of a kind; the text of a plugin or an app page comes from its repository (a
+  // status note, the sentence of a connection, a docs name), so a long run without a space shows on one page only
+  // (gitsuite: require("diff").run("target=git:HEAD") in a connection). Every one of them is measured, in both skins.
+  test('no plugin or app page scrolls sideways on a phone', {
+    skip: live && 'needs the built dist',
+  }, async () => {
+    const pages = indexPages(dist)
+      .filter((a) => /^(tui\/)?(p|apps)\/[^/]+\/$/.test(a))
+      .sort();
+    if (process.env.WKD_BROWSER_REQUIRED)
+      assert.ok(
+        pages.some((a) => a.startsWith('p/')),
+        'plugin pages in the build',
+      );
+    try {
+      await p.viewport(375, 800, true);
+      const wide = [];
+      for (const a of pages) {
+        await p.goto(`${B}/${a}`);
+        const [scroll, inner] = JSON.parse(
+          await p.eval(`JSON.stringify([document.documentElement.scrollWidth, innerWidth])`),
+        );
+        if (scroll > 375 || inner !== 375) wide.push(`/${a} ${scroll}/${inner}`);
+      }
+      assert.deepEqual(wide, []);
+    } finally {
+      await p.send('Emulation.clearDeviceMetricsOverride');
+    }
+  });
+
   test('on a phone the subject of a commit has the width of its line, not a column one word wide', async () => {
     try {
       await p.viewport(375, 800, true);
