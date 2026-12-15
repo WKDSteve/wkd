@@ -308,7 +308,10 @@ the registry does not know.
 a profile, and two web variants, one whose profile asks for the block open and one without a profile) into a folder
 of their own and checks both skins, wide, narrow and without script; the plugin has a wide and a narrow diagram, the
 app one that is missing and one that cannot be drawn, and the web variants show where their clone line and opening
-step stand: in the block open, or in the install block.
+step stand: in the block open, or in the install block. With the real checkouts under `PLUGINS_DIR` it also checks
+every app page whose repository has a profile, in both skins (`test/browser/app-profiles.browser.mjs`): the blocks
+in the order the profile asks for, no hidden block, the docs list without the files of `docs.exclude` and led by
+`docs.first`, only the commits of `commits.types`. The sheet `wkd.app-profiles` (`TESTS/sheets`) walks three of them.
 
 ## Commands
 
@@ -343,8 +346,10 @@ the live site:
 
 `pnpm build` and the browser checks read the checkouts under `PLUGINS_DIR`. With none there (a worktree, a
 fresh clone) the build has no plugin, app or help pages, and the checks of those pages have nothing to look at;
-with the real content they run exactly as in the deploy: `PLUGINS_DIR=<folder of the checkouts> pnpm build`, then
-`WKD_BROWSER_REQUIRED=1 pnpm test:browser` (that variable also makes a missing page kind a failure).
+with the real content they run exactly as in the deploy: `bash scripts/pull-demos.sh` (the demo videos, as the
+deploy copies them into `public/demos/`), `PLUGINS_DIR=<folder of the checkouts> pnpm build`, then
+`WKD_BROWSER_REQUIRED=1 pnpm test:browser` (that variable also makes a missing page kind a failure, and a build
+without demos: no demo with a poster).
 
 ### Words that must not appear
 
