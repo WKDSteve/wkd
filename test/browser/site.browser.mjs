@@ -905,6 +905,9 @@ describe('the built site in a browser', { skip }, () => {
       '/tui/desktop/',
       '/tasks/',
       '/tui/tasks/',
+      // the 404 page, whatever the build has: an address that never exists, and the TUI one by its own address
+      '/no-such-page-ever/',
+      '/tui/404/',
     ];
     if (!live) {
       const addresses = indexPages(dist);
