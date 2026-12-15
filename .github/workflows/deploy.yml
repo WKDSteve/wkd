@@ -129,7 +129,7 @@ jobs:
       # test/fixtures/profile-repos into a folder of its own.
       # WKD_BROWSER_REQUIRED turns "no Chrome, skipped" into a failure.
       - name: Browser checks
-        run: node --test --test-concurrency=1 test/browser/site.browser.mjs test/browser/profile.browser.mjs
+        run: node --test --test-concurrency=1 test/browser/site.browser.mjs test/browser/profile.browser.mjs test/browser/app-profiles.browser.mjs
         env:
           WKD_BROWSER_REQUIRED: '1'
 

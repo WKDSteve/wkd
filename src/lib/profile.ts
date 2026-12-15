@@ -174,7 +174,7 @@ export const PAGE_BLOCKS: Record<PageKind, readonly Block[]> = {
  * after the pictures, open next to install, related next to the connections of
  * a plugin and next to the variants of an app.
  */
-const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>> = {
+export const DEFAULT_ORDER: Record<'modern' | 'tui', Record<PageKind, readonly Block[]>> = {
   modern: {
     plugin: [
       'core',
