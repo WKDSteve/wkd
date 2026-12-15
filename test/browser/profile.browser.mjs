@@ -1,6 +1,6 @@
 // The page profile (.wkd.json, src/lib/profile.ts) in a browser: a build of its own from the fixture repositories in
-// test/fixtures/profile-repos (a plugin and an app, each with a profile), served like GitHub Pages, both skins, wide and
-// narrow, with and without script. The fixtures stand in for the real checkouts so that no other repository needs a
+// test/fixtures/profile-repos (a plugin and an app, each with a profile, and two web variants), served like GitHub
+// Pages, both skins, wide and narrow, with and without script. The fixtures stand in for the real checkouts so that no other repository needs a
 // profile for this test, and the real build of dist/ stays what it is.
 //
 //   pnpm test:browser     (this file and site.browser.mjs)
@@ -443,11 +443,75 @@ describe('a page profile in the browser', { skip }, () => {
     }
   });
 
+  /** Where the clone line and the open step of a web variant stand: inside the block open, else in the page. */
+  const webOpenPlace = `JSON.stringify((() => {
+    const open = document.querySelector('[data-block="open"]');
+    const step = document.querySelector('[data-open-step]');
+    const clone = [...document.querySelectorAll('pre code')].find((c) => c.textContent.startsWith('git clone'));
+    return {
+      block: !!open,
+      stepInBlock: !!open && !!step && open.contains(step),
+      cloneInBlock: !!open && !!clone && open.contains(clone),
+      step: step ? step.textContent.replace(/\\s+/g, ' ').trim() : null,
+      clone: clone ? clone.textContent.trim() : null,
+    };
+  })())`;
+
+  test('a web variant: clone and step in the block open when the profile asks for it, else in install, in both skins', async () => {
+    for (const skin of ['', 'tui/']) {
+      // testing-web: its profile puts open first.
+      await p.goto(`${B}/${skin}apps/testing-web/`);
+      const asked = JSON.parse(await p.eval(webOpenPlace));
+      assert.equal(asked.block, true, `${skin}testing-web: the block open`);
+      assert.equal(asked.stepInBlock, true, `${skin}testing-web: the step in the block open`);
+      assert.equal(asked.cloneInBlock, true, `${skin}testing-web: the clone in the block open`);
+      assert.equal(asked.clone, 'git clone https://github.com/WKDSteve/testing-web.git');
+      assert.match(
+        asked.step,
+        /^Open file:\/\/\/C:\/repos\/testing-web\/testing\.html in the browser/,
+      );
+      const blocks = JSON.parse(await p.eval(skin ? tuiBlocks : modernBlocks));
+      assert.equal(blocks[0], 'open', `${skin}testing-web: open first, as the profile says`);
+      // tasks-web: no profile, so no block open; clone and step stay in the install block as before.
+      await p.goto(`${B}/${skin}apps/tasks-web/`);
+      const plain = JSON.parse(await p.eval(webOpenPlace));
+      assert.equal(
+        plain.block,
+        false,
+        `${skin}tasks-web: no block open without a profile that asks for it`,
+      );
+      assert.equal(
+        plain.clone,
+        'git clone https://github.com/WKDSteve/tasks-web.git',
+        `${skin}tasks-web: the clone`,
+      );
+      assert.match(
+        plain.step ?? '',
+        /^Open file:\/\/\/C:\/repos\/tasks-web\/tasks\.html/,
+        `${skin}tasks-web: the step`,
+      );
+      // The heading the step stands under: the install block, which a web variant calls "Open it" in the modern skin
+      // (getTitle in src/lib/apps.ts) and open in the TUI skin (its heading; the block open would carry
+      // data-block="open", which the page has not, see above).
+      const heading = await p.eval(
+        `document.evaluate('preceding::h2[1]', document.querySelector('[data-open-step]'), null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue?.textContent.trim()`,
+      );
+      assert.equal(heading, skin ? 'open' : 'Open it', `${skin}tasks-web: the step under install`);
+    }
+  });
+
   test('the new blocks fit a phone without script', async () => {
     try {
       await p.noScript(true);
       await p.viewport(375, 800, true);
-      for (const url of ['/p/cascade/', '/tui/p/cascade/', '/apps/pult/', '/tui/apps/pult/']) {
+      for (const url of [
+        '/p/cascade/',
+        '/tui/p/cascade/',
+        '/apps/pult/',
+        '/tui/apps/pult/',
+        '/apps/testing-web/',
+        '/tui/apps/testing-web/',
+      ]) {
         await p.goto(`${B}${url}`);
         assert.equal(await p.eval(fits), true, `${url}: nothing sticks out sideways`);
         const out = JSON.parse(

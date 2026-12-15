@@ -1,5 +1,5 @@
 // A build of the site from the fixture repositories in test/fixtures/profile-repos (a plugin and an app, each with a
-// page profile) instead of the real checkouts: what test/browser/profile.browser.mjs checks and what the test sheets of
+// page profile, and two web variants, testing-web with a profile and tasks-web without) instead of the real checkouts: what test/browser/profile.browser.mjs checks and what the test sheets of
 // the profile blocks open (scripts/serve-fixtures.mjs, the sheet app `fixtures`). The real build of dist/ stays what it
 // is, and no other repository needs a profile for these checks.
 import { execFile } from 'node:child_process';

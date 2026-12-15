@@ -304,9 +304,11 @@ only read. Exit code 0: valid, every diagram drawn (a wide one is only a warning
 would fail) or a diagram is missing or cannot be drawn (the build would leave it out); 2: wrong use, such as a name
 the registry does not know.
 
-`pnpm test:browser` builds the two example repositories in `test/fixtures/profile-repos` (a plugin and an app, each
-with a profile) into a folder of their own and checks both skins, wide, narrow and without script; the plugin has a
-wide and a narrow diagram, the app one that is missing and one that cannot be drawn.
+`pnpm test:browser` builds the example repositories in `test/fixtures/profile-repos` (a plugin and an app, each with
+a profile, and two web variants, one whose profile asks for the block open and one without a profile) into a folder
+of their own and checks both skins, wide, narrow and without script; the plugin has a wide and a narrow diagram, the
+app one that is missing and one that cannot be drawn, and the web variants show where their clone line and opening
+step stand: in the block open, or in the install block.
 
 ## Commands
 

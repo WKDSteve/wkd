@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -412,7 +412,9 @@ test('the example profiles of the fixtures are valid', () => {
   const found: string[] = [];
   for (const repo of readdirSync(dir)) {
     const file = join(dir, repo, '.wkd.json');
-    const kind = repo.endsWith('.nvim') ? 'plugin' : 'app';
+    // tasks-web has no profile on purpose: it shows what a page without one does.
+    if (!existsSync(file)) continue;
+    const kind = repo.endsWith('.nvim') ? 'plugin' : repo.endsWith('-web') ? 'web' : 'app';
     found.push(repo);
     validateProfile(JSON.parse(readFileSync(file, 'utf8')), kind, `${repo}/.wkd.json`);
   }

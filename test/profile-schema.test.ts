@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -291,8 +291,11 @@ test('the patterns of the schema mean the same with and without the u flag', () 
 
 test('the example profiles validate against the schema', () => {
   const dir = fileURLToPath(new URL('./fixtures/profile-repos/', import.meta.url));
-  const files = readdirSync(dir).map((r) => join(dir, r, '.wkd.json'));
-  assert.ok(files.length >= 2);
+  // A fixture without a profile (tasks-web) has nothing to validate.
+  const files = readdirSync(dir)
+    .map((r) => join(dir, r, '.wkd.json'))
+    .filter((f) => existsSync(f));
+  assert.ok(files.length >= 3);
   for (const f of files) assert.ok(valid(schema, JSON.parse(readFileSync(f, 'utf8'))), f);
 });
 

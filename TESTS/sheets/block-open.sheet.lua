@@ -1,6 +1,8 @@
--- The block "open" (src/components/Open.astro): the GitHub Pages site of a repository as a link. Opens the fixture
--- plugin cascade.nvim (it has a workflow that deploys Pages, its profile places the block in `order`) and the fixture
--- app pult (its profile asks for the block too, but pult has no site and is no web variant) in the modern and the TUI
+-- The block "open" (src/components/Open.astro): the GitHub Pages site of a repository as a link, and for a web variant
+-- the clone and the step that opens it from disk. Opens the fixture plugin cascade.nvim (it has a workflow that
+-- deploys Pages, its profile places the block in `order`), the fixture app pult (its profile asks for the block too,
+-- but pult has no site and is no web variant), the fixture web variant testing-web (its profile asks for the block:
+-- clone and step stand in it) and tasks-web (no profile: they stay in the install block) in the modern and the TUI
 -- skin on a phone and a tablet. Runs on the fixture build (app `fixtures`, scripts/serve-fixtures.mjs) until a real
 -- repository asks for the block.
 --   testing sheets step block-open --headed
@@ -26,6 +28,32 @@ local function page(prefix, skin)
     },
     { wait = "!!document.querySelector('[data-block=\"excerpt\"]')", note = "the page is there" },
     { expect = "!" .. block, note = "a block with nothing to open is left out" },
+    {
+      open = "${link}" .. prefix .. "/apps/testing-web/",
+      note = "the web variant testing-web in the "
+        .. skin
+        .. " skin: its profile asks for the block",
+    },
+    { wait = "!!" .. block, note = "the block open" },
+    {
+      expect = block
+        .. ".querySelector('[data-open-step]')?.textContent.includes('testing.html') === true",
+      note = "the step that opens the page from disk, inside the block",
+    },
+    {
+      expect = block .. ".querySelector('pre code')?.textContent.startsWith('git clone') === true",
+      note = "the clone line, inside the block",
+    },
+    { expect = fits, note = "the page is no wider than the screen" },
+    { shot = "open-web-" .. skin },
+    {
+      open = "${link}" .. prefix .. "/apps/tasks-web/",
+      note = "tasks-web in the "
+        .. skin
+        .. " skin: no profile, the step stays in the install block",
+    },
+    { wait = "!!document.querySelector('[data-open-step]')", note = "the step is there" },
+    { expect = "!" .. block, note = "no block open" },
   }
 end
 
