@@ -4,7 +4,7 @@ import CategoryFilter from '../../components/CategoryFilter.astro';
 import Empty from '../../components/Empty.astro';
 import GraphPicture from '../../components/GraphPicture.astro';
 import { appMeta, appSections, kits, otherForms } from '../../lib/apps';
-import { approx, categoryLabel } from '../../lib/format';
+import { categoryLabel } from '../../lib/format';
 import { formatCount } from '../../lib/intl';
 import { entryPage } from '../../lib/nav';
 import { BASE, href } from '../../lib/site';
@@ -25,7 +25,8 @@ const stats = [
   { label: 'web variants', value: formatCount(webCount) },
   // A tag, not a published release: the repositories say which is which.
   { label: 'with a version tag', value: formatCount(apps.filter((a) => a.release).length) },
-  { label: 'commits', value: approx(apps.reduce((n, a) => n + a.commitCount, 0)) },
+  // What a visitor can try, not how much was committed: the commits stand on the activity pages.
+  { label: 'ready to show', value: formatCount(apps.filter((a) => a.stage === 'showcase').length) },
 ];
 const description = `${apps.length} native apps from one workshop: tools that stand on their own, and companions of the Neovim plugins.`;
 ---

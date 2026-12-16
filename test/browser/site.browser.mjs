@@ -369,12 +369,103 @@ describe('the built site in a browser', { skip }, () => {
       assert.ok(nvim.length > 0, `${skin}/nvim/activity/ has commits`);
       for (const h of nvim) assert.match(h, /\/p\//, h);
     }
-    // the ticker and the recent commits on the start page of a presence
-    await p.goto(`${B}/desktop/`);
+    // the ticker runs on the activity page of a presence, the folded recent commits are on its start page
+    await p.goto(`${B}/desktop/activity/`);
     const ticker = JSON.parse(await p.eval(repoLinks('.ticker a')));
-    assert.ok(ticker.length > 0, 'the desktop has a ticker');
-    for (const h of [...ticker, ...JSON.parse(await p.eval(repoLinks('a.cplug')))])
-      assert.match(h, /\/apps\/(?![^/]*-(web|mobile)\/)/, h);
+    assert.ok(ticker.length > 0, 'the activity of the desktop has a ticker');
+    await p.goto(`${B}/desktop/`);
+    const folded = JSON.parse(await p.eval(repoLinks('details[data-fold] a.cplug')));
+    assert.ok(folded.length > 0, 'the desktop folds its recent commits');
+    for (const h of [...ticker, ...folded]) assert.match(h, /\/apps\/(?![^/]*-(web|mobile)\/)/, h);
+  });
+
+  // The pages that lead with what the tools do: no ticker, no commit count, and the recent commits closed until a
+  // click. Which of them exist depends on the checkouts of the build; the start pages always do.
+  const FOLDED = [
+    '/',
+    '/tui/',
+    '/nvim/',
+    '/tui/nvim/',
+    '/desktop/',
+    '/tui/desktop/',
+    '/p/hover/',
+    '/tui/p/hover/',
+    '/apps/tasks-desktop/',
+    '/tui/apps/tasks-desktop/',
+  ];
+
+  /** Whether the build read any commit: a build without the checkouts has none, and then no page has a fold. */
+  async function hasCommits() {
+    await p.goto(`${B}/activity/`);
+    if (await p.eval(`!!${$('.m-list li')}`)) return true;
+    if (process.env.WKD_BROWSER_REQUIRED) assert.fail('no commits in the build');
+    console.log('n/a  the build read no commits, so there is nothing to fold');
+    return false;
+  }
+
+  test('the recent commits of a page stay folded until a click, and no figure or ticker shows them', async () => {
+    if (!(await hasCommits())) return;
+    const seen = [];
+    let checked = 0;
+    for (const path of FOLDED) {
+      if (!live && !existsSync(join(dist, path, 'index.html'))) continue;
+      await p.goto(`${B}${path}`);
+      const state = JSON.parse(
+        await p.eval(`JSON.stringify((() => {
+          const fold = document.querySelector('details[data-fold="changes"]');
+          const line = fold?.querySelector('li');
+          // The text a visitor sees before any click: the main column without the closed fold.
+          const main = document.querySelector('main').cloneNode(true);
+          main.querySelector('details[data-fold]')?.remove();
+          return {
+            fold: !!fold,
+            open: !!fold?.open,
+            lines: fold ? fold.querySelectorAll('li').length : 0,
+            visible: !!line && line.checkVisibility(),
+            ticker: !!document.querySelector('.ticker'),
+            counted: /\\b[0-9][0-9,.]*\\+? commits\\b/i.test(main.textContent),
+            figure: [...document.querySelectorAll('.m-stats dt, .tui-kv dt, .m-tiles dt, .tui-tiles dt')]
+              .some((d) => /commit/i.test(d.textContent)),
+          };
+        })())`),
+      );
+      checked++;
+      const bad = [];
+      if (!state.fold) bad.push('no fold');
+      if (state.open) bad.push('open');
+      if (state.lines === 0) bad.push('no commits in the fold');
+      if (state.visible) bad.push('a commit visible before the click');
+      if (state.ticker) bad.push('a ticker');
+      if (state.counted) bad.push('a commit count outside the fold');
+      if (state.figure) bad.push('a commit figure');
+      if (bad.length === 0) {
+        // A click on the toggle opens it, and its commits show.
+        await p.eval(`${$('details[data-fold] > summary')}.click()`);
+        const after = await p.eval(
+          `${$('details[data-fold]')}.open && ${$('details[data-fold] li')}.checkVisibility()`,
+        );
+        if (!after) bad.push('the click does not show the commits');
+      }
+      if (bad.length) seen.push(`${path}: ${bad.join(', ')}`);
+    }
+    assert.ok(checked >= 4, `at least the start pages and the presences are checked (${checked})`);
+    assert.deepEqual(seen, []);
+  });
+
+  test('the fold of the recent commits opens by keyboard, without script', async () => {
+    if (!(await hasCommits())) return;
+    await p.goto(`${B}/`);
+    await p.key('Shift', { code: 'ShiftLeft', vk: 16 });
+    await p.eval(`${$('details[data-fold] > summary')}.focus()`);
+    assert.equal(
+      await p.eval(`document.activeElement === ${$('details[data-fold] > summary')}`),
+      true,
+    );
+    await p.key('Enter', { code: 'Enter', vk: 13, text: '\r' });
+    await p.until(`${$('details[data-fold]')}.open`, 'the fold open after Enter');
+    // The fold is plain HTML: the page without its scripts has it closed and with its commits.
+    const html = await (await fetch(`${B}/`)).text();
+    assert.match(html, /<details[^>]*data-fold="changes"(?![^>]*\sopen)[^>]*>/);
   });
 
   // The families of the registry with two entries or more on the site under
@@ -671,6 +762,10 @@ describe('the built site in a browser', { skip }, () => {
       const narrow = [];
       for (const path of ['/', '/nvim/', '/activity/']) {
         await p.goto(`${B}${path}`);
+        // The recent commits of the start pages are folded: open them, as a visitor does, to measure their lines.
+        await p.eval(
+          `document.querySelectorAll('details[data-fold]').forEach((d) => { d.open = true; })`,
+        );
         const rows = JSON.parse(
           await p.eval(`JSON.stringify([...document.querySelectorAll('.m-list li')]
             .filter((l) => l.querySelector('.cplug') && l.querySelector('.csubj'))
@@ -1454,7 +1549,13 @@ describe('the built site in a browser', { skip }, () => {
   });
 
   test('the pause box of the ticker is a visible native checkbox: focus ring, Space toggles, the band stops', async () => {
-    await p.goto(`${B}/`);
+    // The ticker runs on the activity page only.
+    await p.goto(`${B}/activity/`);
+    if (!(await p.eval(`!!${$('.ticker')}`))) {
+      if (process.env.WKD_BROWSER_REQUIRED) assert.fail('no ticker on /activity/');
+      console.log('n/a  the build read no commits, so /activity/ has no ticker');
+      return;
+    }
     const box = `${$('#ticker-pause')}`;
     const seen = JSON.parse(
       await p.eval(`(() => {

@@ -1,7 +1,7 @@
 -- The presences (src/lib/scopes.ts) on a phone and a tablet: an art (/desktop/) and a family (/tasks/), in both skins.
 -- Each shows only its own repositories and one button to all projects, which is inside the screen and big enough to
 -- tap; nothing of the page is wider than the screen, the controls of the header do not overlap when it wraps, and
--- nothing of the main column reaches past the screen unless a box of its own clips or scrolls it (the ticker). How
+-- nothing of the main column reaches past the screen unless a box of its own clips or scrolls it. How
 -- the header and the groups read stays a judgement on the shots. Needs the build with the plugin checkouts
 -- (PLUGINS_DIR). Part of the phone round (wkd/abnahme-runde-wkd-am-echten-handy): what a real touch phone adds is
 -- left there.
@@ -64,7 +64,7 @@ return {
     { expect = button, note = "one button to all projects, inside the screen" },
     { expect = fits, note = "the page is no wider than the screen" },
     { expect = header, note = "the controls of the header do not overlap" },
-    { expect = column, note = "the ticker and the cards keep inside the column" },
+    { expect = column, note = "the cards and the folded commits keep inside the column" },
     { shot = "desktop-modern" },
 
     { open = "${link}/tui/desktop/", note = "the same presence in the TUI skin" },
@@ -73,7 +73,7 @@ return {
     { expect = button, note = "one button to all projects, inside the screen" },
     { expect = fits, note = "the page is no wider than the screen" },
     { expect = header, note = "the controls of the header do not overlap" },
-    { expect = column, note = "the ticker and the cards keep inside the column" },
+    { expect = column, note = "the cards and the folded commits keep inside the column" },
     { shot = "desktop-tui" },
 
     { open = "${link}/tasks/", note = "the family of tasks" },

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
+import ChangesFold from '../../components/ChangesFold.astro';
 import Commands from '../../components/Commands.astro';
 import Connections from '../../components/Connections.astro';
 import Core from '../../components/Core.astro';
@@ -10,7 +11,6 @@ import Excerpt from '../../components/Excerpt.astro';
 import GraphPicture from '../../components/GraphPicture.astro';
 import Moved from '../../components/Moved.astro';
 import Open from '../../components/Open.astro';
-import RecentCommits from '../../components/RecentCommits.astro';
 import Related from '../../components/Related.astro';
 import ScopeFilters from '../../components/ScopeFilters.astro';
 import Segment from '../../components/Segment.astro';
@@ -20,6 +20,7 @@ import Tiles from '../../components/Tiles.astro';
 import { alsoAs, FORM_LABELS } from '../../lib/apps';
 import { combosFor } from '../../lib/combos';
 import { categoryLabel, lazySnippet } from '../../lib/format';
+import { formatCount } from '../../lib/intl';
 import { entryPage } from '../../lib/nav';
 import { type Block, pageBlocks, shownCommits, shownDocs, showsHead } from '../../lib/profile';
 import { BASE, href } from '../../lib/site';
@@ -98,7 +99,6 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
         <b data-pagefind-filter="category">{categoryLabel(d.category)}</b> ·
         <span class="m-status" data-status={d.status} data-pagefind-filter="status">{d.status}</span>
         {d.nvimMin ? <span data-pagefind-ignore> · Neovim {d.nvimMin}+</span> : null}
-        <span data-pagefind-ignore> · {d.commitCount} commits</span>
       </p>
       <div class="m-apppage-title">
         {d.icon ? <img class="m-apppage-icon" src={`${BASE}${d.icon}`} alt="" width="128" height="128" /> : null}
@@ -202,8 +202,7 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
             {
               b === 'commits' ? (
                 <section data-pagefind-ignore>
-                  <h2 class="m-h2">Recent commits</h2>
-                  <RecentCommits commits={commits} skin="modern" />
+                  <ChangesFold commits={commits} skin="modern" total={formatCount(d.commitCount)} showPlugin={false} />
                 </section>
               ) : null
             }

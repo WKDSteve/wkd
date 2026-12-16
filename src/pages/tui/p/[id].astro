@@ -1,13 +1,13 @@
 ---
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
+import ChangesFold from '../../../components/ChangesFold.astro';
 import Commands from '../../../components/Commands.astro';
 import Core from '../../../components/Core.astro';
 import Demo from '../../../components/Demo.astro';
 import Excerpt from '../../../components/Excerpt.astro';
 import Moved from '../../../components/Moved.astro';
 import Open from '../../../components/Open.astro';
-import RecentCommits from '../../../components/RecentCommits.astro';
 import Related from '../../../components/Related.astro';
 import Shots from '../../../components/Shots.astro';
 import Tiles from '../../../components/Tiles.astro';
@@ -16,6 +16,7 @@ import TuiDiagrams from '../../../components/TuiDiagrams.astro';
 import { alsoAs, FORM_LABELS } from '../../../lib/apps';
 import { combosFor } from '../../../lib/combos';
 import { categoryLabel, lazySnippet } from '../../../lib/format';
+import { formatCount } from '../../../lib/intl';
 import { entryPage } from '../../../lib/nav';
 import {
   type Block,
@@ -92,8 +93,6 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
     {d.nvimMin ? <dd>{d.nvimMin}+</dd> : null}
     <dt>repo</dt>
     <dd><a href={d.url} rel="noopener">{d.url.replace('https://', '')}</a></dd>
-    <dt>commits</dt>
-    <dd>{d.commitCount}</dd>
     {d.hasVimdoc && showsHead(profile, 'help') ? <dt>help</dt> : null}
     {d.hasVimdoc && showsHead(profile, 'help') ? <dd><a href={href(`p/${plugin.id}/help`, 'tui')} data-nav={`p/${plugin.id}/help`}>:help {plugin.id}</a></dd> : null}
   </dl>
@@ -160,8 +159,18 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
         ) : null
       }
 
-      {b === 'commits' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>git log</h2> : null}
-      {b === 'commits' ? <RecentCommits commits={commits} skin="tui" /> : null}
+      {
+        b === 'commits' ? (
+          <ChangesFold
+            commits={commits}
+            skin="tui"
+            total={formatCount(d.commitCount)}
+            showPlugin={false}
+            label="git log"
+            highlight={highlight}
+          />
+        ) : null
+      }
 
       {b === 'combos' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>combos</h2> : null}
       {

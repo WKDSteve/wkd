@@ -1,9 +1,9 @@
 ---
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
+import ChangesFold from '../../../components/ChangesFold.astro';
 import Excerpt from '../../../components/Excerpt.astro';
 import Open from '../../../components/Open.astro';
-import RecentCommits from '../../../components/RecentCommits.astro';
 import Related from '../../../components/Related.astro';
 import Shots from '../../../components/Shots.astro';
 import Tiles from '../../../components/Tiles.astro';
@@ -19,6 +19,7 @@ import {
 } from '../../../lib/apps';
 import { textParts } from '../../../lib/connections';
 import { categoryLabel } from '../../../lib/format';
+import { formatCount } from '../../../lib/intl';
 import { entryPage } from '../../../lib/nav';
 import {
   asks,
@@ -86,8 +87,6 @@ const blocks = pageBlocks(profile, d.kind, 'tui', present);
     {meta ? <dd>{meta}</dd> : null}
     <dt>repo</dt>
     <dd><a href={d.url} rel="noopener">{d.url.replace('https://', '')}</a></dd>
-    <dt>commits</dt>
-    <dd>{d.commitCount}</dd>
     {
       links.map((l) => (
         <>
@@ -161,8 +160,18 @@ const blocks = pageBlocks(profile, d.kind, 'tui', present);
         ) : null
       }
 
-      {b === 'commits' ? <h2 class="tui-h2" data-highlight={highlight ? '' : undefined}>git log</h2> : null}
-      {b === 'commits' ? <RecentCommits commits={commits} skin="tui" /> : null}
+      {
+        b === 'commits' ? (
+          <ChangesFold
+            commits={commits}
+            skin="tui"
+            total={formatCount(d.commitCount)}
+            showPlugin={false}
+            label="git log"
+            highlight={highlight}
+          />
+        ) : null
+      }
     </>
   ))}
 </Shell>

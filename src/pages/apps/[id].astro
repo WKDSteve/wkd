@@ -1,12 +1,12 @@
 ---
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
+import ChangesFold from '../../components/ChangesFold.astro';
 import Connections from '../../components/Connections.astro';
 import Diagrams from '../../components/Diagrams.astro';
 import Excerpt from '../../components/Excerpt.astro';
 import GraphPicture from '../../components/GraphPicture.astro';
 import Open from '../../components/Open.astro';
-import RecentCommits from '../../components/RecentCommits.astro';
 import Related from '../../components/Related.astro';
 import ScopeFilters from '../../components/ScopeFilters.astro';
 import Segment from '../../components/Segment.astro';
@@ -23,6 +23,7 @@ import {
 } from '../../lib/apps';
 import { textParts } from '../../lib/connections';
 import { categoryLabel } from '../../lib/format';
+import { formatCount } from '../../lib/intl';
 import { entryPage } from '../../lib/nav';
 import {
   asks,
@@ -106,7 +107,6 @@ const segments = pageBlocks(profile, d.kind, 'modern', present);
           ) : null
         }
         {meta ? <span data-pagefind-ignore> · {meta}</span> : null}
-        <span data-pagefind-ignore> · {d.commitCount} commits</span>
       </p>
       <div class="m-apppage-title">
         {
@@ -214,8 +214,7 @@ const segments = pageBlocks(profile, d.kind, 'modern', present);
             {
               b === 'commits' ? (
                 <section data-pagefind-ignore>
-                  <h2 class="m-h2">Recent commits</h2>
-                  <RecentCommits commits={commits} skin="modern" />
+                  <ChangesFold commits={commits} skin="modern" total={formatCount(d.commitCount)} showPlugin={false} />
                 </section>
               ) : null
             }

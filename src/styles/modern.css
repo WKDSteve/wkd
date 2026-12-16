@@ -2691,4 +2691,14 @@
   .m-excerpt h3 {
     font-weight: 700;
   }
+  /* The folded recent changes (ChangesFold.astro): the toggle under the heading of the block is a target of its
+     own and keeps its marker (display: list-item), like the "As text" toggle of a diagram. */
+  .m-fold-toggle {
+    padding-block: max(0px, calc((var(--target-size) - 1lh) / 2));
+    cursor: pointer;
+  }
+  .m-fold-total {
+    margin-block: 0 var(--s-3);
+    color: var(--muted);
+  }
 }

@@ -1,10 +1,10 @@
 ---
 import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
-import CommitLine from '../../../components/CommitLine.astro';
+import ChangesFold from '../../../components/ChangesFold.astro';
 import Empty from '../../../components/Empty.astro';
 import { appMeta, KIND_LABELS } from '../../../lib/apps';
-import { categoryLabel } from '../../../lib/format';
+import { approx, categoryLabel } from '../../../lib/format';
 import { entryPage } from '../../../lib/nav';
 import { buildScopes, scopeActivity } from '../../../lib/scope-build';
 import { inScope, OWN_PAGE, scopeSections } from '../../../lib/scopes';
@@ -60,15 +60,12 @@ const activity = (await scopeActivity(items, scope)).slice(0, 8);
 
   {
     activity.length > 0 ? (
-      <>
-        <h2 class="tui-h2">git log --oneline</h2>
-        <ol class="tui-list">
-          {activity.map((c) => <CommitLine commit={c.data} skin="tui" />)}
-        </ol>
-        <p class="tui-log">
-          <a href={href(`${scope.id}/activity`, 'tui')} data-nav={`${scope.id}/activity`}>{scope.id}/activity.log</a> for the full stream
-        </p>
-      </>
+      <ChangesFold
+        commits={activity.map((c) => c.data)}
+        skin="tui"
+        total={approx(members.reduce((n, m) => n + m.commitCount, 0))}
+        stream={`${scope.id}/activity`}
+      />
     ) : null
   }
 </Shell>

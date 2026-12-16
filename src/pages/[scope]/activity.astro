@@ -3,6 +3,8 @@ import { getCollection } from 'astro:content';
 import type { InferGetStaticPropsType } from 'astro';
 import CommitLine from '../../components/CommitLine.astro';
 import Empty from '../../components/Empty.astro';
+import Ticker from '../../components/Ticker.astro';
+import { areaOfSlug } from '../../lib/entries';
 import { isoDay } from '../../lib/format';
 import { formatCount, formatDay } from '../../lib/intl';
 import { buildScopes, scopeActivity } from '../../lib/scope-build';
@@ -23,6 +25,8 @@ for (const c of activity) {
   days.set(day, [...(days.get(day) ?? []), c]);
 }
 const name = scope.kind === 'art' ? scope.title : `the ${scope.title} family`;
+// A presence that mixes plugins and apps (a family) marks the area of each commit in the band.
+const mixed = new Set(activity.map((c) => areaOfSlug(c.data.plugin))).size > 1;
 ---
 
 <Shell page={`${scope.id}/activity`} title={`Activity of ${name} — wkd`} description={`Every recent commit of ${name}, newest first.`} scope={scope}>
@@ -30,6 +34,12 @@ const name = scope.kind === 'art' ? scope.title : `the ${scope.title} family`;
     <p class="m-kicker"><b>{formatCount(activity.length)} commits</b> · newest first · {name}</p>
     <h1 class="display" data-kinetic>Activity</h1>
   </section>
+  {/* The band of the latest commits runs here only: a visitor comes to this page by a click of their own. */}
+  {
+    activity.length > 0 ? (
+      <Ticker commits={activity.slice(0, 10).map((c) => c.data)} label={`Latest commits of ${name}`} marks={mixed} />
+    ) : null
+  }
   <div class="home">
     {activity.length === 0 ? <Empty what="commits" skin="modern" /> : null}
     {

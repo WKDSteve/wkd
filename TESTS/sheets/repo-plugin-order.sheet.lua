@@ -40,7 +40,7 @@ return {
     },
     { expect = before(".m-h2", "Documentation", "Connections"), note = "so do the docs" },
     {
-      expect = before(".m-h2", "Connections", "Recent commits"),
+      expect = before(".m-h2", "Connections", "Recent changes"),
       note = "the recent commits close the page",
     },
     {

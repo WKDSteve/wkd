@@ -66,7 +66,7 @@ let B = '';
 // does not know comes out as "?<text>", which no order allows.
 const modernBlocks = `JSON.stringify((() => {
   const names = { Connections: 'connections', Diagrams: 'diagrams', 'Get it': 'install', 'Open it': 'install',
-    'Use it': 'install', Status: 'install', Variants: 'variants', Documentation: 'docs', 'Recent commits': 'commits' };
+    'Use it': 'install', Status: 'install', Variants: 'variants', Documentation: 'docs', 'Recent changes': 'commits' };
   const out = [];
   for (const e of document.querySelectorAll('article.m-plugin :is(.m-tiles, .m-shots, [data-block], h2.m-h2)')) {
     if (e.matches('h2') && e.closest('[data-block]')) continue;
@@ -101,7 +101,7 @@ const docsShown = (
 /** The conventional types of the recent commits shown ("none" for a commit without one). */
 const typesShown = (
   skin,
-) => `JSON.stringify([...(${blockList(skin, skin === 'modern' ? 'Recent commits' : 'git log')}
+) => `JSON.stringify([...(${blockList(skin, skin === 'modern' ? 'Recent changes' : 'git log')}
   ?.querySelectorAll('.ctype[data-type]') ?? [])].map((t) => t.dataset.type))`;
 
 /** A pattern of docs.exclude as a RegExp: the name itself, `*` for any run of characters. */

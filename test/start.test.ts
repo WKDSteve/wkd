@@ -36,8 +36,16 @@ test('the figures shown without script say what the workshop is', () => {
     { label: 'plugins', value: '4' },
     { label: 'apps', value: '4' },
     { label: 'web variants', value: '1' },
-    { label: 'commits', value: '2,800+' },
+    { label: 'plugin features', value: '50+' },
   ]);
+});
+
+test('no figure of the pool counts commits: they stand in the folded recent changes', () => {
+  const pool = workshopStats(ITEMS, 1);
+  assert.deepEqual(
+    pool.filter((m) => /commit/i.test(m.label)),
+    [],
+  );
 });
 
 test('the pool holds figures of the apps, and no label twice', () => {
@@ -45,7 +53,6 @@ test('the pool holds figures of the apps, and no label twice', () => {
   const value = (label: string): string | undefined => pool.find((m) => m.label === label)?.value;
   assert.equal(value('apps with a version tag'), '1');
   assert.equal(value('apps ready to show'), '2');
-  assert.equal(value('app commits'), '1,400+');
   assert.equal(value('experiments'), '1');
   assert.equal(value('repositories'), String(ITEMS.length));
   assert.equal(new Set(pool.map((m) => m.label)).size, pool.length);

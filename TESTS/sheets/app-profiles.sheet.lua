@@ -9,7 +9,7 @@
 -- the blocks of the page in the order shown, as test/browser/app-profiles.browser.mjs reads them
 local modern_blocks = "(() => { const names = { Connections: 'connections', Diagrams: 'diagrams',"
   .. " 'Get it': 'install', 'Open it': 'install', 'Use it': 'install', Status: 'install', Variants: 'variants',"
-  .. " Documentation: 'docs', 'Recent commits': 'commits' }; const out = [];"
+  .. " Documentation: 'docs', 'Recent changes': 'commits' }; const out = [];"
   .. " for (const e of document.querySelectorAll('article.m-plugin :is(.m-tiles, .m-shots, [data-block], h2.m-h2)')) {"
   .. " if (e.matches('h2') && e.closest('[data-block]')) continue;"
   .. " const name = e.matches('.m-tiles') ? 'tiles' : e.matches('.m-shots') ? 'shots'"
@@ -42,7 +42,7 @@ end
 
 local function types(skin)
   return "[...("
-    .. list(skin, skin == "modern" and "Recent commits" or "git log")
+    .. list(skin, skin == "modern" and "Recent changes" or "git log")
     .. "?.querySelectorAll('.ctype[data-type]') ?? [])].map((t) => t.dataset.type)"
 end
 

@@ -33,7 +33,8 @@ export const SHOWN_STATS = 4;
  * The pool of figures the start page rotates through, over plugins and apps
  * alike. The first four are what the page shows without script, so they are
  * the ones that say what the workshop is: plugins, apps, web variants and
- * the commits behind all of it.
+ * what the plugins can do. No commit count is among them: the site leads with
+ * the tools, and the count stands in the folded recent changes.
  */
 export function workshopStats(items: readonly StartItem[], playCount: number): Metric[] {
   const of = (kind: Kind): StartItem[] => items.filter((i) => i.kind === kind);
@@ -45,13 +46,10 @@ export function workshopStats(items: readonly StartItem[], playCount: number): M
     { label: 'plugins', value: formatCount(plugins.length) },
     { label: 'apps', value: formatCount(apps.length) },
     { label: 'web variants', value: formatCount(of('web').length) },
-    { label: 'commits', value: approx(sum(items, (i) => i.commitCount)) },
-    { label: 'repositories', value: formatCount(items.length) },
     { label: 'plugin features', value: approx(sum(plugins, (i) => i.featureCount)) },
+    { label: 'repositories', value: formatCount(items.length) },
     { label: 'help topics', value: approx(sum(plugins, (i) => i.helpTagCount)) },
     { label: 'test files', value: approx(sum(items, (i) => i.testFiles)) },
-    { label: 'plugin commits', value: approx(sum(plugins, (i) => i.commitCount)) },
-    { label: 'app commits', value: approx(sum(apps, (i) => i.commitCount)) },
     // A tag, not a published release: the repositories say which is which.
     { label: 'apps with a version tag', value: formatCount(apps.filter((a) => a.release).length) },
     {

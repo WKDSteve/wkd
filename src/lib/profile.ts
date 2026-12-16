@@ -273,7 +273,8 @@ export const TILE_KINDS: Partial<Record<Tile, PageKind>> = {
 export const DEFAULT_TILES: Record<Kind, readonly Tile[]> = {
   plugin: ['features', 'help', 'tests', 'usedBy', 'updated'],
   app: ['version', 'platforms', 'tech', 'updated'],
-  web: ['updated', 'commits'],
+  // No commit count by default: the site leads with what a tool does (a profile can still ask for the tile).
+  web: ['updated'],
   mobile: ['platforms', 'tech', 'updated'],
   kit: ['usedBy', 'updated'],
 };

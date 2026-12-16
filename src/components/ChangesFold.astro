@@ -1,0 +1,67 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { href, type Skin } from '../lib/site';
+import CommitLine from './CommitLine.astro';
+
+// The recent commits of a page, closed until the visitor opens them: the site leads with what the tools do, and the
+// changes behind them are one click away. The heading stays outside the fold, so it is in the outline of the page
+// and a page profile can highlight it like any other block; the commits themselves sit in a <details>, which works
+// without script, by keyboard and with a screen reader, and whose text the browser's find-in-page still reaches. The
+// search index skips the fold: a search should find the tools, not commit subjects (the activity pages stay in it).
+interface Props {
+  commits: CollectionEntry<'activity'>['data'][];
+  skin: Skin;
+  /** the commit count of everything the page covers, already formatted ("19,400+"); left out when absent */
+  total?: string;
+  /** the page of the full stream; no link when absent */
+  stream?: string;
+  /** name the repository of each line (off on the page of one repository) */
+  showPlugin?: boolean;
+  /** the heading of the block; the default of the skin when absent */
+  label?: string;
+  /** the page profile highlights the block (src/lib/profile.ts) */
+  highlight?: boolean;
+}
+const { commits, skin, total, stream, showPlugin = true, label, highlight = false } = Astro.props;
+const tui = skin === 'tui';
+const heading = label ?? (tui ? 'git log --oneline' : 'Recent changes');
+const toggle = commits.length === 1 ? 'the latest one' : `the latest ${commits.length}`;
+---
+
+{
+  /* Nothing to fold, nothing shown: a build without the checkouts has no commits. */
+  commits.length > 0 ? (
+    <>
+    <h2 class={tui ? 'tui-h2' : 'm-h2'} data-highlight={highlight ? '' : undefined}>{heading}</h2>
+    <details class={tui ? 'tui-fold' : 'm-fold'} data-fold="changes" data-pagefind-ignore>
+      <summary class={tui ? 'tui-fold-toggle' : 'm-fold-toggle'}>{tui ? `show ${toggle}` : `Show ${toggle}`}</summary>
+      {
+        total ? (
+          <p class={tui ? 'tui-p tui-dim' : 'm-fold-total'}>
+            {total} commits in all, the newest below.
+          </p>
+        ) : null
+      }
+      <ol class={tui ? 'tui-list' : 'm-list'}>
+        {commits.map((c) => <CommitLine commit={c} skin={skin} showPlugin={showPlugin} />)}
+      </ol>
+      {
+        stream ? (
+          tui ? (
+            <p class="tui-log">
+              <a href={href(stream, 'tui')} data-nav={stream}>{stream === 'activity' ? 'activity.log' : `${stream}.log`}</a>{' '}
+              for the full stream
+            </p>
+          ) : (
+            <p>
+              <a class="m-btn" href={href(stream)} data-nav={stream} data-astro-prefetch>
+                Full stream
+              </a>
+            </p>
+          )
+        ) : null
+      }
+    </details>
+    </>
+  ) : null
+}

@@ -1,11 +1,10 @@
 ---
 import { getCollection } from 'astro:content';
-import CommitLine from '../components/CommitLine.astro';
+import ChangesFold from '../components/ChangesFold.astro';
 import GraphPicture from '../components/GraphPicture.astro';
-import Ticker from '../components/Ticker.astro';
 import registry from '../data/registry.json';
 import { distinctEntries } from '../lib/entries';
-import { byDateDesc } from '../lib/format';
+import { approx, byDateDesc } from '../lib/format';
 import { entryPage } from '../lib/nav';
 import { PLAY } from '../lib/play';
 import { BASE, href } from '../lib/site';
@@ -13,12 +12,13 @@ import { doorExamples, SHOWN_STATS, workshopStats } from '../lib/start';
 import Shell from '../skins/modern/Shell.astro';
 
 // The way into the workshop: what it is, a door to the plugins and one to the
-// apps, the play area, and what happened last in any of the repositories.
+// apps, the play area, and (folded, at the end) what changed last in any of the repositories.
 const items = (await getCollection('plugins')).map((e) => e.data);
 const plugins = items.filter((i) => i.kind === 'plugin');
 const apps = items.filter((i) => i.kind === 'app');
 const activity = distinctEntries((await getCollection('activity')).sort(byDateDesc)).slice(0, 10);
 const statsPool = workshopStats(items, PLAY.length);
+const commitTotal = approx(items.reduce((n, i) => n + i.commitCount, 0));
 const doors = [
   {
     page: 'nvim',
@@ -53,7 +53,7 @@ const description =
     <p class="m-lede">
       Plugins, apps, experiments. Neovim plugins and native apps are built here side by side, and
       now and then something just for fun. This site is generated from the repositories
-      themselves: every tagline, status and commit is read from the source.
+      themselves: every tagline, status and feature is read from the source.
     </p>
     <dl class="m-stats" data-stats-pool={JSON.stringify(statsPool)}>
       {
@@ -66,8 +66,6 @@ const description =
       }
     </dl>
   </section>
-
-  <Ticker commits={activity.map((c) => c.data)} label="Latest commits across all repositories" marks />
 
   <section class="m-doors" aria-label="Areas">
     {
@@ -112,11 +110,11 @@ const description =
     <GraphPicture src={`${BASE}graphs/map.png`} alt="Every public repo of the workshop on one ring, each product family together with all its forms and the other plugins by category, every connection between them as a line, bundled through the groups, lib.nvim as the base in the middle" />
   </section>
 
-  <section class="m-plugin" aria-label="Recent activity">
-    <h2 class="m-h2">Recent activity</h2>
-    <ol class="m-list">
-      {activity.map((c) => <CommitLine commit={c.data} skin="modern" />)}
-    </ol>
-    <p><a class="m-btn" href={href('activity')} data-nav="activity" data-astro-prefetch>Full stream</a></p>
-  </section>
+  {
+    activity.length > 0 ? (
+      <section class="m-plugin" aria-label="Recent changes">
+        <ChangesFold commits={activity.map((c) => c.data)} skin="modern" total={commitTotal} stream="activity" />
+      </section>
+    ) : null
+  }
 </Shell>

@@ -1,12 +1,11 @@
 ---
 import { getCollection } from 'astro:content';
 import CategoryFilter from '../../components/CategoryFilter.astro';
-import CommitLine from '../../components/CommitLine.astro';
+import ChangesFold from '../../components/ChangesFold.astro';
 import Empty from '../../components/Empty.astro';
 import FamilyTree from '../../components/FamilyTree.astro';
 import GraphPicture from '../../components/GraphPicture.astro';
 import OrbitView from '../../components/OrbitView.astro';
-import Ticker from '../../components/Ticker.astro';
 import registry from '../../data/registry.json';
 import { alsoAs, formMark } from '../../lib/apps';
 import { COMBOS, combosFor } from '../../lib/combos';
@@ -69,7 +68,6 @@ const statsPool = [
   { label: 'features', value: approx(features) },
   { label: 'help topics', value: approx(helpTags) },
   { label: 'test files', value: approx(testFiles) },
-  { label: 'commits', value: approx(sum((p) => p.data.commitCount)) },
   {
     label: 'require() edges',
     value: formatCount(stackNodes.reduce((n, p) => n + p.uses.length, 0)),
@@ -105,7 +103,7 @@ const statsPool = [
     </h1>
     <p class="m-lede">
       Neovim plugins that share one rule — one command, one concern — and one tested foundation.
-      This site is generated from the repositories themselves: every tagline, status and commit
+      This site is generated from the repositories themselves: every tagline, status and feature
       below is read from the source.
     </p>
     <p class="m-actions">
@@ -122,8 +120,6 @@ const statsPool = [
       }
     </dl>
   </section>
-
-  <Ticker commits={activity.map((c) => c.data)} label="Latest commits across all plugins" />
 
   <div class="home">
     <fieldset class="view-switch">
@@ -254,11 +250,16 @@ const statsPool = [
     <GraphPicture src={`${BASE}graphs/ring.png`} alt="All plugins on a ring by category, a line for every use of one plugin by another, and lib.nvim in the middle as the base of them all" />
   </section>
 
-  <section class="m-plugin" aria-label="Recent activity">
-    <h2 class="m-h2">Recent activity</h2>
-    <ol class="m-list">
-      {activity.map((c) => <CommitLine commit={c.data} skin="modern" />)}
-    </ol>
-    <p><a class="m-btn" href={href('nvim/activity')} data-nav="nvim/activity" data-astro-prefetch>Full stream</a></p>
-  </section>
+  {
+    activity.length > 0 ? (
+      <section class="m-plugin" aria-label="Recent changes">
+        <ChangesFold
+          commits={activity.map((c) => c.data)}
+          skin="modern"
+          total={approx(sum((p) => p.data.commitCount))}
+          stream="nvim/activity"
+        />
+      </section>
+    ) : null
+  }
 </Shell>

@@ -22,7 +22,7 @@ the same page in the other skin; `src/scripts/prefs.ts` remembers the choice in
 
 | Area | Address | What is there |
 |---|---|---|
-| Start | `/wkd/` | the way into the workshop: figures over plugins and apps (`src/lib/start.ts`), the ticker over all repositories, a door to the plugins and one to the apps (a count and three examples each), the strip of the play area, the latest commits with the mark of their area |
+| Start | `/wkd/` | the way into the workshop: figures over plugins and apps (`src/lib/start.ts`, no commit count among them), a door to the plugins and one to the apps (a count and three examples each), the strip of the play area, and at the end the latest commits with the mark of their area, folded until a click (`src/components/ChangesFold.astro`) |
 | Neovim plugins | `/wkd/nvim/` | the presence of the plugins (below): the roster with its category filter, Tree and Orbit, lib.nvim as their foundation at the end; a tile says when the plugin also exists as an app or a web file; the stack at `/wkd/nvim/stack/` |
 | Native apps | `/wkd/native/` | a presence: the desktop and the phone apps, appkit as their foundation at the end |
 | Desktop apps | `/wkd/desktop/` | a presence: the desktop apps, appkit as their foundation at the end |
@@ -32,9 +32,9 @@ the same page in the other skin; `src/scripts/prefs.ts` remembers the choice in
 | Activity of a presence | `/wkd/<presence>/activity/` | the commits of the entries of one presence only |
 | Apps | `/wkd/apps/` | tiles with icon, status, platforms and tech, by `stage`: ready to show, companions of the plugins, in the making; the kits at the end; a category filter over all of them |
 | A plugin | `/wkd/p/<slug>/` | its page, opened by its tiles (figures read from the repository), with a block "Also as" when its family has an app or a web variant; its help at `/wkd/p/<slug>/help/` |
-| An app, a web variant or a kit | `/wkd/apps/<slug>/` | screenshots first, then its tiles, then how to get it (newest version tag, the rolling build `latest`, the install block of the README; a web variant how to open it, a kit how to depend on it), the variants (native, web, plugin) and the latest commits; its page profile (`.wkd.json`, below) can reorder all of it; no `lazy.nvim` spec, no `:help` |
+| An app, a web variant or a kit | `/wkd/apps/<slug>/` | screenshots first, then its tiles, then how to get it (newest version tag, the rolling build `latest`, the install block of the README; a web variant how to open it, a kit how to depend on it), the variants (native, web, plugin) and the latest commits, folded until a click; its page profile (`.wkd.json`, below) can reorder all of it; no `lazy.nvim` spec, no `:help` |
 | Play | `/wkd/play/` | experiments, as a list (`src/lib/play.ts`): today the fight. In the TUI skin the list links to the modern page |
-| Activity | `/wkd/activity/` | every recent commit, each line with the mark of its area; a filter All, Plugins, Apps in pure CSS (`src/components/AreaFilter.astro`). `/wkd/activity/#area-apps` opens it on one area, and so does `:log apps` in the TUI skin |
+| Activity | `/wkd/activity/` | every recent commit, each line with the mark of its area, under the ticker of the latest ones (the only place the ticker runs); a filter All, Plugins, Apps in pure CSS (`src/components/AreaFilter.astro`). `/wkd/activity/#area-apps` opens it on one area, and so does `:log apps` in the TUI skin |
 
 **Presences.** A part of the workshop can be shown on its own: one presence per art (`native`, `desktop`, `mobile`,
 `web`, `nvim`), each with its start page at `/wkd/<art>/` (and `/wkd/tui/<art>/`), on which nothing of the rest is seen
@@ -52,7 +52,7 @@ folder of `public/` …) fails the build with the name and the address.
 
 Inside a presence the search finds only its entries (each page of an entry carries a Pagefind filter `scope` per
 presence it belongs to, `src/components/ScopeFilters.astro`; the form of the presence names its scope), and its
-activity (`/wkd/<art>/activity/`), its ticker and its recent commits show only the commits of its entries. A presence
+activity (`/wkd/<art>/activity/`), its ticker (on that activity page) and its folded recent commits show only the commits of its entries. A presence
 page is a list and not in the search index, so no entry is found twice; it names itself as canonical (the TUI page
 the modern one) and is in the sitemap once per skin.
 
@@ -284,7 +284,7 @@ from the repository like everything else, and left out where the repository has 
 | `usedBy` | how many repositories here build on it | their Lua `require`s and the Connections blocks |
 
 Without `tiles` in the profile a plugin shows `features`, `help`, `tests`, `usedBy`, `updated`; an app `version`,
-`platforms`, `tech`, `updated`; a web variant `updated`, `commits`; a kit `usedBy`, `updated`.
+`platforms`, `tech`, `updated`; a web variant `updated`; a kit `usedBy`, `updated`.
 
 **Check a profile before its repository commits it**, from a checkout of wkd (`pnpm install` once):
 

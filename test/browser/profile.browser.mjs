@@ -30,7 +30,7 @@ const $ = (sel) => `document.querySelector(${JSON.stringify(sel)})`;
 /** The blocks of a modern repository page in the order shown, each with whether it is highlighted. */
 const modernBlocks = `JSON.stringify((() => {
   const names = { Install: 'install', 'Get it': 'install', Status: 'install', Documentation: 'docs',
-    'Also as': 'variants', Variants: 'variants', 'Recent commits': 'commits', Combos: 'combos', Connections: 'connections',
+    'Also as': 'variants', Variants: 'variants', 'Recent changes': 'commits', Combos: 'combos', Connections: 'connections',
     Diagrams: 'diagrams', 'The command': 'core', Commands: 'commands', Open: 'open', Related: 'related',
     'Why a cascade': 'excerpt', 'Legal note': 'excerpt' };
   const out = [];
@@ -95,7 +95,7 @@ describe('a page profile in the browser', { skip }, () => {
         'excerpt',
         'related',
         'combos',
-        'commits',
+        // no commits: the fixture has none (an empty .git), and an empty fold is left out
       ],
     );
     if (blocks.includes('demo')) assert.equal(blocks.at(-1), 'demo');
@@ -120,7 +120,7 @@ describe('a page profile in the browser', { skip }, () => {
   test('the plugin page follows the same profile in the TUI skin', async () => {
     await p.goto(`${B}/tui/p/cascade/`);
     const blocks = JSON.parse(await p.eval(tuiBlocks)).filter((b) => b !== 'demo');
-    // The same blocks as the modern page, combos included (before the commits, as there).
+    // The same blocks as the modern page, combos included.
     assert.deepEqual(blocks, [
       '!install',
       'docs/',
@@ -132,7 +132,7 @@ describe('a page profile in the browser', { skip }, () => {
       'Why a cascade',
       'related',
       'combos',
-      'git log',
+      // no git log: the fixture has no commits
     ]);
     assert.equal(await p.eval(`!!${$('pre.banner')}`), false, 'the banner is hidden');
     assert.equal(
@@ -159,7 +159,7 @@ describe('a page profile in the browser', { skip }, () => {
       'tiles',
       'excerpt',
       'related',
-      'commits',
+      // no commits: the fixture has none; test/browser/app-profiles.browser.mjs checks where real pages put them
       'shots',
     ]);
     assert.equal(
@@ -175,7 +175,6 @@ describe('a page profile in the browser', { skip }, () => {
       'tiles',
       'Legal note',
       'related',
-      'git log',
       'screenshots',
     ]);
   });
