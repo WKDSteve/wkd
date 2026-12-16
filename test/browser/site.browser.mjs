@@ -390,8 +390,9 @@ describe('the built site in a browser', { skip }, () => {
     '/tui/desktop/',
     '/p/hover/',
     '/tui/p/hover/',
-    '/apps/tasks-desktop/',
-    '/tui/apps/tasks-desktop/',
+    // An app whose profile keeps every type of commit: one that keeps only feat and fix may have none to fold.
+    '/apps/streamtap/',
+    '/tui/apps/streamtap/',
   ];
 
   /** Whether the build read any commit: a build without the checkouts has none, and then no page has a fold. */

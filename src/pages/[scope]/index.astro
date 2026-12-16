@@ -59,7 +59,7 @@ const description = `${scope.title}: ${members.length} ${members.length === 1 ? 
 
   {
     activity.length > 0 ? (
-      <section class="m-plugin" aria-label="Recent changes" id="sec-activity">
+      <section class="m-plugin" aria-label="Recent changes">
         <ChangesFold
           commits={activity.map((c) => c.data)}
           skin="modern"
