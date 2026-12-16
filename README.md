@@ -393,6 +393,8 @@ testing sheets step skin-preference --headed   # one sheet, step by step, in a w
 | `filter-keyboard` | a filter pill reached by keyboard gets a new neon colour picked, shows its focus ring and filters |
 | `fight-result` | a match ends with the verdict its health bars show, the record counts it, Space on Rematch starts the next one |
 | `fight-bad-code` | a mistyped invitation or reply code is refused as not valid and costs nothing |
+| `fight-online-pair` | two players in one browser (the play page twice, in frames of a page without the site's CSP) swap their codes, recover from a typo, stay connected for a minute on the fighter cards, fight one match with "You" over their own bar, and Escape on one side is "connection lost" on the other |
+| `presences` | the presence of an art and of a family at 375 and 768 px in both skins: only their repositories, the header controls do not overlap, nothing of the column reaches past the screen |
 
 `.testing.lua` names the app the sheets open: `scripts/serve-dist.mjs` serves `dist/` under `/wkd`,
 as GitHub Pages does, and refuses to start without a build. Pictures of the `shot` steps land in

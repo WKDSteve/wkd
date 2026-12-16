@@ -1,6 +1,6 @@
 -- "Code with a typo" of the review: a wrong reply code or invitation code is answered with "not valid"
--- and costs nothing, the invitation stays and can be tried again. One browser can check that much;
--- that the right code works afterwards needs a second device (wkd/fight-online-zwischen-zwei-geraeten).
+-- and costs nothing, the invitation stays and can be tried again. That the right code connects afterwards
+-- is in fight-online-pair, which has the second player.
 --   testing sheets step fight-bad-code --headed
 local q = "document.querySelector"
 local status = q .. "('[data-fight-online-status]').textContent"
@@ -76,8 +76,5 @@ return {
     { shot = "invitation-not-valid" },
     { click = "[data-fight-online-cancel]" },
     { wait = shown("[data-fight-online-menu]"), timeout = 8000 },
-  },
-  manual = {
-    "after a 'not valid', the right code connects the two devices (wkd/fight-online-zwischen-zwei-geraeten)",
   },
 }
