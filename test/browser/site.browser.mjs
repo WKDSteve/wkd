@@ -953,8 +953,8 @@ describe('the built site in a browser', { skip }, () => {
       '/tui/desktop/',
       '/tasks/',
       '/tui/tasks/',
-      // the 404 page, whatever the build has: an address that never exists, and the TUI one by its own address
-      '/no-such-page-ever/',
+      // the 404 page in both skins, by its own address, so the browser logs no 404 (see the 404 tests below)
+      '/404.html',
       '/tui/404/',
     ];
     if (!live) {
