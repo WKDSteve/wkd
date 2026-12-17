@@ -1,15 +1,16 @@
 ---
 import { getCollection } from 'astro:content';
 import ChangesFold from '../../components/ChangesFold.astro';
+import Showcase from '../../components/Showcase.astro';
 import { distinctEntries } from '../../lib/entries';
 import { approx, byDateDesc } from '../../lib/format';
 import { PLAY } from '../../lib/play';
 import { href } from '../../lib/site';
-import { doorExamples } from '../../lib/start';
+import { doorExamples, showcase } from '../../lib/start';
 import Shell from '../../skins/tui/Shell.astro';
 
 // The start buffer: the same three ways on as the start page of the modern
-// skin (plugins, apps, play), as a directory listing.
+// skin (plugins, apps, play), as a directory listing, and what the tools do.
 const items = (await getCollection('plugins')).map((e) => e.data);
 const plugins = items.filter((i) => i.kind === 'plugin');
 const apps = items.filter((i) => i.kind === 'app');
@@ -68,6 +69,8 @@ const banner = [
       ))
     }
   </div>
+
+  <Showcase items={showcase(items)} skin="tui" />
 
   <ChangesFold
     commits={activity.map((c) => c.data)}

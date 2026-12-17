@@ -22,7 +22,7 @@ the same page in the other skin; `src/scripts/prefs.ts` remembers the choice in
 
 | Area | Address | What is there |
 |---|---|---|
-| Start | `/wkd/` | the way into the workshop: figures over plugins and apps (`src/lib/start.ts`, no commit count among them), a door to the plugins and one to the apps (a count and three examples each), the strip of the play area, and at the end the latest commits with the mark of their area, folded until a click (`src/components/ChangesFold.astro`) |
+| Start | `/wkd/` | the way into the workshop: figures over plugins and apps (`src/lib/start.ts`, no commit count among them), a door to the plugins and one to the apps (a count and three examples each), what the tools do (up to six with a picture of themselves, taking turns between apps ready to show and plugins, picked by `showcase()` in `src/lib/start.ts` from their screenshots and demo posters, `src/components/Showcase.astro`), the strip of the play area, and at the end the latest commits with the mark of their area, folded until a click (`src/components/ChangesFold.astro`) |
 | Neovim plugins | `/wkd/nvim/` | the presence of the plugins (below): the roster with its category filter, Tree and Orbit, lib.nvim as their foundation at the end; a tile says when the plugin also exists as an app or a web file; the stack at `/wkd/nvim/stack/` |
 | Native apps | `/wkd/native/` | a presence: the desktop and the phone apps, appkit as their foundation at the end |
 | Desktop apps | `/wkd/desktop/` | a presence: the desktop apps, appkit as their foundation at the end |

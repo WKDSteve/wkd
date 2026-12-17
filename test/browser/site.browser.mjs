@@ -469,6 +469,91 @@ describe('the built site in a browser', { skip }, () => {
     assert.match(html, /<details[^>]*data-fold="changes"(?![^>]*\sopen)[^>]*>/);
   });
 
+  // What the tools do (Showcase.astro): a card per tool with a picture, its sentence and one link to its page.
+  const showCards = `JSON.stringify([...document.querySelectorAll('[data-showcase] article')].map((a) => {
+    const img = a.querySelector('img');
+    const links = a.querySelectorAll('a');
+    const box = img?.getBoundingClientRect();
+    img?.scrollIntoView({ block: 'center' });
+    const at = img && document.elementFromPoint(...(() => {
+      const r = img.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    })());
+    return {
+      first: a.firstElementChild === img,
+      lazy: img?.getAttribute('loading') ?? '',
+      alt: img?.alt ?? '',
+      sized: !!img && Number(img.getAttribute('width')) > 0 && Number(img.getAttribute('height')) > 0,
+      wide: box ? Math.round(box.width) : 0,
+      links: links.length,
+      href: links[0]?.getAttribute('href') ?? '',
+      name: links[0]?.textContent.trim() ?? '',
+      picture: !!at && at.closest('a') === links[0],
+      tag: a.querySelector('p')?.textContent.trim() ?? '',
+    };
+  }))`;
+
+  test('the start page shows what the tools do: a picture of each, its sentence and a link to its page', async () => {
+    const names = {};
+    for (const skin of ['', '/tui']) {
+      await p.goto(`${B}${skin}/`);
+      const cards = JSON.parse(await p.eval(showCards));
+      if (cards.length === 0 && !process.env.WKD_BROWSER_REQUIRED) {
+        console.log(`n/a  ${skin}/: the build has no tool with a picture (no checkouts)`);
+        return;
+      }
+      assert.ok(cards.length >= 4, `${skin}/: ${cards.length} tools shown`);
+      const bad = [];
+      for (const c of cards) {
+        const why = [];
+        if (!c.first) why.push('the picture is not first');
+        if (c.lazy !== 'lazy') why.push('the picture is not lazy');
+        if (!c.alt.startsWith(`${c.name}: `) || c.alt.length < c.name.length + 6)
+          why.push('no alt text');
+        if (!c.sized) why.push('no size up front');
+        if (c.links !== 1) why.push(`${c.links} links`);
+        if (!new RegExp(`^/wkd${skin}/(p|apps)/[^/]+/$`).test(c.href)) why.push(`link ${c.href}`);
+        else if ((await fetch(`${B}${c.href.replace(/^\/wkd/, '')}`)).status !== 200)
+          why.push(`${c.href} not found`);
+        if (!c.picture) why.push('a click on the picture does not open the page');
+        if (c.tag.length < 10) why.push('no sentence');
+        if (why.length) bad.push(`${skin}/ ${c.name}: ${why.join(', ')}`);
+      }
+      assert.deepEqual(bad, []);
+      names[skin || '/'] = cards.map((c) => c.name);
+    }
+    // One selection, both skins.
+    assert.deepEqual(names['/tui'], names['/']);
+    // Plain HTML: the page without its scripts has the cards, their pictures lazy.
+    const html = await (await fetch(`${B}/`)).text();
+    assert.match(html, /<section[^>]*data-showcase[^>]*>[\s\S]*?<img[^>]*loading="lazy"/);
+  });
+
+  test('on a phone the cards of the tools keep inside the column, and no placeholder height stands in for them', async () => {
+    try {
+      await p.viewport(375, 800, true);
+      const wide = [];
+      for (const skin of ['', '/tui']) {
+        await p.goto(`${B}${skin}/`);
+        // The cards stand near the top of the page: no placeholder height may stand in for them until they are
+        // laid out (content-visibility: auto, as the days of the activity page have), or the page jumps when
+        // they are (Lighthouse measured a layout shift of 0.133 on /tui/ once, the limit is 0.1).
+        const lazy = await p.eval(
+          `getComputedStyle(document.querySelector('[data-showcase]')).contentVisibility`,
+        );
+        if (lazy === 'auto') wide.push(`${skin}/ laid out late (content-visibility: auto)`);
+        const cards = JSON.parse(await p.eval(showCards));
+        const scroll = await p.eval('document.documentElement.scrollWidth');
+        if (scroll > 375) wide.push(`${skin}/ scrolls ${scroll}`);
+        for (const c of cards)
+          if (c.wide > 375 || c.wide < 200) wide.push(`${skin}/ ${c.name} ${c.wide}px`);
+      }
+      assert.deepEqual(wide, []);
+    } finally {
+      await p.send('Emulation.clearDeviceMetricsOverride');
+    }
+  });
+
   // The families of the registry with two entries or more on the site under
   // test, each with the pages of its entries (p/<slug>/ or apps/<slug>/). A
   // build without some checkouts has no page for their entries.

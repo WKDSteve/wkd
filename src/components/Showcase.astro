@@ -1,0 +1,93 @@
+---
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { entryPage } from '../lib/nav';
+import { shotSrcset } from '../lib/shot-sources';
+import { BASE, href, type Skin } from '../lib/site';
+import { type ShowItem, showPicture } from '../lib/start';
+
+// What the tools can do, on the start page: a card per tool with a picture of
+// it (its first screenshot, or the poster of its first recording) and its
+// tagline, the name the link to its page. Which tools: showcase() in
+// lib/start.ts, a rule over the data, no list kept here. Every picture is lazy
+// and sized up front; the section sits below the doors, never the LCP.
+interface Props {
+  items: ShowItem[];
+  skin: Skin;
+}
+const { items, skin } = Astro.props;
+const tui = skin === 'tui';
+// A card is a column of the grid: about a third of the column on a wide
+// screen, the whole width on a phone.
+const SIZES = '(min-width: 64rem) 360px, 100vw';
+const shotUrl = (slug: string, file: string): string =>
+  `${BASE}shots/${slug}/${encodeURIComponent(file)}`;
+const has = (slug: string) => (file: string) =>
+  existsSync(join(process.cwd(), 'public', 'shots', slug, file));
+const cards = items.flatMap((i) => {
+  const pic = showPicture(i);
+  if (!pic) return [];
+  const page = entryPage(i);
+  const img =
+    pic.kind === 'shot'
+      ? {
+          src: shotUrl(i.slug, pic.shot.file),
+          srcset: shotSrcset(pic.shot.file, pic.shot.width, (f) => shotUrl(i.slug, f), has(i.slug)),
+          width: pic.shot.width,
+          height: pic.shot.height,
+          alt: `${i.name}: ${pic.shot.caption}`,
+        }
+      : {
+          src: `${BASE}demos/${pic.tape}.${pic.ext}`,
+          srcset: undefined,
+          // the size of the recording (Demo.astro)
+          width: 1100,
+          height: 620,
+          alt: `${i.name}: a frame of its demo recording${pic.title ? `, ${pic.title}` : ''}`,
+        };
+  return [{ name: i.name, tagline: i.tagline, page, img }];
+});
+---
+
+{
+  cards.length > 0 ? (
+    <section
+      class:list={[tui ? 'tui-showcase' : 'm-plugin']}
+      aria-labelledby="start-tools"
+      data-showcase
+    >
+      <h2 class={tui ? 'tui-h2' : 'm-h2'} id="start-tools">
+        {tui ? 'ls ~/wkd/*/shots' : 'What the tools do'}
+      </h2>
+      <ul class={tui ? 'tui-show' : 'm-show'} role="list">
+        {cards.map((c) => (
+          <li>
+            <article class={tui ? 'tui-show-card' : 'm-show-card'}>
+              <img
+                src={c.img.src}
+                srcset={c.img.srcset}
+                sizes={c.img.srcset ? SIZES : undefined}
+                width={c.img.width}
+                height={c.img.height}
+                loading="lazy"
+                decoding="async"
+                alt={c.img.alt}
+              />
+              <h3 class={tui ? 'tui-show-name' : 'm-show-name'}>
+                <a
+                  class={tui ? 'tui-show-link' : 'm-show-link'}
+                  href={href(c.page, skin)}
+                  data-nav={c.page}
+                  translate="no"
+                >
+                  {c.name}
+                </a>
+              </h3>
+              <p class={tui ? 'tui-show-tag' : 'm-show-tag'}>{c.tagline}</p>
+            </article>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : null
+}

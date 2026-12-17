@@ -2,17 +2,18 @@
 import { getCollection } from 'astro:content';
 import ChangesFold from '../components/ChangesFold.astro';
 import GraphPicture from '../components/GraphPicture.astro';
+import Showcase from '../components/Showcase.astro';
 import registry from '../data/registry.json';
 import { distinctEntries } from '../lib/entries';
 import { approx, byDateDesc } from '../lib/format';
 import { entryPage } from '../lib/nav';
 import { PLAY } from '../lib/play';
 import { BASE, href } from '../lib/site';
-import { doorExamples, SHOWN_STATS, workshopStats } from '../lib/start';
+import { doorExamples, SHOWN_STATS, showcase, workshopStats } from '../lib/start';
 import Shell from '../skins/modern/Shell.astro';
 
 // The way into the workshop: what it is, a door to the plugins and one to the
-// apps, the play area, and (folded, at the end) what changed last in any of the repositories.
+// apps, what the tools do (a picture of each), the play area, and (folded, at the end) what changed last in any of the repositories.
 const items = (await getCollection('plugins')).map((e) => e.data);
 const plugins = items.filter((i) => i.kind === 'plugin');
 const apps = items.filter((i) => i.kind === 'app');
@@ -89,6 +90,8 @@ const description =
       ))
     }
   </section>
+
+  <Showcase items={showcase(items)} skin="modern" />
 
   <section class="m-strip" aria-labelledby="start-play">
     <h2 class="m-strip-title" id="start-play">Play</h2>

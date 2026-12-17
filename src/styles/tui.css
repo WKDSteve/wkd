@@ -1069,4 +1069,64 @@
     color: var(--fg-dim);
     cursor: pointer;
   }
+  /* What the tools do (Showcase.astro): a picture per tool, the name a link stretched over its box, the tagline
+     below. */
+  /* Not one of the days of the activity page (.tui-main > section above): it stands near the top of the start
+     page, and a placeholder height of 12lh would make the page jump when it is laid out (CLS). */
+  .tui-main > .tui-showcase {
+    content-visibility: visible;
+  }
+  .tui-show {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 32ch), 1fr));
+    gap: 1lh 2ch;
+    margin: 0.5lh 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tui-show-card {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.25lh;
+    block-size: 100%;
+    padding: 0.5ch 1ch;
+    border: 1px solid var(--border);
+  }
+  .tui-show-card:hover,
+  .tui-show-card:has(.tui-show-link:focus-visible) {
+    border-color: var(--blue);
+  }
+  .tui-show-card > img {
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top left;
+    background: var(--bg-alt);
+  }
+  .tui-show-name {
+    margin: 0;
+    font-size: inherit;
+    font-weight: 700;
+  }
+  .tui-show-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-size);
+    /* a short name ("pult") is still a target as wide as it is high */
+    min-inline-size: var(--target-size);
+    color: var(--blue);
+  }
+  .tui-show-link:focus-visible {
+    outline: none;
+  }
+  .tui-show-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .tui-show-tag {
+    margin: 0;
+  }
 }

@@ -81,3 +81,77 @@ export function doorExamples<T extends StartItem>(
     )
     .slice(0, n);
 }
+
+/** A screenshot as the loader reads it from public/shots/<slug>/shots.json. */
+export interface ShowShot {
+  file: string;
+  width: number;
+  height: number;
+  caption: string;
+}
+
+/** A demo recording as the loader finds it in public/demos/; only its poster is of use here. */
+export interface ShowDemo {
+  tape: string;
+  poster: string | null;
+  title: string | null;
+}
+
+/** The fields of an entry the showcase looks at, on top of what the rest of the start page reads. */
+export interface ShowItem extends StartItem {
+  slug: string;
+  tagline: string;
+  shots: readonly ShowShot[];
+  demos: readonly ShowDemo[];
+}
+
+/** The picture of a showcase card: a screenshot (with its caption) or the poster of a recording. */
+export type ShowPicture =
+  | { kind: 'shot'; shot: ShowShot }
+  | { kind: 'poster'; tape: string; ext: string; title: string | null };
+
+/** How many tools the start page shows with a picture. */
+export const SHOWN_TOOLS = 6;
+
+/**
+ * The picture a tool brings to the start page: its first screenshot, else the
+ * poster of its first recording that has one; null without either. A
+ * screenshot comes first because it has a narrow variant for a phone and a
+ * caption that names the feature it shows.
+ */
+export function showPicture(i: Pick<ShowItem, 'shots' | 'demos'>): ShowPicture | null {
+  const shot = i.shots[0];
+  if (shot) return { kind: 'shot', shot };
+  const demo = i.demos.find((d) => d.poster);
+  return demo?.poster
+    ? { kind: 'poster', tape: demo.tape, ext: demo.poster, title: demo.title }
+    : null;
+}
+
+/**
+ * What the tools can do, as the start page shows it: tools that bring a
+ * picture of themselves (a screenshot or a recorded demo), apps only once they
+ * are ready to show. Half of them apps, half plugins, taking turns, each kind
+ * with the most features first (the name breaks a tie, so two builds agree);
+ * when one kind has too few, the other fills up. Nothing is picked by hand:
+ * a tool comes in by recording a demo or adding a screenshot to its repository.
+ */
+export function showcase<T extends ShowItem>(items: readonly T[], n = SHOWN_TOOLS): T[] {
+  const pick = (ok: (i: T) => boolean): T[] =>
+    items
+      .filter((i) => ok(i) && showPicture(i) !== null)
+      .sort((a, b) => b.featureCount - a.featureCount || a.name.localeCompare(b.name));
+  const apps = pick((i) => i.kind === 'app' && i.stage === 'showcase');
+  const plugins = pick((i) => i.kind === 'plugin');
+  const half = Math.ceil(n / 2);
+  const a = apps.slice(0, Math.max(half, n - plugins.length));
+  const p = plugins.slice(0, n - a.length);
+  const out: T[] = [];
+  for (let k = 0; out.length < a.length + p.length; k++) {
+    const x = a[k];
+    const y = p[k];
+    if (x) out.push(x);
+    if (y) out.push(y);
+  }
+  return out;
+}
