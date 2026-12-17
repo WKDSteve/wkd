@@ -113,6 +113,11 @@ jobs:
       - name: Test
         run: node --test "test/*.test.ts"
 
+      # Gate: every CSS feature in src/ is Baseline at the target of .mwgrc, or stands behind @supports, or is one
+      # of the exceptions of biome.json (test/baseline.test.ts above holds their fallbacks and finds a probe).
+      - name: Baseline CSS
+        run: pnpm lint:css
+
       # Informative only (never red): legacy web-platform patterns in src/ against the target in .mwgrc. The scanner
       # is an exact devDependency (installed by the action above from the lockfile); no telemetry.
       - name: Legacy web patterns (informative)

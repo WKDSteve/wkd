@@ -23,6 +23,7 @@
     "build:wasm": "node scripts/build-wasm.mjs",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
+    "lint:css": "biome lint --only=nursery/useBaseline src",
     "verify": "pnpm lint && pnpm check && pnpm test && pnpm build && pnpm budget && pnpm dist-words"
   },
   "browserslist": [
@@ -34,7 +35,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@astrojs/sitemap": "3.7.6",
-    "@biomejs/biome": "^2.5.14",
+    "@biomejs/biome": "2.5.14",
     "@fontsource-variable/archivo": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@lhci/cli": "0.16.1",

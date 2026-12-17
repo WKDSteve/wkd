@@ -192,7 +192,11 @@
   .tui-main {
     padding: 1lh 2ch 2lh;
     min-width: 0;
-    view-transition-name: main;
+  }
+  @supports (view-transition-name: none) {
+    .tui-main {
+      view-transition-name: main;
+    }
   }
   @media (width < 52rem) {
     .tui-body {
@@ -797,10 +801,13 @@
     color: var(--fg-dim);
     margin-top: 1lh;
   }
-  /* Activity page: one <section> per day, ~430 rows in total. */
-  .tui-main > section {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 12lh;
+  /* Activity page: one <section> per day, ~430 rows in total, laid out as they scroll into view. Not the
+     showcase of the start page: it stands near the top, and a placeholder height there makes the page jump (CLS). */
+  @supports (content-visibility: auto) {
+    .tui-main > section:not(.tui-showcase) {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 12lh;
+    }
   }
   .tui-log b {
     color: var(--fg);
@@ -1071,11 +1078,6 @@
   }
   /* What the tools do (Showcase.astro): a picture per tool, the name a link stretched over its box, the tagline
      below. */
-  /* Not one of the days of the activity page (.tui-main > section above): it stands near the top of the start
-     page, and a placeholder height of 12lh would make the page jump when it is laid out (CLS). */
-  .tui-main > .tui-showcase {
-    content-visibility: visible;
-  }
   .tui-show {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 32ch), 1fr));

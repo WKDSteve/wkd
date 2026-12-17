@@ -35,6 +35,12 @@ informative and uploads the reports as an artifact. Without the plugin checkouts
   feature detection with a fallback; polyfills where browsers still in use need them (rather one too many), run only after the check: dynamic `import()`, or bundled in a `file://` page. The site must also work without script.
 - Before writing or changing HTML, CSS or client-side JS, use the `modern-web-guidance` skill (`search` → `retrieve` →
   verify). Not for build config, CI or the content loaders.
+- `pnpm lint:css` (Biome `useBaseline`, an override for `**/*.css` in `biome.json`, part of `pnpm lint` and a CI gate):
+  every CSS feature is Baseline at the target of `.mwgrc`, or stands behind `@supports`, or is an exception. The
+  exceptions and their reasons are in the head of `test/baseline.test.ts`, which also checks each fallback (the
+  `-webkit-` prefix right before, `ui-monospace` never last) and runs a probe. `light-dark()` and `subgrid` are there
+  only because the Baseline data of Biome 2.5 is older; the test turns red when Biome is lifted, and then they go.
+  A new feature outside the target: `@supports` with the fallback outside it, not a new exception.
 - `legacy-scan`: `DISABLE_TELEMETRY=1 pnpm exec modern-web-guidance legacy-scan src --json` (exact devDependency); CI
   runs it as an informative step. Known false positive (decided 2026-11-21): `checkbox` in `src/styles/tui.css`. It is not a
   checkbox with `opacity: 0` but the radio filters of the TUI pills (`CategoryFilter`, `AreaFilter`): their inputs are

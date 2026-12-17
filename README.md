@@ -321,6 +321,7 @@ pnpm dev        # http://127.0.0.1:4321/wkd/
 pnpm build      # static output in dist/
 pnpm preview
 pnpm verify     # biome + astro check + tests + build
+pnpm lint:css   # every CSS feature is Baseline widely available (.mwgrc) or behind @supports
 pnpm test       # node --test over test/*.test.ts (the fight engine, the registry, the app readers)
 pnpm test:browser # the built site in a headless Chrome (test/browser/), after pnpm build
 pnpm build:wasm # rebuild src/lib/fight-engine/fight-sim.wasm from wasm/fight-sim (Rust)
@@ -519,6 +520,11 @@ macOS `tests/` and `TESTS/` would be one folder, and `astro check` refused the f
   not read the template part yet). The one Lua file, `demos/init.lua`, is checked like the
   plugins it drives: `stylua --check demos/init.lua` and `luacheck demos/init.lua` from the
   repository root (`.stylua.toml` and `.luacheckrc` here copy the family's settings).
+- **Browser target in CSS**: Biome's `useBaseline` checks the stylesheets against Baseline
+  widely available, the target in `.mwgrc`. A newer feature stands inside `@supports`, with
+  the page working without it; the few exceptions (a `-webkit-` prefix right before a property,
+  a selector or at-rule a browser just skips) and their reasons are in the head of
+  `test/baseline.test.ts`, which checks the fallbacks and that the rule finds a probe.
 
 ## Demos
 

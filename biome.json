@@ -44,6 +44,30 @@
           }
         }
       }
+    },
+    {
+      "includes": ["**/*.css"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "useBaseline": {
+              "level": "error",
+              "options": {
+                "available": "widely",
+                "allowProperties": ["user-select", "line-clamp", "text-size-adjust"],
+                "allowPropertyValues": {
+                  "font-family": ["ui-monospace"],
+                  "background-clip": ["text"],
+                  "grid-template-columns": ["subgrid"]
+                },
+                "allowFunctions": ["light-dark"],
+                "allowSelectors": ["selection", "fullscreen"],
+                "allowAtRules": ["starting-style", "view-transition"]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

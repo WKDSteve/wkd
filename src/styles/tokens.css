@@ -92,7 +92,7 @@
     }
   }
 
-  /* Cross-document view transitions: pure CSS, no client router, CSP-clean. */
+  /* Cross-document view transitions: pure CSS, no client router, CSP-clean. Without them a navigation is instant. */
   @view-transition {
     navigation: auto;
   }
