@@ -41,6 +41,13 @@ What has to be there:
 
 A Chrome is needed for all of them (`CHROME=<path>` for another one than the installed).
 
+## mdview.nvim: the group bar
+
+`node scripts/shots/shot-mdview.mjs` takes the pictures of `public/shots/mdview/` (group bar light and dark, the file
+dialog) at `deviceScaleFactor` 2. It starts the real relay and client bundle of the mdview.nvim checkout (`npm run
+build:go` and `npm run build` there) on a port of its own and plays Neovim: the lists of tabs and buffers are POSTed to
+`/control` as the plugin sends them, with invented names (lumen.nvim), so no real session, path or case is in a picture.
+
 ## The three kinds of app
 
 - **`hub`**: the app is a local web interface served by a hub. The script starts the built hub

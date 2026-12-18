@@ -1,0 +1,20 @@
+[
+  {
+    "file": "group-bar.webp",
+    "width": 2000,
+    "height": 1280,
+    "caption": "The group bar on top of the preview: each Neovim tab as a group with its buffers, the current one outlined, the explorer and case icons at the left. A click switches Neovim to that tab and buffer. It is on by default."
+  },
+  {
+    "file": "group-bar-dark.webp",
+    "width": 2000,
+    "height": 1280,
+    "caption": "The same bar with a dark system theme: an unsaved buffer shows a dot, × closes a buffer, Ctrl+←/→ steps through the buffers of the tab."
+  },
+  {
+    "file": "open-file.webp",
+    "width": 2000,
+    "height": 1280,
+    "caption": "The explorer icon opens a file dialog for the current folder: search by words, then open a file in a Neovim tab, split or buffer."
+  }
+]
