@@ -712,7 +712,11 @@ async function scanOne(
   // A plugin has its icon too, in the same place; a web variant and a kit show none.
   // The icons of a repository's folders sit with its own (assets/icons/<id>/).
   const icon = isApp || entry.kind === 'plugin' ? copyIcon(repoDir, entry, logger) : null;
-  const graph = own ? copyGraph(dir, entry, logger, resolve('public/graphs/repo')) : null;
+  // The page shows the picture only where the connections cannot be read as cards; elsewhere it links the PNG.
+  const connections = parseConnections(readme);
+  const graph = own
+    ? copyGraph(dir, entry, logger, resolve('public/graphs/repo'), connections === null)
+    : null;
   const tech = isApp ? detectTech(techInput(dir)) : [];
   const install = isApp ? installSnippet(readme) : entry.kind === 'kit' ? useSnippet(readme) : null;
   const open = entry.kind === 'web' ? webOpen(readme, entry.name) : null;
@@ -761,7 +765,7 @@ async function scanOne(
       stage: entry.stage,
       icon,
       graph,
-      connections: parseConnections(readme),
+      connections,
       pages: own ? pagesUrl(dir, OWNER, entry.name) : null,
       tech,
       release,

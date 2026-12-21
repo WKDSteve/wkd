@@ -109,9 +109,10 @@ An entry of kind `app` is read for a few things more, located by convention like
 ```
 
 **Graph pictures.** The pictures of the connections are PNGs (`public/graphs/`, and one per repository copied by the
-loader). `scripts/graph-images.mjs` (part of `pnpm build`, and run by the loader for a copied one) writes AVIF and WebP
-next to each, in the full width and one of 960 px where that saves a quarter or more; `GraphPicture.astro` offers them
-in a `<picture>` and keeps the PNG as the fallback and as the link to the full size. The variants are not committed.
+loader). `scripts/graph-images.mjs` (part of `pnpm build`, and run by the loader for a copied one that its page shows,
+not for one that is only linked) writes AVIF and WebP next to each, in the full width and one of 960 px where that
+saves a quarter or more; `GraphPicture.astro` offers them in a `<picture>` and keeps the PNG as the fallback and as the
+link to the full size. The variants are not committed.
 
 **Connections of a repository.** Its page shows them as cards, not as the picture: the loader reads the Connections
 block of the README (between `<!-- connections:begin` and `<!-- connections:end -->`, one line per neighbour, written

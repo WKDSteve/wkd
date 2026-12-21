@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -38,7 +46,7 @@ const picture = (width: number): Promise<Buffer> =>
 test('a picture of a repository is copied and gets AVIF, WebP and the sources of a <picture>', async () => {
   await withFolders(async (dir, out, warnings) => {
     writeFileSync(join(dir, 'assets', 'graphs', 'demo.nvim.png'), await picture(2000));
-    const site = copyGraph(dir, entry, { warn: (m) => warnings.push(m) }, out);
+    const site = copyGraph(dir, entry, { warn: (m) => warnings.push(m) }, out, true);
     assert.equal(site, 'graphs/repo/demo.png');
     assert.deepEqual(warnings, []);
     for (const name of ['demo.png', 'demo.avif', 'demo.webp']) {
@@ -59,9 +67,22 @@ test('a picture of a repository is copied and gets AVIF, WebP and the sources of
   });
 });
 
+test('a picture that is only linked is the PNG alone, and the variants of an earlier build go', async () => {
+  await withFolders(async (dir, out, warnings) => {
+    writeFileSync(join(dir, 'assets', 'graphs', 'demo.nvim.png'), await picture(2000));
+    const logger = { warn: (m: string) => warnings.push(m) };
+    mkdirSync(out, { recursive: true });
+    const stale = ['demo.avif', 'demo.webp', 'demo-960.avif', 'demo-960.webp'];
+    for (const name of [...stale, 'other.webp']) writeFileSync(join(out, name), 'old');
+    assert.equal(copyGraph(dir, entry, logger, out, false), 'graphs/repo/demo.png');
+    assert.deepEqual(readdirSync(out).sort(), ['demo.png', 'other.webp']);
+    assert.deepEqual(warnings, []);
+  });
+});
+
 test('a repository without a picture has none, and nothing is created for it', async () => {
   await withFolders((dir, out, warnings) => {
-    assert.equal(copyGraph(dir, entry, { warn: (m) => warnings.push(m) }, out), null);
+    assert.equal(copyGraph(dir, entry, { warn: (m) => warnings.push(m) }, out, true), null);
     assert.equal(existsSync(out), false);
     assert.deepEqual(warnings, []);
   });
@@ -70,7 +91,7 @@ test('a repository without a picture has none, and nothing is created for it', a
 test('a file that is not a PNG by its content is left out with a warning', async () => {
   await withFolders((dir, out, warnings) => {
     writeFileSync(join(dir, 'assets', 'graphs', 'demo.nvim.png'), '<svg>not a png</svg>');
-    assert.equal(copyGraph(dir, entry, { warn: (m) => warnings.push(m) }, out), null);
+    assert.equal(copyGraph(dir, entry, { warn: (m) => warnings.push(m) }, out, true), null);
     assert.equal(warnings.length, 1);
     assert.equal(existsSync(join(out, 'demo.png')), false);
   });
@@ -86,7 +107,7 @@ test('a symlink is not followed', async (t) => {
       t.skip('no symlinks on this machine');
       return;
     }
-    assert.equal(copyGraph(dir, entry, { warn: (m) => warnings.push(m) }, out), null);
+    assert.equal(copyGraph(dir, entry, { warn: (m) => warnings.push(m) }, out, true), null);
   });
 });
 
@@ -98,7 +119,7 @@ test('a PNG that cannot be converted stays the picture, with a warning instead o
       Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]),
     );
     assert.equal(
-      copyGraph(dir, entry, { warn: (m) => warnings.push(m) }, out),
+      copyGraph(dir, entry, { warn: (m) => warnings.push(m) }, out, true),
       'graphs/repo/demo.png',
     );
     assert.equal(warnings.length, 1);
