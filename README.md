@@ -359,7 +359,8 @@ without demos: no demo with a poster).
 budget) reads every file of `dist/` (HTML, XML, JSON, the unpacked Pagefind index) and fails with the file and line when
 one holds a word it lists, without regard to case. The list is `FORBIDDEN` in the script; it holds `casedesk` (a private
 project that has no place on the site). The pages are rendered from the texts of the repositories, so the fix for a hit
-is in the text of that repository.
+is in the text of that repository. A pushed commit title cannot be reworded: the loader leaves a commit whose title holds
+such a word out of the lists of recent changes (`src/lib/public-commits.ts`, the same `FORBIDDEN`).
 
 ### Size budgets
 

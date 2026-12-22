@@ -41,6 +41,7 @@ import { readmeExcerpt } from '../lib/excerpt';
 import { copyGraph } from '../lib/graph-copy';
 import { collectRequires } from '../lib/lua-requires';
 import { asks, BLOCKS, TILES } from '../lib/profile';
+import { publicCommits } from '../lib/public-commits';
 import {
   type Entry,
   KINDS,
@@ -54,6 +55,8 @@ import { collectTags } from '../lib/vimdoc';
 
 const OWNER = registry.owner;
 const RECENT_PER_REPO = 12;
+/** Read from git: more than are listed, so a commit that is left out (publicCommits) leaves no gap. */
+const READ_PER_REPO = 3 * RECENT_PER_REPO;
 // The registry is checked once, when this module loads: an unknown kind, a
 // category from the wrong list or a variant of nothing fails the build here.
 const ENTRIES: Entry[] = validateRegistry(registry as RawRegistry);
@@ -725,12 +728,13 @@ async function scanOne(
   const path = entry.dir === null ? [] : ['--', entry.dir];
 
   let commits: Commit[] = [];
+  let lastCommit: string | null = null;
   let commitCount = 0;
   let release: PluginData['release'] = null;
   try {
     const [count, log, tags] = await Promise.all([
       git(repoDir, ['rev-list', '--count', 'HEAD', ...path]),
-      git(repoDir, ['log', `-n${RECENT_PER_REPO}`, '--format=%H%x1f%cI%x1f%s', ...path]),
+      git(repoDir, ['log', `-n${READ_PER_REPO}`, '--format=%H%x1f%cI%x1f%s', ...path]),
       // A web variant or a kit gets none: its page would offer it as a download under "Get it".
       own && (isApp || entry.kind === 'plugin')
         ? git(repoDir, ['tag', '--list', 'v*'])
@@ -739,8 +743,10 @@ async function scanOne(
     const tag = latestVersionTag(tags.split('\n'));
     if (tag) release = { tag, url: `${url}/releases/tag/${tag}` };
     commitCount = Number(count);
-    commits = log
-      .split('\n')
+    const lines = log.split('\n');
+    // The date is that of the newest commit, listed or not; the title is the last field of a line.
+    lastCommit = lines[0]?.split(UNIT_SEP)[1] ?? null;
+    commits = publicCommits(lines, (l) => l.split(UNIT_SEP)[2] ?? '', RECENT_PER_REPO)
       .map((l) => parseCommitLine(l, slug, entry.name))
       .filter((c): c is Commit => c !== null);
   } catch (e) {
@@ -782,7 +788,7 @@ async function scanOne(
       hasVimdoc,
       docs,
       commitCount,
-      lastCommit: commits[0]?.date ?? null,
+      lastCommit,
       featureCount: countFeatures(dir),
       testFiles: countTestFiles(dir),
       helpTagCount: new Set(vimdocs.flatMap((d) => collectTags(d.text))).size,
