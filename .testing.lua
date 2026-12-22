@@ -9,11 +9,12 @@
 -- `full` (the default, what `pnpm verify` and `pnpm test:browser` check) the one before a push.
 --
 -- The build reads the plugin checkouts from PLUGINS_DIR (default: the parent of the checkout, which in a snapshot is
--- the snapshot folder). Here it is PLUGINS_DIR or REPOS_DIR of the environment that starts the run; without either
--- (a check in WSL2, which gets neither) a folder that does not exist, so the build has only the pages of this
--- repository, the same at the commit and at its base. The browser checks need those plugin pages and a Chrome, which
--- WSL2 has neither of: `browser` runs on Windows only (`--no-wsl`, or the browser job of the hosted CI); in WSL2 it is
--- skipped and the run stays complete. On Windows pnpm is a shell script libuv cannot spawn: the step starts pnpm.cmd.
+-- the snapshot folder). Here it is PLUGINS_DIR or REPOS_DIR of the environment that starts the run; without either a
+-- folder that does not exist, so the build has only the pages of this repository. A check in WSL2 gets a REPOS_DIR of
+-- its own that holds only what `ci.reads` names (below): a repository missing there is missing in the build, and the
+-- check says so (`WARNING undeclared read`). The browser checks need a Chrome, which WSL2 has not: `browser` runs on
+-- Windows only (`--no-wsl`, or the browser job of the hosted CI); in WSL2 it is skipped and the run stays complete.
+-- On Windows pnpm is a shell script libuv cannot spawn: the step starts pnpm.cmd.
 local windows = package.config:sub(1, 1) == "\\"
 local pnpm = windows and "pnpm.cmd" or "pnpm"
 local plugins = os.getenv("PLUGINS_DIR") or os.getenv("REPOS_DIR") or "${root}/.no-plugins"
@@ -21,6 +22,18 @@ local env = { PLUGINS_DIR = plugins }
 
 return {
   ci = {
+    -- the checkouts below REPOS_DIR the build takes its pages from: a check in WSL2 copies these and no others
+    -- stylua: ignore
+    reads = {
+      "ai-desktop", "ai.nvim", "appkit", "buffer-ctx.nvim", "cascade.nvim", "cmdlog.nvim",
+      "color_my_ascii.nvim", "dap.nvim", "data.nvim", "debugging.nvim", "diff.nvim", "docmap-desktop",
+      "docmap.nvim", "emojis.nvim", "fileops.nvim", "filetree.nvim", "github_stats.nvim", "gitsuite.nvim",
+      "gopath.nvim", "hover.nvim", "hub-desktop", "images.nvim", "insights.nvim", "language.nvim", "lsp.nvim",
+      "markdown.nvim", "mdview.nvim", "media.nvim", "open.nvim", "openinnvim", "pdfport.nvim", "pickers.nvim",
+      "pult", "recommender.nvim", "replacer.nvim", "reposcope.nvim", "rules-desktop", "rules.nvim",
+      "runtime-analysis.nvim", "sandbox.nvim", "sessions.nvim", "spotlight.nvim", "streamtap", "takt", "tasks-desktop",
+      "tasks-mobile", "tasks-web", "tasks.nvim", "terminal.nvim", "testing-desktop", "testing-web", "ui.nvim",
+    },
     default = "full",
     profiles = {
       quick = { "install", "lint", "unit" },

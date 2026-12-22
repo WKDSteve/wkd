@@ -19,8 +19,9 @@ content is read from the sibling repositories at build time. Nothing about a plu
 A commit is checked by testing.nvim in a worktree of its own (`ci` section of `.testing.lua`, one step per script of
 `package.json`): `ci commit <sha> --quick --profile=quick` after each commit (install, lint, unit tests; in WSL2 by
 itself), `ci commit HEAD --base=origin/main --wsl` once before a push (the profile `full`: `pnpm verify` and
-`pnpm test:browser`). WSL2 needs `node` and `pnpm` on its PATH (`~/.local/bin`) and has no Chrome and no plugin checkouts: the
-build there has only this repository's pages and the step `browser` is skipped, so `pnpm test:browser` (with
+`pnpm test:browser`). WSL2 needs `node` and `pnpm` on its PATH (`~/.local/bin`) and has no Chrome: the
+step `browser` is skipped there, and the build takes its plugin pages from the checkouts `ci.reads` of `.testing.lua` names
+(a new repository with a page goes in there; a check that misses one says `undeclared read`), so `pnpm test:browser` (with
 `PLUGINS_DIR`) or `ci commit HEAD --base=origin/main --no-wsl` stays the browser check before a push. On Windows the
 build reads `PLUGINS_DIR`, else `REPOS_DIR`.
 
