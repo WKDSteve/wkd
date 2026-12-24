@@ -1,7 +1,8 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import registry from '../data/registry.json';
-import { AREA_MARKS, areaOfSlug, pageOfSlug } from '../lib/entries';
+import { AREA_MARKS, areaOfSlug, ENTRIES, pageOfSlug } from '../lib/entries';
+import { commitUrl } from '../lib/github-links';
 import { formatDay } from '../lib/intl';
 import { href, type Skin } from '../lib/site';
 
@@ -15,9 +16,8 @@ const { commit: c, skin, showPlugin = true } = Astro.props;
 const page = pageOfSlug(c.plugin);
 // Which area the commit is from: the mark of the line, and what a filter keys on.
 const area = areaOfSlug(c.plugin);
-// Abbreviated SHA: GitHub resolves it, and 432 full SHAs are ~10 KB gzip on
-// the activity page. 12 hex chars cannot collide in repos this size.
-const commitUrl = `https://github.com/${registry.owner}/${c.pluginName}/commit/${c.sha.slice(0, 12)}`;
+// Abbreviated SHA: 432 full SHAs are ~10 KB gzip on the activity page.
+const url = commitUrl(registry.owner, ENTRIES, c);
 ---
 
 <li data-area={area}>
@@ -33,7 +33,7 @@ const commitUrl = `https://github.com/${registry.owner}/${c.pluginName}/commit/$
     ) : null
   }
   <span class="ctype" data-type={c.type ?? 'none'}>{c.type ?? '·'}</span>
-  <a class="csubj" href={commitUrl} rel="noopener">
+  <a class="csubj" href={url} rel="noopener">
     {c.scope ? `${c.scope}: ` : ''}{c.subject}
   </a>
 </li>
