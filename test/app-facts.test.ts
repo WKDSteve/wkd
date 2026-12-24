@@ -12,6 +12,7 @@ import {
   latestVersionTag,
   leadingQuote,
   mentionsRolling,
+  plainKeepCode,
   plainMarkdown,
   STANDARD_STATUS,
   shownStatusNote,
@@ -393,4 +394,11 @@ test('a web variant says how to open it: the clone command and the step that ope
   // A step in a code fence is an example; no step at all is no way to open it.
   assert.equal(webOpen(md('```', '1. Open `file:///x.html`', '```'), 'x-web'), null);
   assert.equal(webOpen(md('# x', '', 'Some text.'), 'x-web'), null);
+});
+
+test('a link whose label is a code span comes down to the code', () => {
+  assert.equal(
+    plainKeepCode('see [`:Git`](docs/git.md) and **the `*-web` pages**'),
+    'see `:Git` and the `*-web` pages',
+  );
 });

@@ -7,15 +7,15 @@
 const HOLD = String.fromCharCode(0xe000);
 
 /**
- * Inline markdown (links, emphasis, code, images) down to plain text. Code
- * spans are set aside first: what is in them is literal, so the stars of
- * `*-desktop` and `*-web` are no emphasis.
+ * Inline markdown (links, emphasis, images) down to text. Code spans are set
+ * aside first: what is in them is literal, so the stars of `*-desktop` and
+ * `*-web` are no emphasis, and a link may have one as its label.
  */
-export function plainMarkdown(s: string): string {
+function inlineText(s: string, codeSpan: (inner: string) => string): string {
   const code: string[] = [];
   const hold = (text: string): string => `${HOLD}${code.push(text) - 1}${HOLD}`;
   return s
-    .replace(/`([^`]+)`/g, (_, text: string) => hold(text))
+    .replace(/`([^`]+)`/g, (_, text: string) => hold(codeSpan(text)))
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
@@ -23,6 +23,11 @@ export function plainMarkdown(s: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .replace(new RegExp(`${HOLD}(\\d+)${HOLD}`, 'g'), (_, i: string) => code[Number(i)] ?? '');
+}
+
+/** Inline markdown down to plain text, code spans without their backticks. */
+export function plainMarkdown(s: string): string {
+  return inlineText(s, (inner) => inner);
 }
 
 /**
@@ -198,20 +203,7 @@ function snippetUnder(md: string, heading: RegExp): string | null {
 
 /** Inline markdown down to text, but code spans keep their backticks (the page shows them as code). */
 export function plainKeepCode(s: string): string {
-  return s
-    .split('`')
-    .map((part, i) =>
-      i % 2 === 1
-        ? part
-        : part
-            .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-            .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-            .replace(/\*\*([^*]+)\*\*/g, '$1')
-            .replace(/\*([^*]+)\*/g, '$1'),
-    )
-    .join('`')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return inlineText(s, (inner) => `\`${inner}\``);
 }
 
 /**
