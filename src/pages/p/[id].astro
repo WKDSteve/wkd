@@ -20,6 +20,7 @@ import Tiles from '../../components/Tiles.astro';
 import { alsoAs, FORM_LABELS } from '../../lib/apps';
 import { combosFor } from '../../lib/combos';
 import { categoryLabel, lazySnippet } from '../../lib/format';
+import { docUrl } from '../../lib/github-links';
 import { formatCount } from '../../lib/intl';
 import { entryPage } from '../../lib/nav';
 import { type Block, pageBlocks, shownCommits, shownDocs, showsHead } from '../../lib/profile';
@@ -174,7 +175,7 @@ const statusNote = showsHead(profile, 'statusNote') ? d.statusNote : null;
                   <ul class="m-list">
                     {docs.map((f) => (
                       <li>
-                        <a href={`${d.url}/blob/HEAD/docs/${encodeURIComponent(f)}`} rel="noopener">docs/{f}</a>
+                        <a href={docUrl(d.url, f)} rel="noopener">docs/{f}</a>
                       </li>
                     ))}
                     {docs.length === 0 ? <li>See the README.</li> : null}

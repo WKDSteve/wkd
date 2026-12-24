@@ -23,6 +23,7 @@ import {
 } from '../../lib/apps';
 import { textParts } from '../../lib/connections';
 import { categoryLabel } from '../../lib/format';
+import { docUrl } from '../../lib/github-links';
 import { formatCount } from '../../lib/intl';
 import { entryPage } from '../../lib/nav';
 import {
@@ -204,7 +205,7 @@ const segments = pageBlocks(profile, d.kind, 'modern', present);
                   <ul class="m-list">
                     {docs.map((f) => (
                       <li>
-                        <a href={`${d.url}/blob/HEAD/docs/${encodeURIComponent(f)}`} rel="noopener">docs/{f}</a>
+                        <a href={docUrl(d.url, f)} rel="noopener">docs/{f}</a>
                       </li>
                     ))}
                   </ul>

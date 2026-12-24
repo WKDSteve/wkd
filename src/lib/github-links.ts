@@ -21,3 +21,14 @@ export function commitUrl(
   const repo = entries.find((e) => e.slug === commit.plugin)?.repo ?? commit.pluginName;
   return `https://github.com/${owner}/${repo}/commit/${commit.sha.slice(0, 12)}`;
 }
+
+/**
+ * The page of a file of docs/. The address of an entry in a folder of another repository is that folder
+ * (`.../tree/HEAD/<dir>`), so its file is the same path under `blob`; a repository of its own has it below docs/.
+ */
+export function docUrl(url: string, file: string): string {
+  const at = url.includes('/tree/HEAD/')
+    ? url.replace('/tree/HEAD/', '/blob/HEAD/')
+    : `${url}/blob/HEAD`;
+  return `${at}/docs/${encodeURIComponent(file)}`;
+}

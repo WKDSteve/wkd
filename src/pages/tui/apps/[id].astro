@@ -19,6 +19,7 @@ import {
 } from '../../../lib/apps';
 import { textParts } from '../../../lib/connections';
 import { categoryLabel } from '../../../lib/format';
+import { docUrl } from '../../../lib/github-links';
 import { formatCount } from '../../../lib/intl';
 import { entryPage } from '../../../lib/nav';
 import {
@@ -153,7 +154,7 @@ const blocks = pageBlocks(profile, d.kind, 'tui', present);
           <ul class="tui-list">
             {docs.map((f) => (
               <li>
-                <a href={`${d.url}/blob/HEAD/docs/${encodeURIComponent(f)}`} rel="noopener">{f}</a>
+                <a href={docUrl(d.url, f)} rel="noopener">{f}</a>
               </li>
             ))}
           </ul>
