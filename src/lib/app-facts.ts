@@ -10,6 +10,7 @@ const HOLD = String.fromCharCode(0xe000);
  * Inline markdown (links, emphasis, images) down to text. Code spans are set
  * aside first: what is in them is literal, so the stars of `*-desktop` and
  * `*-web` are no emphasis, and a link may have one as its label.
+ * A badge is an image that is a link: once the image is gone, its empty link goes too.
  */
 function inlineText(s: string, codeSpan: (inner: string) => string): string {
   const code: string[] = [];
@@ -17,7 +18,6 @@ function inlineText(s: string, codeSpan: (inner: string) => string): string {
   return s
     .replace(/`([^`]+)`/g, (_, text: string) => hold(codeSpan(text)))
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    // what a badge, an image that is a link, leaves of itself
     .replace(/\[\]\([^)]*\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')

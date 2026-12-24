@@ -73,7 +73,7 @@ test('code, keys, references and code blocks of a help page are marked as not to
 
 test('emphasis in prose is no help tag: a tag stands between white space, as :helptags reads it', () => {
   const text = [
-    'Toggle **bold** on the selection, the *server*\'s address, a `**bold**` span.',
+    "Toggle **bold** on the selection, the *server*'s address, a `**bold**` span.",
     'This is what the source *declares*.',
     'A real one *x-real*',
     '*x-first* and *x-second*',
