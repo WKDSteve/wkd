@@ -402,3 +402,9 @@ test('a link whose label is a code span comes down to the code', () => {
     'see `:Git` and the `*-web` pages',
   );
 });
+
+test('a badge (an image that is a link) leaves nothing behind', () => {
+  const badges = '[![License](https://img.shields.io/x.svg)](LICENSE) [![CI](a.svg)](b) text';
+  assert.equal(plainMarkdown(badges), 'text');
+  assert.equal(plainKeepCode(badges), 'text');
+});

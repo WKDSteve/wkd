@@ -17,6 +17,8 @@ function inlineText(s: string, codeSpan: (inner: string) => string): string {
   return s
     .replace(/`([^`]+)`/g, (_, text: string) => hold(codeSpan(text)))
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    // what a badge, an image that is a link, leaves of itself
+    .replace(/\[\]\([^)]*\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\*([^*]+)\*/g, '$1')
