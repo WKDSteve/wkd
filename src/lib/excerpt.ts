@@ -28,17 +28,22 @@ const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const FENCE = /^\s{0,3}(```|~~~)/;
 const ITEM = /^\s{0,3}(?:[-*+]|\d{1,3}[.)])\s+(.*)$/;
 
+/** A code span, or a comment or an HTML tag; whichever starts first is read as what it is. */
+const CODE_OR_HTML = /(`[^`]*`)|<!--.*?-->|<\/?[A-Za-z][^>]*>/g;
+
+/** A line without its HTML; what is in a code span is literal (`<leader>f`, `<CR>`). */
+function dropHtml(raw: string): string {
+  return raw.replace(CODE_OR_HTML, (_, code: string | undefined) => code ?? '');
+}
+
 /** A heading of a README as plain text, the way a profile names it. */
 export function headingText(raw: string): string {
-  return plainKeepCode(raw)
-    .replace(/`/g, '')
-    .replace(/<[^>]*>/g, '')
-    .trim();
+  return plainKeepCode(dropHtml(raw)).replace(/`/g, '').trim();
 }
 
 /** Inline markdown of a README line down to text; HTML tags go, code spans keep their backticks. */
 function text(raw: string): string {
-  return plainKeepCode(raw.replace(/<!--.*?-->/g, '').replace(/<\/?[A-Za-z][^>]*>/g, ''));
+  return plainKeepCode(dropHtml(raw));
 }
 
 interface Line {
