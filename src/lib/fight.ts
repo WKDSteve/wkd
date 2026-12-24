@@ -5,14 +5,7 @@
 // game code itself is new, written for this canvas/engine.
 
 export type AnimKey =
-  | 'idle'
-  | 'run'
-  | 'jump'
-  | 'fall'
-  | 'attack1'
-  | 'attack2'
-  | 'takeHit'
-  | 'death';
+  'idle' | 'run' | 'jump' | 'fall' | 'attack1' | 'attack2' | 'takeHit' | 'death';
 
 export interface AnimDef {
   readonly file: string;

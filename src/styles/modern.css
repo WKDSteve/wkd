@@ -122,12 +122,6 @@
     text-underline-offset: 0.15em;
     cursor: pointer;
   }
-  .m-hint a:focus-visible,
-  .m-hint button:focus-visible {
-    outline: 2px solid var(--acid-ink);
-    outline-offset: 2px;
-  }
-
   /* ---- search ----------------------------------------------------------- */
   .search {
     flex: 1 1 12rem;
@@ -205,12 +199,6 @@
     padding: var(--s-3);
     background: var(--paper);
   }
-  .search-results a:hover,
-  .search-results a:focus-visible {
-    background: var(--ink);
-    color: var(--paper);
-    outline: none;
-  }
   .s-title {
     font-family: var(--font-display), sans-serif;
     font-weight: 800;
@@ -269,16 +257,6 @@
     cursor: pointer;
     -webkit-user-select: none;
     user-select: none;
-  }
-  .view-tabs label:hover {
-    /* Not --hover: that custom property only exists on .m-card/.m-filter
-       label, where src/scripts/hue.ts sets a per-element data-hue. Without
-       it, var(--hover) here resolves to nothing and the whole declaration
-       is dropped -- a plain, fixed accent instead, like every other simple
-       hover state on this skin (e.g. .m-combo-members a:hover). */
-    background: var(--acid);
-    border-color: var(--acid);
-    color: var(--acid-ink);
   }
   #view-grid:checked ~ .view-tabs label[for="view-grid"],
   #view-tree:checked ~ .view-tabs label[for="view-tree"],
@@ -374,6 +352,17 @@
     border: 1px solid var(--muted);
     color: var(--muted);
   }
+
+  .view-tabs label:hover {
+    /* Not --hover: that custom property only exists on .m-card/.m-filter
+       label, where src/scripts/hue.ts sets a per-element data-hue. Without
+       it, var(--hover) here resolves to nothing and the whole declaration
+       is dropped -- a plain, fixed accent instead, like every other simple
+       hover state on this skin (e.g. .m-combo-members a:hover). */
+    background: var(--acid);
+    border-color: var(--acid);
+    color: var(--acid-ink);
+  }
   .m-filter label:hover {
     background: var(--hover);
     border-color: var(--hover);
@@ -463,12 +452,6 @@
     .m-nav {
       row-gap: var(--s-2);
     }
-  }
-  .m-nav a:hover,
-  .m-nav a:focus-visible {
-    background: var(--ink);
-    color: var(--paper);
-    outline: none;
   }
   /* A link of the header stays on one line ("Native apps", "All projects"); the row wraps instead. */
   .m-nav a {
@@ -634,9 +617,6 @@
     display: grid;
     gap: var(--s-1);
   }
-  .m-stats > div:last-child {
-    border-right: 0;
-  }
   /* Pause control of the rotation (src/scripts/stats.ts adds it; no script, no rotation). */
   .m-stats-toggle {
     justify-self: start;
@@ -783,10 +763,6 @@
     /* A line of the ticker is a link of its own, not part of a sentence: it gets the height of every target. */
     min-block-size: var(--target-size);
     align-items: center;
-  }
-  .ticker-track > a:hover {
-    background: var(--acid);
-    color: var(--acid-ink);
   }
   .ticker-track .carea {
     align-self: center;
@@ -1139,7 +1115,12 @@
   .m-diagram-box {
     max-inline-size: 100%;
     overflow-x: auto;
-    overscroll-behavior-x: contain;
+  }
+  /* Where unknown, the sideways scroll chains to the page as it always did. */
+  @supports (overscroll-behavior-x: contain) {
+    .m-diagram-box {
+      overscroll-behavior-x: contain;
+    }
   }
   .m-diagram-box svg {
     display: block;
@@ -1323,11 +1304,6 @@
     color: inherit;
     text-decoration: none;
     white-space: nowrap;
-  }
-  .m-conn-menu-list a:hover,
-  .m-conn-menu-list a:focus-visible {
-    background: var(--acid);
-    color: var(--acid-ink);
   }
   .m-conns-picture {
     margin: var(--s-4) 0 0;
@@ -1513,21 +1489,6 @@
     border-bottom: 1px dashed color-mix(in oklab, var(--ink) 25%, transparent);
     font-size: 0.95rem;
   }
-  .m-list li:last-child {
-    border-bottom: 0;
-  }
-  /* A line that is only a link (the documentation list, the ways back of the 404 page) is a target of its own, not
-     part of a sentence, also when its name is short (Apps). */
-  .m-list li > a:only-child {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--target-size);
-    min-inline-size: var(--target-size);
-  }
-  .m-list a:hover {
-    background: var(--acid);
-    color: var(--acid-ink);
-  }
   .m-list time,
   .m-list .ctype {
     font-family: var(--font-mono), monospace;
@@ -1648,11 +1609,6 @@
     align-items: center;
     min-block-size: var(--target-size);
   }
-  .vd-files a[aria-current],
-  .vd-toc a:hover {
-    background: var(--ink);
-    color: var(--paper);
-  }
   .vd-source {
     font-family: var(--font-mono), monospace;
     font-size: 0.75rem;
@@ -1755,10 +1711,6 @@
     font-family: var(--font-mono), monospace;
     font-size: 0.9rem;
   }
-  .m-stack-bars a:hover {
-    background: var(--acid);
-    color: var(--acid-ink);
-  }
   .m-bar {
     display: block;
     height: 1.1em;
@@ -1811,11 +1763,6 @@
     content: "↳ ";
     color: var(--muted);
   }
-  .m-stack-uses a:hover {
-    background: var(--acid);
-    color: var(--acid-ink);
-  }
-
   /* ---- family tree ------------------------------------------------------ */
   .m-tree-wrap {
     overflow-x: auto;
@@ -2442,6 +2389,7 @@
     -webkit-user-select: none;
     user-select: none;
   }
+
   .fight-touch button:active {
     background: var(--acid);
     color: var(--acid-ink);
@@ -2508,11 +2456,6 @@
   .m-combo-members {
     margin: var(--s-1) 0 0;
   }
-  .m-combo-members a:hover {
-    background: var(--acid);
-    color: var(--acid-ink);
-  }
-
   /* ---- demo recording ------------------------------------------------- */
   .m-demo {
     margin: 0;
@@ -2577,16 +2520,6 @@
     padding: 0 var(--s-1);
     cursor: pointer;
   }
-  .m-demo .demo-chapters button:hover,
-  .m-demo .demo-chapters button:focus-visible {
-    background: var(--acid);
-    color: var(--paper);
-  }
-  /* without JS the clocks stay disabled: readable, not clickable */
-  .m-demo .demo-chapters button:disabled {
-    cursor: default;
-  }
-
   /* ---- screenshots ----------------------------------------------------- */
   .m-shots {
     display: grid;
@@ -2675,7 +2608,11 @@
   }
   .m-excerpt .code {
     max-inline-size: 100%;
-    overscroll-behavior-x: contain;
+  }
+  @supports (overscroll-behavior-x: contain) {
+    .m-excerpt .code {
+      overscroll-behavior-x: contain;
+    }
   }
   .m-core .m-core-cmd code {
     font-size: clamp(1.1rem, 1rem + 1vw, 1.6rem);
@@ -2686,6 +2623,10 @@
   .m-excerpt p,
   .m-excerpt li {
     max-width: var(--measure);
+  }
+
+  .m-list li:last-child {
+    border-bottom: 0;
   }
   @supports (text-wrap: pretty) {
     .m-core-text,
@@ -2710,9 +2651,92 @@
     align-items: center;
     min-block-size: var(--target-size);
   }
+
+  /* States and narrower selectors, gathered here: Biome (noDescendingSpecificity) wants the less specific
+     rules first. Between unequal specificities the order changes nothing. */
+  .m-combo-members a:hover {
+    background: var(--acid);
+    color: var(--acid-ink);
+  }
+
+  .m-hint a:focus-visible,
+  .m-hint button:focus-visible {
+    outline: 2px solid var(--acid-ink);
+    outline-offset: 2px;
+  }
+
+  /* without JS the clocks stay disabled: readable, not clickable */
+  .m-demo .demo-chapters button:disabled {
+    cursor: default;
+  }
+
+  .m-demo .demo-chapters button:hover,
+  .m-demo .demo-chapters button:focus-visible {
+    background: var(--acid);
+    color: var(--paper);
+  }
+
+  .m-stack-uses a:hover {
+    background: var(--acid);
+    color: var(--acid-ink);
+  }
+
+  .m-stack-bars a:hover {
+    background: var(--acid);
+    color: var(--acid-ink);
+  }
+
+  .vd-files a[aria-current],
+  .vd-toc a:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .m-list a:hover {
+    background: var(--acid);
+    color: var(--acid-ink);
+  }
+
+  .m-conn-menu-list a:hover,
+  .m-conn-menu-list a:focus-visible {
+    background: var(--acid);
+    color: var(--acid-ink);
+  }
+
+  .ticker-track > a:hover {
+    background: var(--acid);
+    color: var(--acid-ink);
+  }
+
+  .m-nav a:hover,
+  .m-nav a:focus-visible {
+    background: var(--ink);
+    color: var(--paper);
+    outline: none;
+  }
+
+  .search-results a:hover,
+  .search-results a:focus-visible {
+    background: var(--ink);
+    color: var(--paper);
+    outline: none;
+  }
+
+  /* A line that is only a link (the documentation list, the ways back of the 404 page) is a target of its own, not
+     part of a sentence, also when its name is short (Apps). */
+  .m-list li > a:only-child {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
+  }
   .m-commands div {
     padding: var(--s-1) 0;
     border-bottom: 1px dashed color-mix(in oklab, var(--ink) 25%, transparent);
+  }
+
+  .m-stats > div:last-child {
+    border-right: 0;
   }
   .m-commands div:last-child {
     border-bottom: 0;

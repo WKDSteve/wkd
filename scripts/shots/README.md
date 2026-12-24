@@ -21,23 +21,23 @@ into `public/shots/tasks-desktop/`; `shots.json` there holds the size and the ca
 and only changes when a picture is added, dropped or sized differently. `pnpm build` fails on a
 file that `shots.json` names and that is not there.
 
-| Option | Meaning |
-|---|---|
-| `--out=<folder>` | write there instead of `out/shots/<slug>/` |
-| `--exe=<binary>` | a hub (or the binary of a harness app) built somewhere else than the app file says |
-| `--explore` | print the menus, links, buttons and headings after each step: how to find the steps to a view |
+| Option           | Meaning                                                                                       |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| `--out=<folder>` | write there instead of `out/shots/<slug>/`                                                    |
+| `--exe=<binary>` | a hub (or the binary of a harness app) built somewhere else than the app file says            |
+| `--explore`      | print the menus, links, buttons and headings after each step: how to find the steps to a view |
 
 Without `REPOS_DIR` (or `PLUGINS_DIR`) the checkouts are looked for next to this repository.
 
 What has to be there:
 
-| App | Needs |
-|---|---|
-| tasks-desktop | `target/debug/tasks-hub.exe` (`pnpm --dir ui build`, then `cargo build`), tasks.nvim, lib.nvim, `nvim` |
-| rules-desktop | `target/debug/rules-hub.exe` (the same two steps), rules.nvim, lib.nvim |
-| testing-desktop | `target/debug/testing-hub.exe` (the same two steps), testing.nvim, lib.nvim, `nvim` |
-| docmap-desktop | its checkout (no build) and docmap.nvim with its generated map in `docs/map/` |
-| ai-desktop | `build/ai-desktop.exe` (`cmake -B build`, `cmake --build build`, see its README) |
+| App             | Needs                                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| tasks-desktop   | `target/debug/tasks-hub.exe` (`pnpm --dir ui build`, then `cargo build`), tasks.nvim, lib.nvim, `nvim` |
+| rules-desktop   | `target/debug/rules-hub.exe` (the same two steps), rules.nvim, lib.nvim                                |
+| testing-desktop | `target/debug/testing-hub.exe` (the same two steps), testing.nvim, lib.nvim, `nvim`                    |
+| docmap-desktop  | its checkout (no build) and docmap.nvim with its generated map in `docs/map/`                          |
+| ai-desktop      | `build/ai-desktop.exe` (`cmake -B build`, `cmake --build build`, see its README)                       |
 
 A Chrome is needed for all of them (`CHROME=<path>` for another one than the installed).
 
@@ -70,23 +70,23 @@ build:go` and `npm run build` there) on a port of its own and plays Neovim: the 
 
 ## An app file (`apps/<slug>.json`)
 
-| Field | Kind | Meaning |
-|---|---|---|
-| `kind` | all | `hub`, `preview` or `harness` |
-| `width`, `height` | all | the size of the picture, 1360×850 when absent |
-| `dark` | all | `true` makes the system say dark, for an app without a theme menu |
-| `settle` | all | milliseconds to wait after the page loaded (1500) |
-| `shots` | all | the pictures in order: `{ name, steps, shot }`; `"shot": false` only runs the steps |
-| `exe` | hub, harness | the built hub, or the built program |
-| `prefix` | hub | e.g. `RULES_DESKTOP`: the hub reads `<prefix>_CONFIG_DIR`, `_PORT`, `_EDITOR_LOG` |
-| `api` | hub | e.g. `rules`: `GET /api/<api>/hello` says when the engine is ready |
-| `session` | hub | the key of the token in `sessionStorage` |
-| `demo` | hub | the command that makes the invented data, run before the hub starts; a `node` script, never a shell (on Windows `bash` may be the one of WSL) |
-| `config` | hub | files written into the config folder, by name |
-| `env` | hub, harness | further environment of the hub or the program |
-| `harness` | harness | the module of the repository that starts the program for its tests |
-| `app`, `map` | preview | the checkout of the app, and the folder of the generated map |
-| `stubPatch` | preview | `[search, replace]` pairs applied to `stub.js`; a search that is not found fails the run |
+| Field             | Kind         | Meaning                                                                                                                                       |
+| ----------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`            | all          | `hub`, `preview` or `harness`                                                                                                                 |
+| `width`, `height` | all          | the size of the picture, 1360×850 when absent                                                                                                 |
+| `dark`            | all          | `true` makes the system say dark, for an app without a theme menu                                                                             |
+| `settle`          | all          | milliseconds to wait after the page loaded (1500)                                                                                             |
+| `shots`           | all          | the pictures in order: `{ name, steps, shot }`; `"shot": false` only runs the steps                                                           |
+| `exe`             | hub, harness | the built hub, or the built program                                                                                                           |
+| `prefix`          | hub          | e.g. `RULES_DESKTOP`: the hub reads `<prefix>_CONFIG_DIR`, `_PORT`, `_EDITOR_LOG`                                                             |
+| `api`             | hub          | e.g. `rules`: `GET /api/<api>/hello` says when the engine is ready                                                                            |
+| `session`         | hub          | the key of the token in `sessionStorage`                                                                                                      |
+| `demo`            | hub          | the command that makes the invented data, run before the hub starts; a `node` script, never a shell (on Windows `bash` may be the one of WSL) |
+| `config`          | hub          | files written into the config folder, by name                                                                                                 |
+| `env`             | hub, harness | further environment of the hub or the program                                                                                                 |
+| `harness`         | harness      | the module of the repository that starts the program for its tests                                                                            |
+| `app`, `map`      | preview      | the checkout of the app, and the folder of the generated map                                                                                  |
+| `stubPatch`       | preview      | `[search, replace]` pairs applied to `stub.js`; a search that is not found fails the run                                                      |
 
 A step is `click=<label>` (the element labelled exactly so), `has=<text>` (the innermost element
 whose text contains it), `frame=<label>` (a control of the map in its iframe, preview only),

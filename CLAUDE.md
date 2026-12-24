@@ -39,8 +39,7 @@ informative and uploads the reports as an artifact. Without the plugin checkouts
 - `pnpm lint:css` (Biome `useBaseline`, an override for `**/*.css` in `biome.json`, part of `pnpm lint` and a CI gate):
   every CSS feature is Baseline at the target of `.mwgrc`, or stands behind `@supports`, or is an exception. The
   exceptions and their reasons are in the head of `test/baseline.test.ts`, which also checks each fallback (the
-  `-webkit-` prefix right before, `ui-monospace` never last) and runs a probe. `light-dark()` and `subgrid` are there
-  only because the Baseline data of Biome 2.5 is older; the test turns red when Biome is lifted, and then they go.
+  `-webkit-` prefix right before, `ui-monospace` never last) and runs a probe.
   A new feature outside the target: `@supports` with the fallback outside it, not a new exception.
 - `pnpm lint:legacy` (part of `pnpm verify` and a CI gate): the legacy scan of the pinned scanner (exact devDependency)
   finds nothing beyond `lint/legacy-scan.baseline.json`. A new finding is fixed, or goes there with its reason; a new
@@ -62,4 +61,5 @@ both exist only as HTTP headers (`frame-ancestors` does not work in a `<meta>` e
 script URLs through (the Pagefind worker, the audio worklet), and the search excerpt goes through its own escaping
 policy (`src/scripts/search.ts`). A new script sink that takes a string (`innerHTML`, `eval`, a foreign `Worker` URL) is
 refused by the browser; `test:browser` fails on it.
+
 - Git: in a cloud session (`CLAUDE_CODE_REMOTE` is set) never push to `main`, only to your own `claude/…` branch; a local session lands it by rebase and the device key re-signs it (`GIT-09`). "Push to main" (`GIT-01`) applies locally only.

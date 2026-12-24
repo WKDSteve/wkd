@@ -435,7 +435,7 @@ function fireSpecial(s: SimState, b: number, opp: number): boolean {
   if (kind === SP_TELEPORT) {
     const ox = s[opp + F_X] as number;
     const behind = x <= ox ? ox + (BOX_W + TELEPORT_GAP) * FP : ox - (BOX_W + TELEPORT_GAP) * FP;
-    const target = behind < MIN_X_FP ? MIN_X_FP : behind > MAX_X_FP ? MAX_X_FP : behind;
+    const target = Math.max(MIN_X_FP, Math.min(behind, MAX_X_FP));
     s[b + F_X] = target;
     s[b + F_FACING] = target > ox ? -1 : 1;
     return true;

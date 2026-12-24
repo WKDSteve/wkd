@@ -6,7 +6,7 @@ on:
   repository_dispatch:
     types: [plugin-push]
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: "17 */6 * * *"
   workflow_dispatch:
   # New demo recordings (see demos.yml) go live without waiting for the cron.
   workflow_run:
@@ -133,7 +133,7 @@ jobs:
       - name: Browser checks
         run: node --test --test-concurrency=1 test/browser/site.browser.mjs test/browser/profile.browser.mjs test/browser/app-profiles.browser.mjs
         env:
-          WKD_BROWSER_REQUIRED: '1'
+          WKD_BROWSER_REQUIRED: "1"
 
       # Core Web Vitals of one page per kind in both skins, 3 runs each, median (lighthouserc.cjs): LCP <= 2.5 s,
       # CLS <= 0.1 and a page weight <= 258050 bytes are errors, TBT <= 300 ms a warning. It reads dist/ like the

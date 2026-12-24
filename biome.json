@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.14/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -49,7 +49,7 @@
       "includes": ["**/*.css"],
       "linter": {
         "rules": {
-          "nursery": {
+          "suspicious": {
             "useBaseline": {
               "level": "error",
               "options": {
@@ -57,10 +57,8 @@
                 "allowProperties": ["user-select", "line-clamp", "text-size-adjust"],
                 "allowPropertyValues": {
                   "font-family": ["ui-monospace"],
-                  "background-clip": ["text"],
-                  "grid-template-columns": ["subgrid"]
+                  "background-clip": ["text"]
                 },
-                "allowFunctions": ["light-dark"],
                 "allowSelectors": ["selection", "fullscreen"],
                 "allowAtRules": ["starting-style", "view-transition"]
               }

@@ -15,13 +15,13 @@ name: Record demos
 on:
   workflow_dispatch:
   schedule:
-    - cron: '41 4 * * 1'
+    - cron: "41 4 * * 1"
   push:
     branches: [main]
     paths:
-      - 'demos/**'
-      - 'scripts/tape-chapters.mjs'
-      - '.github/workflows/demos.yml'
+      - "demos/**"
+      - "scripts/tape-chapters.mjs"
+      - ".github/workflows/demos.yml"
 
 permissions:
   contents: read

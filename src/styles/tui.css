@@ -105,17 +105,6 @@
     background: var(--bg-hl);
     color: var(--fg);
   }
-  /* Focus rings: bg-hl on bg is ~1.3:1, so every focusable gets a yellow ring. */
-  .tui-status a.seg:focus-visible,
-  .tui-side .item:focus-visible,
-  .tui-list a:focus-visible,
-  .search-results a:focus-visible,
-  .tui-table > a:focus-visible,
-  .tui-hint a:focus-visible,
-  .tui-hint button:focus-visible {
-    outline: 1px solid var(--yellow);
-    outline-offset: -1px;
-  }
   .tui-hint {
     grid-row: 2;
     background: var(--yellow);
@@ -129,11 +118,6 @@
     text-decoration: underline;
     cursor: pointer;
   }
-  .tui-hint a:focus-visible,
-  .tui-hint button:focus-visible {
-    outline-color: var(--bg);
-  }
-
   /* ---- body ------------------------------------------------------------- */
   .tui-body {
     grid-row: 3;
@@ -365,10 +349,6 @@
     white-space: nowrap;
     overflow: hidden;
     padding: 0 1ch;
-  }
-  .search-results a:hover,
-  .search-results a:focus-visible {
-    background: var(--bg-hl);
   }
   .s-title {
     color: var(--cyan);
@@ -643,14 +623,6 @@
     content: "· " / "";
     color: var(--fg-dim);
   }
-  .tui-lines a:hover,
-  .tui-lines a:focus-visible {
-    background: var(--bg-hl);
-  }
-  .tui-lines a:focus-visible {
-    outline: 1px solid var(--yellow);
-    outline-offset: -1px;
-  }
   .tui-lines code,
   [data-open-step] code {
     font: inherit;
@@ -675,10 +647,6 @@
   }
   .tui-h3::after {
     content: ":";
-  }
-  .tui-list a:hover,
-  .tui-list a:focus-visible {
-    background: var(--bg-hl);
   }
   .tui-list time {
     color: var(--fg-dim);
@@ -749,10 +717,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     padding: 0 0.5ch;
-  }
-  .tui-table > a:hover,
-  .tui-table > a:focus-visible {
-    background: var(--bg-hl);
   }
   .tui-table .idx {
     color: var(--fg-dim);
@@ -922,10 +886,6 @@
     color: var(--yellow);
     font-weight: 700;
   }
-  .tui-tree a:hover,
-  .tui-tree a:focus-visible {
-    background: var(--bg-hl);
-  }
   .tui-tree .bar {
     color: var(--blue);
   }
@@ -972,11 +932,6 @@
     cursor: pointer;
     text-decoration: underline;
   }
-  /* without JS the clocks stay disabled: readable, not clickable */
-  .tui-demo .demo-chapters button:disabled {
-    cursor: default;
-  }
-
   /* ---- screenshots ----------------------------------------------------- */
   .tui-shots {
     margin: 0.5lh 0;
@@ -1010,15 +965,57 @@
     align-items: center;
     min-block-size: var(--target-size);
   }
+
+  /* States and narrower selectors, gathered here: Biome (noDescendingSpecificity) wants the less specific
+     rules first. Between unequal specificities the order changes nothing. */
+  .tui-tree a:hover,
+  .tui-tree a:focus-visible {
+    background: var(--bg-hl);
+  }
+
+  .tui-table > a:hover,
+  .tui-table > a:focus-visible {
+    background: var(--bg-hl);
+  }
+
+  .tui-list a:hover,
+  .tui-list a:focus-visible {
+    background: var(--bg-hl);
+  }
+
+  .tui-lines a:focus-visible {
+    outline: 1px solid var(--yellow);
+    outline-offset: -1px;
+  }
+
+  .tui-lines a:hover,
+  .tui-lines a:focus-visible {
+    background: var(--bg-hl);
+  }
+
+  .search-results a:hover,
+  .search-results a:focus-visible {
+    background: var(--bg-hl);
+  }
+
+  /* Focus rings: bg-hl on bg is ~1.3:1, so every focusable gets a yellow ring. */
+  .tui-status a.seg:focus-visible,
+  .tui-side .item:focus-visible,
+  .tui-list a:focus-visible,
+  .search-results a:focus-visible,
+  .tui-table > a:focus-visible,
+  .tui-hint a:focus-visible,
+  .tui-hint button:focus-visible {
+    outline: 1px solid var(--yellow);
+    outline-offset: -1px;
+  }
+
+  .tui-hint a:focus-visible,
+  .tui-hint button:focus-visible {
+    outline-color: var(--bg);
+  }
   .tui-kv dt {
     align-self: center;
-  }
-  /* A line that is only a link (the docs list) is a target of its own, also when its name is short (CI.md). */
-  .tui-list li > a:only-child {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--target-size);
-    min-inline-size: var(--target-size);
   }
   /* The [picture] toggle of a diagram is a target too: see `.tui-diagram-pic summary` with the diagram rules above. */
   /* The chapters of a demo: the summary and every clock are targets of their own. */
@@ -1030,6 +1027,11 @@
   .tui-demo .demo-chapters button {
     min-block-size: var(--target-size);
     min-inline-size: var(--target-size);
+  }
+
+  /* without JS the clocks stay disabled: readable, not clickable */
+  .tui-demo .demo-chapters button:disabled {
+    cursor: default;
   }
   /* The blocks core, commands and excerpt: text of the repository, a long usage line wraps instead of widening
      the page. */
@@ -1068,6 +1070,14 @@
   .tui-commands a:hover,
   .tui-commands a:focus-visible {
     background: var(--bg-hl);
+  }
+
+  /* A line that is only a link (the docs list) is a target of its own, also when its name is short (CI.md). */
+  .tui-list li > a:only-child {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
   }
   /* The folded git log (ChangesFold.astro): the toggle under the heading is a target of its own and keeps its
      marker (display: list-item), like the [picture] toggle of a diagram. */

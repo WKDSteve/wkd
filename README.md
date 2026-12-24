@@ -9,10 +9,10 @@ Live: <https://wkdsteve.github.io/wkd/>
 
 ## Two skins, one content layer
 
-| Skin | Path | Look |
-|---|---|---|
-| `modern` (default) | `/wkd/…` | Editorial brutalism: hairline grid, one acid accent, oversized variable type, `light-dark()` |
-| `tui` | `/wkd/tui/…` | The site as a Neovim window: statusline, sidebar, cmdline, 16-colour terminal palette |
+| Skin               | Path         | Look                                                                                         |
+| ------------------ | ------------ | -------------------------------------------------------------------------------------------- |
+| `modern` (default) | `/wkd/…`     | Editorial brutalism: hairline grid, one acid accent, oversized variable type, `light-dark()` |
+| `tui`              | `/wkd/tui/…` | The site as a Neovim window: statusline, sidebar, cmdline, 16-colour terminal palette        |
 
 Both skins are built statically from the same collections. The switcher is a plain link to
 the same page in the other skin; `src/scripts/prefs.ts` remembers the choice in
@@ -20,21 +20,21 @@ the same page in the other skin; `src/scripts/prefs.ts` remembers the choice in
 
 ## Areas and addresses
 
-| Area | Address | What is there |
-|---|---|---|
-| Start | `/wkd/` | the way into the workshop: figures over plugins and apps (`src/lib/start.ts`, no commit count among them), a door to the plugins and one to the apps (a count and three examples each), what the tools do (up to six with a picture of themselves, taking turns between apps ready to show and plugins, picked by `showcase()` in `src/lib/start.ts` from their screenshots and demo posters, `src/components/Showcase.astro`), the strip of the play area, and at the end the latest commits with the mark of their area, folded until a click (`src/components/ChangesFold.astro`) |
-| Neovim plugins | `/wkd/nvim/` | the presence of the plugins (below): the roster with its category filter, Tree and Orbit, lib.nvim as their foundation at the end; a tile says when the plugin also exists as an app or a web file; the stack at `/wkd/nvim/stack/` |
-| Native apps | `/wkd/native/` | a presence: the desktop and the phone apps, appkit as their foundation at the end |
-| Desktop apps | `/wkd/desktop/` | a presence: the desktop apps, appkit as their foundation at the end |
-| Phone apps | `/wkd/mobile/` | a presence: the apps for the phone (tasks mobil, testing mobil) |
-| Web variants | `/wkd/web/` | a presence: the apps as a page in the browser; a web variant is only here |
-| Families | `/wkd/<family>/` | a presence per family of two entries or more (`/wkd/tasks/`, `/wkd/testing/`, …): every form of one tool, by kind |
-| Activity of a presence | `/wkd/<presence>/activity/` | the commits of the entries of one presence only |
-| Apps | `/wkd/apps/` | tiles with icon, status, platforms and tech, by `stage`: ready to show, companions of the plugins, in the making; the kits at the end; a category filter over all of them |
-| A plugin | `/wkd/p/<slug>/` | its page, opened by its tiles (figures read from the repository), with a block "Also as" when its family has an app or a web variant; its help at `/wkd/p/<slug>/help/` |
-| An app, a web variant or a kit | `/wkd/apps/<slug>/` | screenshots first, then its tiles, then how to get it (newest version tag, the rolling build `latest`, the install block of the README; a web variant how to open it, a kit how to depend on it), the variants (native, web, plugin) and the latest commits, folded until a click; its page profile (`.wkd.json`, below) can reorder all of it; no `lazy.nvim` spec, no `:help` |
-| Play | `/wkd/play/` | experiments, as a list (`src/lib/play.ts`): today the fight. In the TUI skin the list links to the modern page |
-| Activity | `/wkd/activity/` | every recent commit, each line with the mark of its area, under the ticker of the latest ones (the only place the ticker runs); a filter All, Plugins, Apps in pure CSS (`src/components/AreaFilter.astro`). `/wkd/activity/#area-apps` opens it on one area, and so does `:log apps` in the TUI skin |
+| Area                           | Address                     | What is there                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Start                          | `/wkd/`                     | the way into the workshop: figures over plugins and apps (`src/lib/start.ts`, no commit count among them), a door to the plugins and one to the apps (a count and three examples each), what the tools do (up to six with a picture of themselves, taking turns between apps ready to show and plugins, picked by `showcase()` in `src/lib/start.ts` from their screenshots and demo posters, `src/components/Showcase.astro`), the strip of the play area, and at the end the latest commits with the mark of their area, folded until a click (`src/components/ChangesFold.astro`) |
+| Neovim plugins                 | `/wkd/nvim/`                | the presence of the plugins (below): the roster with its category filter, Tree and Orbit, lib.nvim as their foundation at the end; a tile says when the plugin also exists as an app or a web file; the stack at `/wkd/nvim/stack/`                                                                                                                                                                                                                                                                                                                                                  |
+| Native apps                    | `/wkd/native/`              | a presence: the desktop and the phone apps, appkit as their foundation at the end                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Desktop apps                   | `/wkd/desktop/`             | a presence: the desktop apps, appkit as their foundation at the end                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Phone apps                     | `/wkd/mobile/`              | a presence: the apps for the phone (tasks mobil, testing mobil)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Web variants                   | `/wkd/web/`                 | a presence: the apps as a page in the browser; a web variant is only here                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Families                       | `/wkd/<family>/`            | a presence per family of two entries or more (`/wkd/tasks/`, `/wkd/testing/`, …): every form of one tool, by kind                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Activity of a presence         | `/wkd/<presence>/activity/` | the commits of the entries of one presence only                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Apps                           | `/wkd/apps/`                | tiles with icon, status, platforms and tech, by `stage`: ready to show, companions of the plugins, in the making; the kits at the end; a category filter over all of them                                                                                                                                                                                                                                                                                                                                                                                                            |
+| A plugin                       | `/wkd/p/<slug>/`            | its page, opened by its tiles (figures read from the repository), with a block "Also as" when its family has an app or a web variant; its help at `/wkd/p/<slug>/help/`                                                                                                                                                                                                                                                                                                                                                                                                              |
+| An app, a web variant or a kit | `/wkd/apps/<slug>/`         | screenshots first, then its tiles, then how to get it (newest version tag, the rolling build `latest`, the install block of the README; a web variant how to open it, a kit how to depend on it), the variants (native, web, plugin) and the latest commits, folded until a click; its page profile (`.wkd.json`, below) can reorder all of it; no `lazy.nvim` spec, no `:help`                                                                                                                                                                                                      |
+| Play                           | `/wkd/play/`                | experiments, as a list (`src/lib/play.ts`): today the fight. In the TUI skin the list links to the modern page                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Activity                       | `/wkd/activity/`            | every recent commit, each line with the mark of its area, under the ticker of the latest ones (the only place the ticker runs); a filter All, Plugins, Apps in pure CSS (`src/components/AreaFilter.astro`). `/wkd/activity/#area-apps` opens it on one area, and so does `:log apps` in the TUI skin                                                                                                                                                                                                                                                                                |
 
 **Presences.** A part of the workshop can be shown on its own: one presence per art (`native`, `desktop`, `mobile`,
 `web`, `nvim`), each with its start page at `/wkd/<art>/` (and `/wkd/tui/<art>/`), on which nothing of the rest is seen
@@ -131,17 +131,17 @@ not shown (it is in German, this site is English).
 - `src/data/registry.json` — the only hand-maintained list. Adding a plugin is one line here.
   Per entry:
 
-  | Field | Meaning |
-  |---|---|
-  | `name` | the repository name |
-  | `kind` | `plugin` (the default), `app` (a native desktop app), `web` (the web variant of an app), `mobile` (an app for the phone) or `kit` (a shared foundation); any other word fails the build |
-  | `category` | from `categories` for a plugin, from `appCategories` for an app, from either for a kit; a web variant takes its app's |
-  | `family` | ties a plugin, its app and its web variant together (`tasks.nvim`, `tasks-desktop`, `tasks-web`) |
-  | `variantOf` | for `web` (required) and `mobile`: the app it is a variant of, which must be an entry here |
-  | `platforms` | for apps: `windows`, `linux`, `macos`; for phone apps `android`, `ios`; stated, never derived |
+  | Field       | Meaning                                                                                                                                                                                                                                                                                                                                                                                          |
+  | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `name`      | the repository name                                                                                                                                                                                                                                                                                                                                                                              |
+  | `kind`      | `plugin` (the default), `app` (a native desktop app), `web` (the web variant of an app), `mobile` (an app for the phone) or `kit` (a shared foundation); any other word fails the build                                                                                                                                                                                                          |
+  | `category`  | from `categories` for a plugin, from `appCategories` for an app, from either for a kit; a web variant takes its app's                                                                                                                                                                                                                                                                            |
+  | `family`    | ties a plugin, its app and its web variant together (`tasks.nvim`, `tasks-desktop`, `tasks-web`)                                                                                                                                                                                                                                                                                                 |
+  | `variantOf` | for `web` (required) and `mobile`: the app it is a variant of, which must be an entry here                                                                                                                                                                                                                                                                                                       |
+  | `platforms` | for apps: `windows`, `linux`, `macos`; for phone apps `android`, `ios`; stated, never derived                                                                                                                                                                                                                                                                                                    |
   | `in`, `dir` | for an entry that lives in a folder of another entry's repository (testing mobil is `mobile/` of testing-desktop): that entry and the folder. Its page reads the folder (build files, `.wkd.json`) and the commits that touched it; its icon sits with the repository's (`assets/icons/<id>/`); it has no address of its own on GitHub but the folder, and the deploy clones only the repository |
-  | `readme` | where the text of such an entry is, relative to the repository (`docs/MOBILE.md`); `<dir>/README.md` by default |
-  | `stage` | required for an app, on nothing else: `showcase`, `companion` or `building`, the section of the apps page |
+  | `readme`    | where the text of such an entry is, relative to the repository (`docs/MOBILE.md`); `<dir>/README.md` by default                                                                                                                                                                                                                                                                                  |
+  | `stage`     | required for an app, on nothing else: `showcase`, `companion` or `building`, the section of the apps page                                                                                                                                                                                                                                                                                        |
 
   The rules are in `src/lib/registry.ts` (`validateRegistry`), which the loader runs when it
   loads and `test/registry.test.ts` runs against the real file; the readers of the app fields
@@ -150,7 +150,7 @@ not shown (it is in German, this site is English).
   collections, `plugins` and `activity`.
 - `PLUGINS_DIR` — where the checkouts live (default: the parent directory of this repo).
 - `scripts/add-wkd-badge.mjs` — after adding a plugin or an app here, run this once to insert a
-  badge into *that repository's own* README, linking back to its page on this site (idempotent,
+  badge into _that repository's own_ README, linking back to its page on this site (idempotent,
   `--write` to actually edit, `--only=<slug>` for one repo). A plugin gets the badge in its badge
   row and a one-line blockquote under it; an app gets the badge alone under its heading, pointing
   at `/wkd/apps/<slug>/` (a quote that early would be read as its status). Web variants and kits
@@ -198,28 +198,28 @@ repository never ships as a page that quietly ignores it. Both skins lay out the
 }
 ```
 
-| Field | Meaning |
-|---|---|
-| `$schema` | optional: the JSON Schema the site publishes, so an editor suggests fields, blocks and tiles and marks a typo while you write; only this address is accepted. The schema comes from the same rules as the build's check (`src/lib/profile-schema.ts`) but does not know the kind of the repository: a block or tile only the other kind has is caught by the build |
-| `version` | required, `1`: the format this build reads |
-| `order` | blocks placed first, in this order; every other block follows in its usual order |
-| `end` | blocks moved to the end, in this order |
-| `hide` | blocks left out |
-| `highlight` | blocks made prominent: across the page with the accent on its edge (modern), a marked heading (TUI) |
-| `tiles` | the tiles of the block `tiles`, in this order (without it: the default of the kind, below) |
-| `head.statusNote` | `false` hides the status sentence of the README (the status word stays) |
-| `head.help` | `false` hides the `:help` link (plugins only) |
-| `commits.limit` | how many recent commits, 1 to 12 (without it: 8 in the modern skin, all read in the TUI skin) |
-| `commits.types` | only commits of these conventional types, such as `feat` and `fix` |
-| `docs.exclude` | files of `docs/` not listed: names, `*` for any run of characters (`PHASE-*`) |
-| `docs.first` | files of `docs/` listed first, the way in; each must exist |
-| `diagrams` | up to 3 diagrams of the block `diagrams`, in this order (below) |
-| `diagrams[].file` | the Mermaid file, relative to the folder of `.wkd.json`, `/` between the parts, ending in `.mmd`; no part starts with a dot, so the path cannot leave the repository |
-| `diagrams[].title` | the caption: one line of plain text, at most 80 characters, no `<` |
-| `diagrams[].alt` | the text alternative: what the diagram says, in a sentence or two on one line, at most 400 characters, no `<` |
-| `core.command` | the command of the block `core`, as its help tag (`:Git`, `:File-new`); it must be a `*tag*` of `doc/*.txt`. `"core": {}` shows the first command of the main help file (plugins only) |
-| `excerpt.section` | the README section of the block `excerpt`: its heading as it reads, without the `#`s and without markup; it must exist |
-| `related` | up to 8 names of the registry for the block `related` (`tasks-desktop`, `mdview.nvim`); each must be there and not the repository itself |
+| Field              | Meaning                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `$schema`          | optional: the JSON Schema the site publishes, so an editor suggests fields, blocks and tiles and marks a typo while you write; only this address is accepted. The schema comes from the same rules as the build's check (`src/lib/profile-schema.ts`) but does not know the kind of the repository: a block or tile only the other kind has is caught by the build |
+| `version`          | required, `1`: the format this build reads                                                                                                                                                                                                                                                                                                                         |
+| `order`            | blocks placed first, in this order; every other block follows in its usual order                                                                                                                                                                                                                                                                                   |
+| `end`              | blocks moved to the end, in this order                                                                                                                                                                                                                                                                                                                             |
+| `hide`             | blocks left out                                                                                                                                                                                                                                                                                                                                                    |
+| `highlight`        | blocks made prominent: across the page with the accent on its edge (modern), a marked heading (TUI)                                                                                                                                                                                                                                                                |
+| `tiles`            | the tiles of the block `tiles`, in this order (without it: the default of the kind, below)                                                                                                                                                                                                                                                                         |
+| `head.statusNote`  | `false` hides the status sentence of the README (the status word stays)                                                                                                                                                                                                                                                                                            |
+| `head.help`        | `false` hides the `:help` link (plugins only)                                                                                                                                                                                                                                                                                                                      |
+| `commits.limit`    | how many recent commits, 1 to 12 (without it: 8 in the modern skin, all read in the TUI skin)                                                                                                                                                                                                                                                                      |
+| `commits.types`    | only commits of these conventional types, such as `feat` and `fix`                                                                                                                                                                                                                                                                                                 |
+| `docs.exclude`     | files of `docs/` not listed: names, `*` for any run of characters (`PHASE-*`)                                                                                                                                                                                                                                                                                      |
+| `docs.first`       | files of `docs/` listed first, the way in; each must exist                                                                                                                                                                                                                                                                                                         |
+| `diagrams`         | up to 3 diagrams of the block `diagrams`, in this order (below)                                                                                                                                                                                                                                                                                                    |
+| `diagrams[].file`  | the Mermaid file, relative to the folder of `.wkd.json`, `/` between the parts, ending in `.mmd`; no part starts with a dot, so the path cannot leave the repository                                                                                                                                                                                               |
+| `diagrams[].title` | the caption: one line of plain text, at most 80 characters, no `<`                                                                                                                                                                                                                                                                                                 |
+| `diagrams[].alt`   | the text alternative: what the diagram says, in a sentence or two on one line, at most 400 characters, no `<`                                                                                                                                                                                                                                                      |
+| `core.command`     | the command of the block `core`, as its help tag (`:Git`, `:File-new`); it must be a `*tag*` of `doc/*.txt`. `"core": {}` shows the first command of the main help file (plugins only)                                                                                                                                                                             |
+| `excerpt.section`  | the README section of the block `excerpt`: its heading as it reads, without the `#`s and without markup; it must exist                                                                                                                                                                                                                                             |
+| `related`          | up to 8 names of the registry for the block `related` (`tasks-desktop`, `mdview.nvim`); each must be there and not the repository itself                                                                                                                                                                                                                           |
 
 The blocks: `tiles`, `demo`, `shots`, `connections`, `install` (the lazy.nvim spec of a plugin, "Get it" of an app), `docs`,
 `variants` ("Also as", "Variants"), `commits`, `combos`, `banner`, `diagrams`, `core`, `commands`, `excerpt`, `open` and
@@ -237,13 +237,13 @@ section (`excerpt`, `related`). Without a profile, and with one that does not na
 Named without a place, a block stands where it belongs: the commands after the recordings, the excerpt after the
 pictures, open next to install, related next to the variants.
 
-| Block | Shows | Read from |
-|---|---|---|
-| `core` | the one command of a plugin, how it is called and the sentence about it, linked to its `:help` (the tagline when the vimdoc has no sentence) | the `*:Name*` tags of `doc/*.txt` (`src/lib/commands.ts`) |
-| `commands` | every Ex command of a plugin with its usage and first sentence, each linked to its place in `:help` | the same tags |
-| `excerpt` | one section of the README as text: paragraphs, items, rows of a table, code; no HTML, no images; at most 12 parts, then a link to the rest | the README (`src/lib/excerpt.ts`) |
-| `open` | the repository's GitHub Pages site as a link, and for a web variant the clone and the step that opens it (it then leaves "Open it" under install) | a workflow that deploys Pages, the README of the web variant |
-| `related` | entries that belong with this one without a code connection (a sibling app, an alternative), with their taglines | the names in the profile, checked against the registry |
+| Block      | Shows                                                                                                                                             | Read from                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `core`     | the one command of a plugin, how it is called and the sentence about it, linked to its `:help` (the tagline when the vimdoc has no sentence)      | the `*:Name*` tags of `doc/*.txt` (`src/lib/commands.ts`)    |
+| `commands` | every Ex command of a plugin with its usage and first sentence, each linked to its place in `:help`                                               | the same tags                                                |
+| `excerpt`  | one section of the README as text: paragraphs, items, rows of a table, code; no HTML, no images; at most 12 parts, then a link to the rest        | the README (`src/lib/excerpt.ts`)                            |
+| `open`     | the repository's GitHub Pages site as a link, and for a web variant the clone and the step that opens it (it then leaves "Open it" under install) | a workflow that deploys Pages, the README of the web variant |
+| `related`  | entries that belong with this one without a code connection (a sibling app, an alternative), with their taglines                                  | the names in the profile, checked against the registry       |
 
 The build fails when the profile names `core` or `commands` and the vimdoc defines no command, names a command,
 a heading or a registry entry that is not there, or places `excerpt` or `related` without their section. A page that
@@ -271,18 +271,18 @@ How to write one, so it reads on a phone and in the TUI skin:
 **Tiles** open a plugin page and follow the screenshots of an app (`src/lib/tiles.ts`): a figure or a fact each, read
 from the repository like everything else, and left out where the repository has no value for it.
 
-| Tile | Shows | Read from |
-|---|---|---|
-| `version` | the newest version tag `vX.Y.Z` (plugins and apps) | `git tag` |
-| `platforms` | where an app runs (apps only) | `platforms` in the registry |
-| `tech` | what an app is built with (apps only) | its build files |
-| `features` | features | `docs/FEATURES/*.md` or `docs/FEATURES.md`, one per `##` |
-| `tests` | test files | `TESTS/**/*.lua` |
-| `help` | help topics (plugins only) | the `*tags*` of `doc/*.txt` |
-| `commits` | commits | `git rev-list --count HEAD` |
-| `updated` | the day of the last change | the newest commit |
-| `neovim` | the oldest Neovim it runs on (plugins only) | the Neovim badge of the README |
-| `usedBy` | how many repositories here build on it | their Lua `require`s and the Connections blocks |
+| Tile        | Shows                                              | Read from                                                |
+| ----------- | -------------------------------------------------- | -------------------------------------------------------- |
+| `version`   | the newest version tag `vX.Y.Z` (plugins and apps) | `git tag`                                                |
+| `platforms` | where an app runs (apps only)                      | `platforms` in the registry                              |
+| `tech`      | what an app is built with (apps only)              | its build files                                          |
+| `features`  | features                                           | `docs/FEATURES/*.md` or `docs/FEATURES.md`, one per `##` |
+| `tests`     | test files                                         | `TESTS/**/*.lua`                                         |
+| `help`      | help topics (plugins only)                         | the `*tags*` of `doc/*.txt`                              |
+| `commits`   | commits                                            | `git rev-list --count HEAD`                              |
+| `updated`   | the day of the last change                         | the newest commit                                        |
+| `neovim`    | the oldest Neovim it runs on (plugins only)        | the Neovim badge of the README                           |
+| `usedBy`    | how many repositories here build on it             | their Lua `require`s and the Connections blocks          |
 
 Without `tiles` in the profile a plugin shows `features`, `help`, `tests`, `usedBy`, `updated`; an app `version`,
 `platforms`, `tech`, `updated`; a web variant `updated`; a kit `usedBy`, `updated`.
@@ -389,15 +389,15 @@ testing sheets run --all --engine browser
 testing sheets step skin-preference --headed   # one sheet, step by step, in a window
 ```
 
-| Sheet | Checks |
-|---|---|
-| `mobile-views` | grid, tree, orbit, the stack and a plugin page at 375 and 768 px: the page is never wider than the screen |
-| `skin-preference` | with the TUI skin remembered, a node of the tree and a spoke of the orbit lead into it; with the modern skin remembered, the TUI page shows its hint bar and keeps its layout |
-| `filter-keyboard` | a filter pill reached by keyboard gets a new neon colour picked, shows its focus ring and filters |
-| `fight-result` | a match ends with the verdict its health bars show, the record counts it, Space on Rematch starts the next one |
-| `fight-bad-code` | a mistyped invitation or reply code is refused as not valid and costs nothing |
+| Sheet               | Checks                                                                                                                                                                                                                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mobile-views`      | grid, tree, orbit, the stack and a plugin page at 375 and 768 px: the page is never wider than the screen                                                                                                                                                                                     |
+| `skin-preference`   | with the TUI skin remembered, a node of the tree and a spoke of the orbit lead into it; with the modern skin remembered, the TUI page shows its hint bar and keeps its layout                                                                                                                 |
+| `filter-keyboard`   | a filter pill reached by keyboard gets a new neon colour picked, shows its focus ring and filters                                                                                                                                                                                             |
+| `fight-result`      | a match ends with the verdict its health bars show, the record counts it, Space on Rematch starts the next one                                                                                                                                                                                |
+| `fight-bad-code`    | a mistyped invitation or reply code is refused as not valid and costs nothing                                                                                                                                                                                                                 |
 | `fight-online-pair` | two players in one browser (the play page twice, in frames of a page without the site's CSP) swap their codes, recover from a typo, stay connected for a minute on the fighter cards, fight one match with "You" over their own bar, and Escape on one side is "connection lost" on the other |
-| `presences` | the presence of an art and of a family at 375 and 768 px in both skins: only their repositories, the header controls do not overlap, nothing of the column reaches past the screen |
+| `presences`         | the presence of an art and of a family at 375 and 768 px in both skins: only their repositories, the header controls do not overlap, nothing of the column reaches past the screen                                                                                                            |
 
 `.testing.lua` names the app the sheets open: `scripts/serve-dist.mjs` serves `dist/` under `/wkd`,
 as GitHub Pages does, and refuses to start without a build. Pictures of the `shot` steps land in
@@ -471,7 +471,7 @@ macOS `tests/` and `TESTS/` would be one folder, and `astro check` refused the f
   work site-wide.
 - **Stack** (`/nvim/stack`): the `require()` edges between the plugins, read from every file of each
   `lua/` tree (Lua comments excluded); a require inside `pcall` -- `pcall(require, …)` included --
-  counts as *optional*, and so does a load through a loader that answers "not installed" instead of
+  counts as _optional_, and so does a load through a loader that answers "not installed" instead of
   raising: `probe("x")` (docmap.nvim's `soft_require`), `safe("x")` (`lib.nvim.require`) and
   `package.loaded["x"]`. One plain `require` anywhere makes the edge a hard one
   (`src/lib/lua-requires.ts`). "Depended on" ranking plus a per-plugin tree.
@@ -480,9 +480,9 @@ macOS `tests/` and `TESTS/` would be one folder, and `astro check` refused the f
   means adding one rule there; the build and `test/registry.test.ts` fail without it.
 - **The statistics of the plugin area** (modern skin) are derived from the checkouts, never typed in, and shown
   as rounded floors ("900+", `approx()` in `src/lib/format.ts`) so they stay true as the family
-  grows: *features* = `##` sections across every `docs/FEATURES/*.md` or a single
-  `docs/FEATURES.md` (code fences and the folder's `README.md` excluded), *help topics* =
-  distinct `*tag*` anchors per plugin in `doc/*.txt`, *test files* = Lua files under `TESTS/`
+  grows: _features_ = `##` sections across every `docs/FEATURES/*.md` or a single
+  `docs/FEATURES.md` (code fences and the folder's `README.md` excluded), _help topics_ =
+  distinct `*tag*` anchors per plugin in `doc/*.txt`, _test files_ = Lua files under `TESTS/`
   (hidden directories skipped, so a local checkout counts like CI). All three are counted by
   the loader (`featureCount`, `helpTagCount`, `testFiles`). Commit counts stay on the plugin
   pages: they say how busy a repository is, not how much it can do.
@@ -631,12 +631,12 @@ To rebuild the site on every plugin push, add this to each plugin repo's CI:
 
 ## Roadmap
 
-| Phase | Scope | State |
-|---|---|---|
-| 0 | Scaffold, both skins, all plugin pages, activity stream from git | **done** |
-| 1 | Category filter, search (Pagefind), colorscheme presets in the TUI skin, light/dark in modern | **done** |
-| 2 | `repository_dispatch` hooks in the plugin repos, GitHub Pages live | Pages live; hooks open |
-| 3 | Demo pipeline: VHS `.tape` scripts recorded in CI → webm/mp4 + poster on the plugin pages | **pipeline done**; tapes: cascade, emojis, replacer, spotlight, data, diff, markdown, color_my_ascii, hover, insights, fileops, buffer-ctx, recommender, sessions, ui, gopath, runtime-analysis, docmap, pickers, cmdlog |
-| 4 | TUI skin: vim motions (`j`/`k`/`gg`/`G`), `:` command line with completion, `?` help | **done** |
-| 5 | Vimdoc renderer (`doc/*.txt` → HTML with `\|tag\|` links; `:help` opens it), `/stack` dependency graph | **done** |
-| 6 | From the site of the plugins to the site of the workshop: kinds and families in the registry, the plugin area at `/nvim/`, an area and pages for the apps, a new start page, the fight on a page of its own | **done**; open: screenshots of the apps |
+| Phase | Scope                                                                                                                                                                                                       | State                                                                                                                                                                                                                    |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0     | Scaffold, both skins, all plugin pages, activity stream from git                                                                                                                                            | **done**                                                                                                                                                                                                                 |
+| 1     | Category filter, search (Pagefind), colorscheme presets in the TUI skin, light/dark in modern                                                                                                               | **done**                                                                                                                                                                                                                 |
+| 2     | `repository_dispatch` hooks in the plugin repos, GitHub Pages live                                                                                                                                          | Pages live; hooks open                                                                                                                                                                                                   |
+| 3     | Demo pipeline: VHS `.tape` scripts recorded in CI → webm/mp4 + poster on the plugin pages                                                                                                                   | **pipeline done**; tapes: cascade, emojis, replacer, spotlight, data, diff, markdown, color_my_ascii, hover, insights, fileops, buffer-ctx, recommender, sessions, ui, gopath, runtime-analysis, docmap, pickers, cmdlog |
+| 4     | TUI skin: vim motions (`j`/`k`/`gg`/`G`), `:` command line with completion, `?` help                                                                                                                        | **done**                                                                                                                                                                                                                 |
+| 5     | Vimdoc renderer (`doc/*.txt` → HTML with `\|tag\|` links; `:help` opens it), `/stack` dependency graph                                                                                                      | **done**                                                                                                                                                                                                                 |
+| 6     | From the site of the plugins to the site of the workshop: kinds and families in the registry, the plugin area at `/nvim/`, an area and pages for the apps, a new start page, the fight on a page of its own | **done**; open: screenshots of the apps                                                                                                                                                                                  |

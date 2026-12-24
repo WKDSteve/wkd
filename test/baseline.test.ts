@@ -9,9 +9,7 @@
 // - the first name of a font list: ui-monospace, the next name takes over where it is unknown;
 // - a selector or an at-rule a browser does not know drops only that one rule, and the page stays as it is without
 //   it (::selection, :fullscreen, @starting-style, @view-transition); the rule does not honour @supports selector()
-//   or an at-rule inside @supports, so they stand as exceptions instead;
-// - light-dark() and subgrid are Baseline widely available (since 2026-11-13 and 2026-03-15), but the data of
-//   Biome 2.5 is older; they go when Biome is lifted to 2.6 (which knows them), a test below says when.
+//   or an at-rule inside @supports, so they stand as exceptions instead.
 //
 //   pnpm lint:css        (biome lint with useBaseline only, then this file)
 
@@ -42,7 +40,7 @@ function rule(): { level: string; options: BaselineOptions } {
     (o: { includes?: string[] }) => o.includes?.length === 1 && o.includes[0] === '**/*.css',
   );
   assert.equal(css.length, 1, 'one override for **/*.css');
-  return css[0].linter.rules.nursery.useBaseline;
+  return css[0].linter.rules.suspicious.useBaseline;
 }
 
 /** Every CSS file of src/ with its lines. */
@@ -74,9 +72,8 @@ test('the exceptions are the ones the header of this file gives a reason for, an
   assert.deepEqual(o.allowPropertyValues, {
     'font-family': ['ui-monospace'],
     'background-clip': ['text'],
-    'grid-template-columns': ['subgrid'],
   });
-  assert.deepEqual(o.allowFunctions, ['light-dark']);
+  assert.equal(o.allowFunctions, undefined);
   assert.deepEqual(o.allowSelectors, ['selection', 'fullscreen']);
   assert.deepEqual(o.allowAtRules, ['starting-style', 'view-transition']);
 });
@@ -118,14 +115,8 @@ test('ui-monospace is never the last name of a font list', () => {
   assert.deepEqual(last, []);
 });
 
-test('the exceptions for the old Baseline data of Biome stand only while Biome is 2.5', () => {
+test('Biome is pinned to an exact version, the Baseline data comes with it', () => {
   const pkg = createRequire(join(root, 'package.json'))('@biomejs/biome/package.json');
-  assert.match(
-    pkg.version,
-    /^2\.5\./,
-    `Biome ${pkg.version} knows light-dark() and subgrid as widely available: take them out of biome.json and this file`,
-  );
-  // the version in package.json is exact, so the lock file cannot move it under the test
   assert.equal(
     JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies['@biomejs/biome'],
     pkg.version,
@@ -142,7 +133,7 @@ test('useBaseline finds what is outside the target, not inside @supports or an e
       vcs: { enabled: false },
       formatter: { enabled: false },
       assist: { enabled: false },
-      linter: { enabled: true, rules: { recommended: false, nursery: { useBaseline: rule() } } },
+      linter: { enabled: true, rules: { recommended: false, suspicious: { useBaseline: rule() } } },
     }),
   );
   writeFileSync(
@@ -152,6 +143,7 @@ test('useBaseline finds what is outside the target, not inside @supports or an e
       '@supports (resize: both) { a { resize: both; } }',
       'b { -webkit-user-select: none; user-select: none; font-family: ui-monospace, monospace; }',
       'c { color: light-dark(#000, #fff); }',
+      'd { display: grid; grid-template-columns: subgrid; }',
       '',
     ].join('\n'),
   );
@@ -172,6 +164,6 @@ test('useBaseline finds what is outside the target, not inside @supports or an e
     (d: { category: string; message: string }) => `${d.category} ${d.message}`,
   );
   assert.deepEqual(found, [
-    "lint/nursery/useBaseline CSS property backdrop-filter isn't part of the chosen Baseline.",
+    "lint/suspicious/useBaseline CSS property backdrop-filter isn't part of the chosen Baseline.",
   ]);
 });
