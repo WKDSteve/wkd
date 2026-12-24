@@ -98,7 +98,8 @@ test('an excerpt is short: the rest is a link away', () => {
 });
 
 test('a key in a code span is no HTML tag: it stays, in the text and in a heading', () => {
-  const md = '## The `<leader>` keys\n\nPress `<leader>ff` or `:Git <path>`, <b>not</b> <!-- no --> more.\n';
+  const md =
+    '## The `<leader>` keys\n\nPress `<leader>ff` or `:Git <path>`, <b>not</b> <!-- no --> more.\n';
   assert.deepEqual(readmeHeadings(md), ['The <leader> keys']);
   assert.deepEqual(readmeExcerpt(md, 'The <leader> keys')?.parts, [
     { kind: 'p', text: 'Press `<leader>ff` or `:Git <path>`, not more.' },
