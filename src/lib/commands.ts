@@ -7,6 +7,8 @@
 // its text is the first sentence of the prose that follows. Everything is
 // plain text: the page escapes it and shows code spans as code.
 
+import { TAG } from './vimdoc.ts';
+
 /** One command of a vimdoc. */
 export interface VimCommand {
   /** the help tag (`:File-new`), also the anchor of the help page */
@@ -24,15 +26,17 @@ export interface VimCommand {
 /** How long a sentence of a command may be on the page. */
 export const COMMAND_TEXT_MAX = 200;
 
-const COMMAND_TAG = /\*(:[A-Za-z][\w-]*)\*/g;
-const ANY_TAG = /\*[^\s*|]+\*/g;
+const COMMAND_TAG = /(?<=^|\s)\*(:[A-Za-z][\w-]*)\*(?=\s|$)/g;
+// A tag as vimdoc.ts reads it: the stars of an emphasised word stay in the sentence.
+const ANY_TAG = new RegExp(TAG, 'g');
+const HAS_COMMAND_TAG = /(?<=^|\s)\*:[A-Za-z][\w-]*\*(?=\s|$)/;
 const USAGE = /^(?:\[[^\]]*\])?:(?:\[[^\]]*\])?[A-Za-z]/;
 const CODE_START = /^>\w*$/;
 const SEPARATOR = /^[=-]{10,}\s*$/;
 const ABBREVIATION = /(?:^|[\s(])(?:e\.g|i\.e|vs|etc|cf)\.$/;
 
 function hasCommandTag(line: string): boolean {
-  return /\*:[A-Za-z][\w-]*\*/.test(line);
+  return HAS_COMMAND_TAG.test(line);
 }
 
 /** A line of vimdoc prose as plain text: tags out, references and keys as their names, code spans kept. */
@@ -167,7 +171,7 @@ function describe(
     }
     if (hasCommandTag(l) || SEPARATOR.test(l) || / ~$/.test(l)) break;
     // A line whose tag ends it is the heading of the next section.
-    if (para.length === 0 && /\*[^\s*|]+\*\s*$/.test(l)) break;
+    if (para.length === 0 && /(?<=^|\s)\*[^\s*|]+\*\s*$/.test(l)) break;
     para.push(prose(raw));
     if (/ >$/.test(l)) break;
   }

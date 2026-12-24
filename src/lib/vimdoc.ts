@@ -33,7 +33,7 @@ export interface Rendered {
 
 // A tag stands alone, as `:helptags` reads it: white space or the line's ends around it. `**bold**` and
 // `the *server*'s` are emphasis, not tags.
-const TAG = /(?<=^|\s)\*([^\s*|]+)\*(?=\s|$)/.source;
+export const TAG = /(?<=^|\s)\*([^\s*|]+)\*(?=\s|$)/.source;
 const TAG_RE = new RegExp(TAG, 'gm');
 
 /** All `*tag*` anchors defined in a help file. */

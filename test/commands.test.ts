@@ -126,3 +126,13 @@ test('the commands of all help files, the main one first; the core command', () 
     ':X-sub',
   );
 });
+
+test('an emphasised word stays in the sentence of a command, and names no command', () => {
+  const [first, ...rest] = vimdocCommands(
+    "*:X*\n:X\n  Toggles **bold** and the *server*'s state, unlike **:Other**.\n",
+    'f',
+    true,
+  );
+  assert.equal(first?.text, "Toggles **bold** and the *server*'s state, unlike **:Other**.");
+  assert.deepEqual(rest, []);
+});
