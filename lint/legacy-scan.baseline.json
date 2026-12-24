@@ -1,0 +1,12 @@
+{
+  "scanner": "1.0.0",
+  "scan": ["src"],
+  "kept": [
+    {
+      "rule": "checkbox",
+      "file": "src/styles/tui.css",
+      "line": ".tui-filter input:checked + label::before,",
+      "reason": "not a checkbox with opacity 0: the radio filters of the TUI pills are visually hidden, stay keyboard-operable and work without script (the guide's dropWhen); only the [ ] brackets of the labels switch with opacity"
+    }
+  ]
+}

@@ -24,7 +24,8 @@
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "lint:css": "biome lint --only=nursery/useBaseline src",
-    "verify": "pnpm lint && pnpm check && pnpm test && pnpm build && pnpm budget && pnpm dist-words"
+    "lint:legacy": "node lint/legacy-gate.mjs && node --test lint/legacy-gate.check.mjs",
+    "verify": "pnpm lint && pnpm lint:legacy && pnpm check && pnpm test && pnpm build && pnpm budget && pnpm dist-words"
   },
   "browserslist": [
     "baseline widely available"

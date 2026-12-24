@@ -36,7 +36,7 @@ return {
     },
     default = "full",
     profiles = {
-      quick = { "install", "lint", "unit" },
+      quick = { "install", "lint", "lint-legacy", "unit" },
       full = { "quick", "check", "build", "budget", "dist-words", "browser" },
     },
     steps = {
@@ -45,6 +45,8 @@ return {
         timeout = "10m",
       },
       lint = { run = { pnpm, "lint" }, timeout = "5m" },
+      -- no legacy web pattern beyond lint/legacy-scan.baseline.json (modern-web-guidance)
+      ["lint-legacy"] = { run = { pnpm, "lint:legacy" }, timeout = "5m" },
       unit = { run = { pnpm, "test" }, timeout = "10m" },
       check = { run = { pnpm, "check" }, timeout = "10m" },
       build = { run = { pnpm, "build" }, env = env, timeout = "20m" },

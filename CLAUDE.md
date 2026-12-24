@@ -12,7 +12,7 @@ content is read from the sibling repositories at build time. Nothing about a plu
 
 ## Checks
 
-`pnpm verify` (= `pnpm lint && pnpm check && pnpm test && pnpm build && pnpm budget`; the size budgets of `dist/` are in `budgets.json`), then `pnpm test:browser` against the built
+`pnpm verify` (= `pnpm lint && pnpm lint:legacy && pnpm check && pnpm test && pnpm build && pnpm budget`; the size budgets of `dist/` are in `budgets.json`), then `pnpm test:browser` against the built
 `dist/`. The test sheets in `TESTS/sheets` run with testing.nvim (`.testing.lua`, engine `browser`). CI:
 `.github/workflows/deploy.yml`.
 
@@ -42,8 +42,10 @@ informative and uploads the reports as an artifact. Without the plugin checkouts
   `-webkit-` prefix right before, `ui-monospace` never last) and runs a probe. `light-dark()` and `subgrid` are there
   only because the Baseline data of Biome 2.5 is older; the test turns red when Biome is lifted, and then they go.
   A new feature outside the target: `@supports` with the fallback outside it, not a new exception.
-- `legacy-scan`: `DISABLE_TELEMETRY=1 pnpm exec modern-web-guidance legacy-scan src --json` (exact devDependency); CI
-  runs it as an informative step. Known false positive (decided 2026-11-21): `checkbox` in `src/styles/tui.css`. It is not a
+- `pnpm lint:legacy` (part of `pnpm verify` and a CI gate): the legacy scan of the pinned scanner (exact devDependency)
+  finds nothing beyond `lint/legacy-scan.baseline.json`. A new finding is fixed, or goes there with its reason; a new
+  version of the scanner renews the file in the same commit.
+  Known false positive (decided 2026-11-21): `checkbox` in `src/styles/tui.css`. It is not a
   checkbox with `opacity: 0` but the radio filters of the TUI pills (`CategoryFilter`, `AreaFilter`): their inputs are
   visually hidden (`.visually-hidden`), stay keyboard-operable and work without script, which is the `dropWhen` case of
   the guide; the `[ ]` brackets of the labels switch with `opacity`. Check each other finding against `keepWhen`/`dropWhen`.

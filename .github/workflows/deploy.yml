@@ -118,13 +118,10 @@ jobs:
       - name: Baseline CSS
         run: pnpm lint:css
 
-      # Informative only (never red): legacy web-platform patterns in src/ against the target in .mwgrc. The scanner
-      # is an exact devDependency (installed by the action above from the lockfile); no telemetry.
-      - name: Legacy web patterns (informative)
-        continue-on-error: true
-        env:
-          DISABLE_TELEMETRY: '1'
-        run: pnpm exec modern-web-guidance legacy-scan src --json
+      # Gate: no legacy web-platform pattern in src/ beyond lint/legacy-scan.baseline.json. The scanner is an exact
+      # devDependency (installed by the action above from the lockfile); no telemetry.
+      - name: Legacy web patterns
+        run: pnpm lint:legacy
 
       # Second gate: the built site in the runner's Chrome (test/browser/):
       # keys and focus, the pure-CSS filters, the search, the page without
