@@ -31,7 +31,10 @@ export interface Rendered {
   headings: { level: 2 | 3; text: string; id: string | null }[];
 }
 
-const TAG_RE = /\*([^\s*|]+)\*/g;
+// A tag stands alone, as `:helptags` reads it: white space or the line's ends around it. `**bold**` and
+// `the *server*'s` are emphasis, not tags.
+const TAG = /(?<=^|\s)\*([^\s*|]+)\*(?=\s|$)/.source;
+const TAG_RE = new RegExp(TAG, 'gm');
 
 /** All `*tag*` anchors defined in a help file. */
 export function collectTags(text: string): string[] {
@@ -50,7 +53,7 @@ function esc(s: string): string {
 
 const INLINE = new RegExp(
   [
-    /\*([^\s*|]+)\*/.source, // 1 tag definition
+    TAG, // 1 tag definition
     /\|([^\s|]+)\|/.source, // 2 reference
     /`([^`\n]+)`/.source, // 3 code
     /'([a-z][a-z_]{2,}(?:\.[a-z_]+)*)'/.source, // 4 'option'
@@ -108,8 +111,8 @@ const CODE_OPEN = /^(?:(.*)\s)?>([a-z]*)$/;
 const MODELINE = /^\s*vim?:/;
 // Non-global twins of TAG_RE for .test(): a global regex keeps lastIndex
 // between calls and would miss every other match.
-const HAS_TAG = /\*[^\s*|]+\*/;
-const TAG_LINE = /^\s*(?:\*[^\s*|]+\*\s*)+$/;
+const HAS_TAG = new RegExp(TAG);
+const TAG_LINE = /^\s*(?:\*[^\s*|]+\*(?:\s+|$))+$/;
 
 export function renderVimdoc(text: string, o: RenderOptions): Rendered {
   const lines = text.replace(/\r/g, '').split('\n');

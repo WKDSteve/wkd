@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { renderVimdoc } from '../src/lib/vimdoc.ts';
+import { collectTags, renderVimdoc } from '../src/lib/vimdoc.ts';
 
 const options = { resolve: () => null, href: (page: string) => `/${page}`, self: 'p/x/help' };
 const levels = (html: string): number[] =>
@@ -69,4 +69,18 @@ test('code, keys, references and code blocks of a help page are marked as not to
     assert.ok(html.includes(needle), `the sample renders ${needle}`);
   for (const a of html.match(/<a class="vd-(?:ref|url|tag)"[^>]*>/g) ?? [])
     assert.match(a, /translate="no"/);
+});
+
+test('emphasis in prose is no help tag: a tag stands between white space, as :helptags reads it', () => {
+  const text = [
+    'Toggle **bold** on the selection, the *server*\'s address, a `**bold**` span.',
+    'This is what the source *declares*.',
+    'A real one *x-real*',
+    '*x-first* and *x-second*',
+  ].join('\n');
+  assert.deepEqual(collectTags(text), ['x-real', 'x-first', 'x-second']);
+  const { html } = renderVimdoc(text, options);
+  const ids = [...html.matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ['x-real', 'x-first', 'x-second']);
+  assert.match(html, /\*\*bold\*\*/);
 });
