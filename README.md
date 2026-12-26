@@ -285,7 +285,7 @@ from the repository like everything else, and left out where the repository has 
 | `usedBy`    | how many repositories here build on it             | their Lua `require`s and the Connections blocks          |
 
 Without `tiles` in the profile a plugin shows `features`, `help`, `tests`, `usedBy`, `updated`; an app `version`,
-`platforms`, `tech`, `updated`; a web variant `updated`; a kit `usedBy`, `updated`.
+`platforms`, `tech`, `updated`; a phone app `platforms`, `tech`, `updated`; a web variant `updated`; a kit `usedBy`, `updated`.
 
 **Check a profile before its repository commits it**, from a checkout of wkd (`pnpm install` once):
 
@@ -321,7 +321,7 @@ pnpm install
 pnpm dev        # http://127.0.0.1:4321/wkd/
 pnpm build      # static output in dist/
 pnpm preview
-pnpm verify     # biome + astro check + tests + build
+pnpm verify     # biome, legacy scan, astro check, tests, build, size budgets, forbidden words
 pnpm lint:css   # every CSS feature is Baseline widely available (.mwgrc) or behind @supports
 pnpm test       # node --test over test/*.test.ts (the fight engine, the registry, the app readers)
 pnpm test:browser # the built site in a headless Chrome (test/browser/), after pnpm build
@@ -388,6 +388,8 @@ pnpm --dir tools/sheets install          # once: playwright-core, at a fixed ver
 testing sheets run --all --engine browser
 testing sheets step skin-preference --headed   # one sheet, step by step, in a window
 ```
+
+The folder holds more sheets than the table below names; some of them:
 
 | Sheet               | Checks                                                                                                                                                                                                                                                                                        |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -519,7 +521,7 @@ macOS `tests/` and `TESTS/` would be one folder, and `astro check` refused the f
 - **Base path** is `/wkd`. Every internal URL goes through `href()` in `src/lib/site.ts`;
   moving to a custom domain is `base: '/'` in `astro.config.ts` and nothing else.
 - **Lint/format**: Biome. `.astro` templates are not analysed for unused imports (Biome does
-  not read the template part yet). The one Lua file, `demos/init.lua`, is checked like the
+  not read the template part yet). `demos/init.lua` is checked like the
   plugins it drives: `stylua --check demos/init.lua` and `luacheck demos/init.lua` from the
   repository root (`.stylua.toml` and `.luacheckrc` here copy the family's settings).
 - **Browser target in CSS**: Biome's `useBaseline` checks the stylesheets against Baseline
@@ -561,7 +563,7 @@ Adding a demo = one tape + one line in
 `demos/demos.json` (which checkouts it needs; a bare slug is one of the family, `owner/repo@sha`
 a third-party dependency such as telescope, pinned to a commit because its code runs in the
 container that produces what the site serves) + a `setup()` entry in `demos/init.lua` if the
-plugin needs one. External tools a plugin shells out to (ripgrep, fd) are downloaded by the
+plugin needs one. External tools a plugin shells out to (ripgrep, fd, curl) are downloaded by the
 workflow (version and checksum pinned) and mounted into the container. The publish step
 refuses anything but `.webm`/`.mp4`/`.webp`/`.chapters.json`, since the deploy copies the branch
 verbatim under the site origin. The record job's checkout carries no token and is mounted into the
@@ -601,7 +603,8 @@ are in [`scripts/shots/README.md`](scripts/shots/README.md).
 ## Deployment
 
 `.github/workflows/deploy.yml` builds and publishes to GitHub Pages on push, on a 6-hour
-schedule, on manual dispatch, and on `repository_dispatch` events of type `plugin-push`.
+schedule, on manual dispatch, after a successful run of `Record demos`, and on
+`repository_dispatch` events of type `plugin-push`.
 It clones every registry entry treeless (`--filter=tree:0`, six in parallel) so commit
 history is complete without downloading blobs. No token, no API rate limits. Clone failures
 are classified: a private or missing repository is skipped with a warning (the site is
