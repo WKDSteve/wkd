@@ -3,7 +3,7 @@ import Base from '../../components/Base.astro';
 import Search from '../../components/Search.astro';
 import '../../styles/modern.css';
 import registry from '../../data/registry.json';
-import { builtAreas } from '../../lib/nav';
+import { builtAreas, DOCS } from '../../lib/nav';
 import { type Scope, scopeLinks } from '../../lib/scopes';
 import { href, MODES } from '../../lib/site';
 
@@ -65,7 +65,9 @@ const current = (p: string): boolean =>
           <a class="m-btn m-all" href={href('')} data-nav="" data-all-projects data-astro-prefetch>
             All projects
           </a>
-        ) : null
+        ) : (
+          <a href={DOCS.url}>{DOCS.label}</a>
+        )
       }
       <label class="m-select">
         <span class="visually-hidden">Color mode</span>

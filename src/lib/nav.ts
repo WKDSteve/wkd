@@ -21,6 +21,18 @@ export const AREAS: readonly Area[] = [
 ];
 
 /**
+ * The documentation of all repositories, a site of its own (its repository is
+ * `wkdsteve.github.io`). It is no area: it has no page here and no second
+ * skin, so it is a plain link after the areas, and only in the navigation of
+ * the whole workshop (a presence shows nothing of the rest).
+ */
+export const DOCS = {
+  url: 'https://wkdsteve.github.io/',
+  label: 'Documentation',
+  tui: 'docs/',
+} as const;
+
+/**
  * Addresses that moved, old page to new page (both site-relative, the same in
  * each skin). The old address keeps answering with a page that sends the
  * visitor on; the build check holds every pair to that.

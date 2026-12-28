@@ -59,7 +59,9 @@ the modern one) and is in the sitemap once per skin.
 Every page exists in both skins (`test/nav.test.ts` holds each modern page to a twin under
 `src/pages/tui/`). The areas are listed in `src/lib/nav.ts` (`AREAS`); the header of the modern
 skin and the sidebar of the TUI skin show the ones that have a page file, so a planned area
-(`play`) appears in the navigation by itself once its page exists, and never before.
+(`play`) appears in the navigation by itself once its page exists, and never before. After the areas
+both link to the documentation of all repositories, a site of its own at <https://wkdsteve.github.io/>
+(`DOCS` in `src/lib/nav.ts`); a presence does not show that link.
 
 **Addresses that are linked from outside stay.** The READMEs of the plugins carry a badge that
 points at `/wkd/p/<slug>/`, the READMEs of the apps one that points at `/wkd/apps/<slug>/`, so

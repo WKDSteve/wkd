@@ -5,7 +5,7 @@ import Search from '../../components/Search.astro';
 import '../../styles/tui.css';
 import '../../styles/themes.css';
 import { CATEGORIES } from '../../lib/format';
-import { builtAreas, entryPage } from '../../lib/nav';
+import { builtAreas, DOCS, entryPage } from '../../lib/nav';
 import { inScope, type Scope, scopeLinks } from '../../lib/scopes';
 import { href, THEMES } from '../../lib/site';
 
@@ -149,6 +149,10 @@ const file = page ? `~/wkd/${page}` : '~/wkd';
               </a>
               <a class="grp-h" href={href('nvim/stack', 'tui')} data-nav="nvim/stack">
                 <span aria-hidden="true">▸ </span>stack.txt
+              </a>
+              <a class="grp-h" href={DOCS.url}>
+                <span aria-hidden="true">▸ </span>
+                {DOCS.tui}
               </a>
             </>
           )

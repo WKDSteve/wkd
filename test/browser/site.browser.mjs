@@ -110,6 +110,23 @@ describe('the built site in a browser', { skip }, () => {
     assert.ok(await p.eval(`!!${$('.m-strip a[href$="/play/"]')}`));
   });
 
+  test('both skins link to the documentation site after the areas, a presence does not', async () => {
+    const links = (nav) =>
+      p.eval(
+        `[...document.querySelectorAll('${nav} a[href^="https://"]')].map((a) => a.textContent.trim().replace(/^▸\\s*/, '') + ' ' + a.href).join()`,
+      );
+    for (const page of ['/', '/apps/']) {
+      await p.goto(`${B}${page}`);
+      assert.equal(await links('.m-nav'), 'Documentation https://wkdsteve.github.io/', page);
+      await p.goto(`${B}/tui${page}`);
+      assert.equal(await links('.tui-side'), 'docs/ https://wkdsteve.github.io/', page);
+    }
+    await p.goto(`${B}/native/`);
+    assert.equal(await links('.m-nav'), '');
+    await p.goto(`${B}/tui/native/`);
+    assert.equal(await links('.tui-side'), '');
+  });
+
   test('every plugin shows its icon on the roster and on its page, and the file is served as a PNG', async () => {
     await p.goto(`${B}/nvim/`);
     const tiles = JSON.parse(
