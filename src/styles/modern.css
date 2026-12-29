@@ -76,12 +76,14 @@
     color-scheme: dark;
   }
 
+  /* The navigation takes a row of its own as soon as it does not fit beside the search, at whatever width that is. */
   .m-header {
     position: relative;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--s-6);
+    gap: var(--s-2) var(--s-6);
     padding: var(--s-3) var(--gutter);
     border-bottom: var(--line);
     text-transform: uppercase;
@@ -421,10 +423,9 @@
   }
   @media (width <= 48rem) {
     .m-header {
-      flex-wrap: wrap;
+      row-gap: var(--s-6);
     }
     .m-nav {
-      flex-wrap: wrap;
       flex-basis: 100%;
     }
     .search {
@@ -441,17 +442,8 @@
   }
   .m-nav {
     display: flex;
-    gap: var(--s-6);
-  }
-  /* Placed here, after the base rule, not inside the shared header/nav/search
-     media query above: that query comes before this rule in the file, so a
-     row-gap override placed there would lose the cascade tie to this rule's
-     `gap` shorthand (same specificity, later source order wins) -- confirmed
-     as a real dead-code bug in code review, not a hypothetical. */
-  @media (width <= 48rem) {
-    .m-nav {
-      row-gap: var(--s-2);
-    }
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-6);
   }
   /* A link of the header stays on one line ("Native apps", "All projects"); the row wraps instead. */
   .m-nav a {

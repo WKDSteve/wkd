@@ -127,6 +127,23 @@ describe('the built site in a browser', { skip }, () => {
     assert.equal(await links('.tui-side'), '');
   });
 
+  test('the header fits at every width: the navigation takes its own row before it is cut off', async () => {
+    try {
+      for (const width of [375, 780, 900, 1024, 1120, 1280]) {
+        await p.viewport(width, 800, false);
+        for (const page of ['/', '/native/']) {
+          await p.goto(`${B}${page}`);
+          const over = await p.eval(
+            `Math.max(...[...document.querySelectorAll('.m-header, .m-nav > *')].map((e) => Math.ceil(e.getBoundingClientRect().right))) - document.documentElement.clientWidth`,
+          );
+          assert.ok(over <= 0, `${page} at ${width} px: ${over} px too wide`);
+        }
+      }
+    } finally {
+      await p.viewport(1280, 900, false);
+    }
+  });
+
   test('every plugin shows its icon on the roster and on its page, and the file is served as a PNG', async () => {
     await p.goto(`${B}/nvim/`);
     const tiles = JSON.parse(
